@@ -11,8 +11,17 @@ import {
   BlcLiteralReadingPart,
   BlcDiscussionPrompt,
   BlcSessionPillar,
+  BlcBookIndexEntry,
+  BlcBookIndexSource,
+  BlcSessionPlan,
+  BlcPlan,
 } from '../types/blc';
 import { stripEditorialMarkers } from './editorialFormatting';
+import {
+  formatOpeningInvocationPlainText,
+  SESSION_BISMILLAH,
+  SESSION_OPENING_DUAS,
+} from './sessionInvocation';
 
 // Configure local bundled PDF.js worker so parsing works reliably offline and in sandboxes
 try {
@@ -64,7 +73,7 @@ export async function parseBookPages(
     onProgress(pages.length, pages.length);
   }
 
-  const chapters = detectChaptersFromPages(pages);
+  const headingResult = detectChaptersWithSourceFromPages(pages);
 
   return {
     title: formatTitleFromFilename(nameWithoutExt),
@@ -73,7 +82,8 @@ export async function parseBookPages(
     totalPages: pages.length,
     totalWords: words.length,
     pages,
-    chapters,
+    chapters: headingResult.chapters,
+    chaptersSource: headingResult.source,
   };
 }
 
@@ -187,8 +197,11 @@ async function parsePdfWithPages(
 
   // Try extracting embedded PDF bookmarks/outline first
   let chapters = await extractChaptersFromOutline(pdf, pages);
+  let chaptersSource: ParsedBookForBlc['chaptersSource'] = 'pdf_outline';
   if (chapters.length <= 1) {
-    chapters = detectChaptersFromPages(pages);
+    const detected = detectChaptersWithSourceFromPages(pages);
+    chapters = detected.chapters;
+    chaptersSource = detected.source;
   }
 
   return {
@@ -199,7 +212,32 @@ async function parsePdfWithPages(
     totalWords,
     pages,
     chapters,
+    chaptersSource,
   };
+}
+
+async function resolveOutlineDestPage(
+  pdf: pdfjsLib.PDFDocumentProxy,
+  dest: any,
+  totalPages: number
+): Promise<number | null> {
+  if (!dest) return null;
+  let destArray: any = dest;
+  if (typeof dest === 'string') {
+    destArray = await pdf.getDestination(dest);
+  }
+  if (Array.isArray(destArray) && destArray[0]) {
+    try {
+      const pageIndex = await pdf.getPageIndex(destArray[0]);
+      const pageNumber = pageIndex + 1;
+      if (pageNumber >= 1 && pageNumber <= totalPages) {
+        return pageNumber;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 async function extractChaptersFromOutline(
@@ -210,33 +248,40 @@ async function extractChaptersFromOutline(
     const outline = await pdf.getOutline();
     if (!outline || outline.length === 0) return [];
 
-    const anchors: { title: string; startPage: number }[] = [];
+    const topAnchors: { title: string; startPage: number }[] = [];
+    const nestedAnchors: { title: string; startPage: number }[] = [];
 
-    for (const item of outline) {
-      if (!item.title || !item.dest) continue;
-      let destArray: any = item.dest;
-      if (typeof item.dest === 'string') {
-        destArray = await pdf.getDestination(item.dest);
-      }
-      if (Array.isArray(destArray) && destArray[0]) {
-        try {
-          const pageIndex = await pdf.getPageIndex(destArray[0]);
-          const pageNumber = pageIndex + 1;
-          if (pageNumber >= 1 && pageNumber <= pages.length) {
-            anchors.push({
-              title: item.title.trim().replace(/\s+/g, ' '),
-              startPage: pageNumber,
-            });
+    const walk = async (items: any[], depth: number) => {
+      for (const item of items) {
+        const cleanTitle = typeof item.title === 'string'
+          ? normalizeUnicodeDigits(item.title).trim().replace(/\s+/g, ' ')
+          : '';
+        if (cleanTitle && item.dest) {
+          const pageNumber = await resolveOutlineDestPage(pdf, item.dest, pages.length);
+          if (pageNumber !== null) {
+            if (depth === 0) {
+              topAnchors.push({ title: cleanTitle, startPage: pageNumber });
+            }
+            nestedAnchors.push({ title: cleanTitle, startPage: pageNumber });
           }
-        } catch {
-          // Ignore unresolvable outline destination
+        }
+        if (depth < 2 && Array.isArray(item.items) && item.items.length > 0 && nestedAnchors.length < 60) {
+          await walk(item.items, depth + 1);
         }
       }
-    }
+    };
+
+    await walk(outline, 0);
+
+    // Prefer detailed nested outline when top-level only holds a few wrapper parts or when nested items are compact (<= 40)
+    const anchors =
+      nestedAnchors.length > topAnchors.length && (topAnchors.length <= 5 || nestedAnchors.length <= 42)
+        ? nestedAnchors
+        : topAnchors;
 
     if (anchors.length < 2) return [];
 
-    // Sort and deduplicate by startPage
+    // Sort and deduplicate by exact startPage + overlapping noise
     anchors.sort((a, b) => a.startPage - b.startPage);
     const uniqueAnchors: { title: string; startPage: number }[] = [];
     for (const a of anchors) {
@@ -246,18 +291,22 @@ async function extractChaptersFromOutline(
       }
     }
 
+    if (uniqueAnchors.length < 2) return [];
     return buildChaptersFromAnchors(uniqueAnchors, pages);
   } catch {
     return [];
   }
 }
 
-function detectChaptersFromPages(pages: ParsedPage[]): DetectedChapter[] {
+function detectChaptersWithSourceFromPages(pages: ParsedPage[]): {
+  chapters: DetectedChapter[];
+  source: 'book_headings' | 'fallback_sections';
+} {
   const headingPatterns = [
     /^(chapter|chap\.?)\s+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\b[:.\-—\s]*(.*)$/i,
     /^(part|book|section|discourse|bab|fasl|maqala)\s+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\b[:.\-—\s]*(.*)$/i,
     /^(preface|introduction|prologue|epilogue|conclusion|foreword)\b[:.\-—\s]*(.*)$/i,
-    /^(باب|فصل|مقدمہ|خاتمہ)\s*(.*)$/i,
+    /^(باب|فصل|مقدمہ|تمہید|خاتمہ|مقالہ|درس|عنوان|مبحث|الباب|الفصل|المقدمة)\s*(.*)$/i,
   ];
 
   const anchors: { title: string; startPage: number }[] = [];
@@ -290,7 +339,10 @@ function detectChaptersFromPages(pages: ParsedPage[]): DetectedChapter[] {
   }
 
   if (anchors.length >= 2) {
-    return buildChaptersFromAnchors(anchors, pages);
+    return {
+      chapters: buildChaptersFromAnchors(anchors, pages),
+      source: 'book_headings',
+    };
   }
 
   // Fallback: evenly divided structural sections (~20 pages or ~5 sections) so partitioning remains topic-aware
@@ -314,7 +366,10 @@ function detectChaptersFromPages(pages: ParsedPage[]): DetectedChapter[] {
     });
   }
 
-  return fallbackChapters;
+  return {
+    chapters: fallbackChapters,
+    source: 'fallback_sections',
+  };
 }
 
 function buildChaptersFromAnchors(
@@ -980,6 +1035,9 @@ function buildPartFromBlocks(
     chapterName?: string;
     sessionCoverTitle?: string;
     isSessionCoverPage?: boolean;
+    isBookIndexPage?: boolean;
+    bookIndexEntries?: BlcBookIndexEntry[];
+    isOpeningDuaPage?: boolean;
     isChapterTitlePage?: boolean;
     chapterEyebrow?: string;
     chapterCaption?: string;
@@ -1007,6 +1065,9 @@ function buildPartFromBlocks(
     chapterName: options.chapterName,
     sessionCoverTitle: options.sessionCoverTitle,
     isSessionCoverPage: options.isSessionCoverPage,
+    isBookIndexPage: options.isBookIndexPage,
+    bookIndexEntries: options.bookIndexEntries,
+    isOpeningDuaPage: options.isOpeningDuaPage,
     isChapterTitlePage: options.isChapterTitlePage,
     chapterEyebrow: options.chapterEyebrow,
     chapterCaption: options.chapterCaption,
@@ -1034,6 +1095,808 @@ export interface SessionCoverMeta {
   chaptersCovered?: string[];
   sessionOverview?: string;
   sessionPillars?: BlcSessionPillar[];
+  bookIndex?: BlcBookIndexEntry[];
+}
+
+export interface ExtractedBookIndexResult {
+  entries: BlcBookIndexEntry[];
+  source: BlcBookIndexSource;
+}
+
+function normalizeUnicodeDigits(str: string): string {
+  return (str || '')
+    .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06f0));
+}
+
+function isGenericPlaceholderTopic(title: string): boolean {
+  const t = cleanSectionLabelCandidate(title);
+  if (!t) return true;
+  if (/^(section|part|pages?|p\.?)\s+\d+/i.test(t)) return true;
+  if (/^opening\s*&\s*front\s*matter$/i.test(t)) return true;
+  return false;
+}
+
+function isFrontMatterNoiseTitle(title: string, bookTitle?: string): boolean {
+  const clean = normalizeUnicodeDigits(cleanSectionLabelCandidate(title));
+  if (!clean || clean.length < 2) return true;
+  if (/^(cover|title\s*page|half\s*title|copyright|dedication|contents|table\s+of\s+contents|brief\s+contents|index|فہرست|فہرستِ\s*مضامین|فهرس|مندرجات|اشاریہ|مضامین|صفحہ|نمبر\s*شمار|عنوان|chapter|page|pages|p\.?|pp\.?)$/i.test(clean)) {
+    return true;
+  }
+  if (/^\d+$/.test(clean)) return true;
+  if (/(isbn|all\s+rights\s+reserved|printed\s+in|published\s+by|copyright\s*©|©\s*\d{4})/i.test(clean)) {
+    return true;
+  }
+  if (bookTitle && titlesDuplicateEachOther(clean, bookTitle)) {
+    return true;
+  }
+  return false;
+}
+
+interface RawBookTocItem {
+  title: string;
+  printedPage?: number;
+  startPage?: number;
+  endPage?: number;
+}
+
+function isExplicitTocHeaderLine(line: string): boolean {
+  const clean = normalizeUnicodeDigits(line)
+    .replace(/[.\u2026·•\-_:：۔]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean || clean.length > 48) return false;
+  return (
+    /^(?:table\s+of\s+contents|contents|brief\s+contents|detailed\s+contents|summary\s+of\s+contents|list\s+of\s+chapters|list\s+of\s+topics|index)$/i.test(
+      clean
+    ) ||
+    /^(?:فہرست(?:ِ?\s*(?:مضامین|کتاب|ابواب|عنوانات))?|فهرس(?:ت)?(?:\s*(?:الموضوعات|المحتويات|الكتاب|الأبواب|المواضيع))?|مضامین|مندرجات|اشاریہ|محتويات\s*(?:الكتاب)?)$/i.test(
+      clean
+    )
+  );
+}
+
+function parseTocEntryLine(
+  rawLine: string,
+  totalPages: number
+): { title: string; printedPage?: number; hasLeaderOrPage: boolean } | null {
+  const normalized = normalizeUnicodeDigits(rawLine).replace(/\u00A0/g, ' ').trim();
+  if (!normalized || normalized.length < 3) return null;
+
+  // Ignore alphabetical back-of-book concordance lines with multiple comma-separated page refs ("ethics, 12, 45, 78")
+  if (/,\s*\d{1,4}\s*,\s*\d{1,4}/.test(normalized)) {
+    return null;
+  }
+
+  const hasLeader = /[.\u2026·•\-_]{3,}/.test(normalized);
+  const deLeadered = normalized
+    .replace(/[.\u2026·•\-_]{2,}/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  if (!deLeadered || isExplicitTocHeaderLine(deLeadered)) return null;
+
+  let titlePart = deLeadered;
+  let printedPage: number | undefined;
+
+  // Case 1: Trailing page number ("Chapter 1: Ethics 14" or "مقدمہ 5")
+  const trailingNum = deLeadered.match(/^(.*\S)\s+(\d{1,4})$/);
+  if (trailingNum) {
+    const candidateNum = parseInt(trailingNum[2], 10);
+    const candidateTitle = trailingNum[1].trim();
+    if (
+      candidateNum >= 1 &&
+      candidateNum <= Math.max(totalPages + 60, 1200) &&
+      candidateTitle.length >= 3
+    ) {
+      titlePart = candidateTitle;
+      printedPage = candidateNum;
+    }
+  } else {
+    // Case 2: Trailing lowercase Roman front-matter numeral ("Preface iv")
+    const trailingRoman = deLeadered.match(/^(.*\S)\s+([ivxl]{1,5})$/i);
+    if (trailingRoman && trailingRoman[1].trim().length >= 4 && !hasLeader) {
+      titlePart = trailingRoman[1].trim();
+    } else if (/^(\d{1,4})\s+([^\d].{3,})$/.test(deLeadered) && hasLeader) {
+      // Case 3: RTL visual PDF extraction where page number precedes title ("14 مقدمہ کتاب")
+      const leadMatch = deLeadered.match(/^(\d{1,4})\s+(.{3,})$/);
+      if (leadMatch) {
+        const num = parseInt(leadMatch[1], 10);
+        if (num >= 1 && num <= Math.max(totalPages + 60, 1200)) {
+          printedPage = num;
+          titlePart = leadMatch[2].trim();
+        }
+      }
+    }
+  }
+
+  const cleanTitle = cleanSectionLabelCandidate(titlePart)
+    .replace(/[.\u2026·•\-_]+$/g, '')
+    .replace(/^[\|│¦•▪▸◦]+\s*/, '')
+    .trim();
+
+  if (!cleanTitle || cleanTitle.length < 3 || cleanTitle.length > 120) return null;
+  if (/^\d+$/.test(cleanTitle)) return null;
+
+  return {
+    title: cleanTitle,
+    printedPage,
+    hasLeaderOrPage: hasLeader || printedPage !== undefined,
+  };
+}
+
+function pageLooksLikeTocContinuation(lines: string[], totalPages: number): boolean {
+  const nonEmpty = lines.map(l => l.trim()).filter(l => l.length >= 3);
+  if (nonEmpty.length < 3) return false;
+  let tocLikeCount = 0;
+  for (const line of nonEmpty) {
+    const parsed = parseTocEntryLine(line, totalPages);
+    if (parsed && parsed.hasLeaderOrPage) {
+      tocLikeCount++;
+    }
+  }
+  return tocLikeCount >= 3 && tocLikeCount / nonEmpty.length >= 0.35;
+}
+
+function extractPrintedTocFromPages(
+  pages: ParsedPage[],
+  bookTitle?: string
+): { items: RawBookTocItem[]; tocPageNumbers: Set<number> } {
+  if (!pages || pages.length === 0) {
+    return { items: [], tocPageNumbers: new Set() };
+  }
+
+  const candidateIndices = new Set<number>();
+  const frontLimit = Math.min(pages.length, 24);
+  for (let i = 0; i < frontLimit; i++) candidateIndices.add(i);
+  const backStart = Math.max(0, pages.length - 14);
+  for (let i = backStart; i < pages.length; i++) candidateIndices.add(i);
+
+  const tocPageIndices: number[] = [];
+
+  for (const idx of Array.from(candidateIndices).sort((a, b) => a - b)) {
+    const page = pages[idx];
+    if (!page?.text) continue;
+    const lines = page.text
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
+    if (lines.length < 3) continue;
+
+    const topWindow = lines.slice(0, 8);
+    const hasHeader = topWindow.some(isExplicitTocHeaderLine);
+    const looksLikeTocBody = pageLooksLikeTocContinuation(lines, pages.length);
+
+    // Avoid treating a back-of-book alphabetical concordance ("Index" + comma lists) as a TOC
+    const commaRefLines = lines.filter(l => /,\s*\d{1,4}\s*(?:,|–|-)\s*\d{1,4}/.test(normalizeUnicodeDigits(l))).length;
+    if (commaRefLines >= Math.max(4, Math.floor(lines.length * 0.35))) {
+      continue;
+    }
+
+    if ((hasHeader && lines.length >= 4) || (looksLikeTocBody && lines.filter(l => /[.\u2026·•]{3,}/.test(l)).length >= 4)) {
+      if (!tocPageIndices.includes(idx)) {
+        tocPageIndices.push(idx);
+      }
+      // Pull up to 5 consecutive continuation TOC pages
+      for (let next = idx + 1; next < Math.min(pages.length, idx + 6); next++) {
+        const nextLines = (pages[next]?.text || '')
+          .split('\n')
+          .map(l => l.trim())
+          .filter(Boolean);
+        if (pageLooksLikeTocContinuation(nextLines, pages.length)) {
+          if (!tocPageIndices.includes(next)) {
+            tocPageIndices.push(next);
+          }
+        } else {
+          break;
+        }
+      }
+      break;
+    }
+  }
+
+  if (tocPageIndices.length === 0) {
+    return { items: [], tocPageNumbers: new Set() };
+  }
+
+  const tocPageNumbers = new Set(tocPageIndices.map(i => pages[i].pageNumber));
+  const items: RawBookTocItem[] = [];
+  let pendingFragment = '';
+
+  for (const idx of tocPageIndices) {
+    const cleanedMap = stripRunningHeadersAndFooters([pages[idx]]);
+    const rawLines = cleanedMap.get(pages[idx].pageNumber) || (pages[idx].text || '').split('\n');
+
+    for (const rawLine of rawLines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed || isExplicitTocHeaderLine(trimmed) || isStandalonePageNoise(trimmed)) {
+        continue;
+      }
+
+      const combined = pendingFragment ? `${pendingFragment} ${trimmed}` : trimmed;
+      const parsed = parseTocEntryLine(combined, pages.length);
+
+      if (!parsed) {
+        pendingFragment = '';
+        continue;
+      }
+
+      if (
+        !parsed.hasLeaderOrPage &&
+        !pendingFragment &&
+        trimmed.length <= 54 &&
+        !/[.?!۔؟]$/.test(trimmed)
+      ) {
+        // Hold briefly in case the next line finishes this wrapped TOC row with a page number
+        pendingFragment = trimmed;
+        continue;
+      }
+
+      pendingFragment = '';
+
+      if (isFrontMatterNoiseTitle(parsed.title, bookTitle) || isGenericPlaceholderTopic(parsed.title)) {
+        continue;
+      }
+
+      if (!items.some(existing => titlesDuplicateEachOther(existing.title, parsed.title))) {
+        items.push({
+          title: parsed.title,
+          printedPage: parsed.printedPage,
+        });
+      }
+      if (items.length >= 60) break;
+    }
+    if (pendingFragment) {
+      const fallbackParsed = parseTocEntryLine(pendingFragment, pages.length);
+      if (
+        fallbackParsed &&
+        !isFrontMatterNoiseTitle(fallbackParsed.title, bookTitle) &&
+        !isGenericPlaceholderTopic(fallbackParsed.title) &&
+        !items.some(existing => titlesDuplicateEachOther(existing.title, fallbackParsed.title))
+      ) {
+        items.push({ title: fallbackParsed.title });
+      }
+      pendingFragment = '';
+    }
+    if (items.length >= 60) break;
+  }
+
+  if (items.length < 3) {
+    return { items: [], tocPageNumbers: new Set() };
+  }
+
+  // Resolve actual PDF page numbers inside body pages (excluding TOC pages themselves)
+  resolvePdfPagesForTocItems(items, pages, tocPageNumbers);
+
+  return { items, tocPageNumbers };
+}
+
+function findHeadingPdfPage(
+  title: string,
+  bodyPages: ParsedPage[],
+  hintPage?: number
+): number | undefined {
+  const normTitle = normalizeTitleForComparison(title);
+  if (!normTitle || normTitle.length < 4) return undefined;
+
+  const titleTokens = normTitle.split(' ').filter(t => t.length >= 3);
+  let bestPage: number | undefined;
+  let bestScore = 0;
+
+  for (const page of bodyPages) {
+    if (!page.text) continue;
+    const lines = page.text
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean)
+      .slice(0, 12);
+
+    for (let li = 0; li < lines.length; li++) {
+      const normLine = normalizeTitleForComparison(lines[li]);
+      if (!normLine) continue;
+
+      let score = 0;
+      if (normLine === normTitle) {
+        score = 100 - li * 2;
+      } else if (normTitle.length >= 8 && (normLine.includes(normTitle) || normTitle.includes(normLine))) {
+        score = 72 - li * 2;
+      } else if (titleTokens.length >= 2) {
+        const lineTokens = new Set(normLine.split(' ').filter(t => t.length >= 3));
+        const hits = titleTokens.filter(t => lineTokens.has(t)).length;
+        if (hits / titleTokens.length >= 0.8) {
+          score = 52 - li * 2;
+        }
+      }
+
+      if (score > 0 && hintPage !== undefined) {
+        // Small proximity tie-breaker when printed page numbers are close
+        const dist = Math.abs(page.pageNumber - hintPage);
+        if (dist <= 30) score += 6;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestPage = page.pageNumber;
+      }
+    }
+  }
+
+  return bestScore >= 50 ? bestPage : undefined;
+}
+
+function resolvePdfPagesForTocItems(
+  items: RawBookTocItem[],
+  pages: ParsedPage[],
+  tocPageNumbers: Set<number>
+): void {
+  const bodyPages = pages.filter(p => !tocPageNumbers.has(p.pageNumber));
+  if (bodyPages.length === 0) return;
+
+  const directMatches: Array<number | undefined> = items.map(item =>
+    findHeadingPdfPage(item.title, bodyPages, item.printedPage)
+  );
+
+  // Estimate printed-page to PDF-page offset using matched entries
+  const offsets: number[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const matched = directMatches[i];
+    const printed = items[i].printedPage;
+    if (matched !== undefined && printed !== undefined) {
+      offsets.push(matched - printed);
+    }
+  }
+
+  let medianOffset = 0;
+  if (offsets.length > 0) {
+    offsets.sort((a, b) => a - b);
+    medianOffset = offsets[Math.floor(offsets.length / 2)];
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    if (directMatches[i] !== undefined) {
+      items[i].startPage = directMatches[i];
+    } else if (items[i].printedPage !== undefined) {
+      const est = Math.min(pages.length, Math.max(1, items[i].printedPage! + medianOffset));
+      items[i].startPage = est;
+    }
+  }
+
+  // Repair occasional non-monotonic jump from noisy fuzzy matches while keeping valid ascending items intact
+  let prevStart = 1;
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].startPage !== undefined) {
+      if (items[i].startPage! < prevStart) {
+        items[i].startPage = prevStart;
+      }
+      prevStart = items[i].startPage!;
+    }
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    const s = items[i].startPage;
+    if (s === undefined) continue;
+    let nextStart: number | undefined;
+    for (let j = i + 1; j < items.length; j++) {
+      if (items[j].startPage !== undefined && items[j].startPage! > s) {
+        nextStart = items[j].startPage;
+        break;
+      }
+    }
+    items[i].endPage =
+      nextStart !== undefined ? Math.max(s, nextStart - 1) : pages[pages.length - 1].pageNumber;
+  }
+}
+
+function extractHeadingsFromBookPages(
+  pages: ParsedPage[],
+  tocPageNumbers: Set<number>,
+  bookTitle?: string
+): RawBookTocItem[] {
+  const bodyPages = pages.filter(p => !tocPageNumbers.has(p.pageNumber));
+  if (bodyPages.length === 0) return [];
+
+  const cleanedMap = stripRunningHeadersAndFooters(bodyPages);
+  const explicitPattern =
+    /^(?:chapter|chap\.?|part|book|section|discourse|lesson|lecture|sermon|epistle|letter|preface|introduction|prologue|epilogue|conclusion|foreword|afterword|appendix|باب|فصل|مقالہ|درس|عنوان|مبحث|مطلب|مقدمہ|تمہید|خاتمہ|ضميمہ|الباب|الفصل|المبحث|المطلب|المقدمة|التمهيد|الخاتمة)\b[:.\-—\s]*(.*)$/i;
+  const numberedTopPattern =
+    /^(?:\d{1,2}|[ivxlcdm]{1,5})[\.\:\-—\)]\s+([^\d\s].{2,74})$/i;
+
+  const strongMatches: RawBookTocItem[] = [];
+  const softMatches: RawBookTocItem[] = [];
+
+  for (const page of bodyPages) {
+    const lines = (cleanedMap.get(page.pageNumber) || []).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) continue;
+
+    // Skip early copyright/publication metadata pages
+    const fullLower = page.text.toLowerCase();
+    if (
+      page.pageNumber <= 4 &&
+      (fullLower.includes('isbn') || fullLower.includes('all rights reserved') || fullLower.includes('copyright ©'))
+    ) {
+      continue;
+    }
+
+    const topLines = lines.slice(0, 6);
+    let foundOnPage = false;
+
+    for (let li = 0; li < topLines.length; li++) {
+      const line = normalizeUnicodeDigits(topLines[li]);
+      if (line.length < 3 || line.length > 85) continue;
+      if (isStandalonePageNoise(line) || isFrontMatterNoiseTitle(line, bookTitle)) continue;
+      if (/[.,;!?؟۔]$/.test(line) && !explicitPattern.test(line)) continue;
+
+      const isExplicit = explicitPattern.test(line) || isMajorHeadingLine(line, true);
+      const isNumberedTop = li <= 3 && numberedTopPattern.test(line) && page.wordCount >= 35;
+
+      if (isExplicit || isNumberedTop) {
+        const cleanTitle = cleanSectionLabelCandidate(line);
+        if (
+          cleanTitle &&
+          !isFrontMatterNoiseTitle(cleanTitle, bookTitle) &&
+          !strongMatches.some(m => titlesDuplicateEachOther(m.title, cleanTitle))
+        ) {
+          strongMatches.push({ title: cleanTitle, startPage: page.pageNumber });
+          foundOnPage = true;
+          break;
+        }
+      }
+    }
+
+    if (!foundOnPage && lines.length >= 3 && page.wordCount >= 40) {
+      const top = normalizeUnicodeDigits(lines[0]);
+      const words = top.split(/\s+/).filter(Boolean);
+      const endsPunct = /[.?!,;\u061F\u06D4\u060C\u061B"'”’»)]$/.test(top);
+      const hasRtl = /[\u0600-\u06FF]/.test(top);
+      const isTitleLikeEnglish =
+        !hasRtl &&
+        words.length >= 2 &&
+        words.length <= 8 &&
+        words.filter(w => /^[A-Z]/.test(w)).length >= Math.max(2, words.length - 1);
+      const isTitleLikeRtl = hasRtl && words.length >= 2 && words.length <= 8 && top.length <= 52;
+
+      if (
+        !endsPunct &&
+        top.length >= 5 &&
+        top.length <= 68 &&
+        (isTitleLikeEnglish || isTitleLikeRtl) &&
+        !isFrontMatterNoiseTitle(top, bookTitle)
+      ) {
+        const cleanTitle = cleanSectionLabelCandidate(top);
+        if (
+          cleanTitle &&
+          !softMatches.some(m => titlesDuplicateEachOther(m.title, cleanTitle))
+        ) {
+          softMatches.push({ title: cleanTitle, startPage: page.pageNumber });
+        }
+      }
+    }
+  }
+
+  const chosen =
+    strongMatches.length >= 3
+      ? strongMatches
+      : [...strongMatches, ...softMatches].sort((a, b) => (a.startPage || 0) - (b.startPage || 0));
+
+  // Deduplicate keeping first occurrence and populate page end bounds
+  const deduped: RawBookTocItem[] = [];
+  for (const item of chosen) {
+    if (!deduped.some(existing => titlesDuplicateEachOther(existing.title, item.title))) {
+      deduped.push({ ...item });
+    }
+    if (deduped.length >= 45) break;
+  }
+
+  for (let i = 0; i < deduped.length; i++) {
+    const start = deduped[i].startPage || 1;
+    const nextStart = deduped[i + 1]?.startPage;
+    deduped[i].endPage = nextStart
+      ? Math.max(start, nextStart - 1)
+      : pages[pages.length - 1].pageNumber;
+  }
+
+  return deduped;
+}
+
+function mapRawIndexItemsToSessions(
+  rawItems: RawBookTocItem[],
+  pages: ParsedPage[],
+  sessions: BlcSessionPlan[],
+  tocPageNumbers: Set<number>
+): BlcBookIndexEntry[] {
+  const sortedSessions = [...(sessions || [])].sort(
+    (a, b) => a.sessionNumber - b.sessionNumber
+  );
+  const bodyPages = pages.filter(p => !tocPageNumbers.has(p.pageNumber));
+
+  return rawItems.map((item, idx) => {
+    let sessionNumbers: number[] = [];
+
+    if (item.startPage !== undefined) {
+      const start = item.startPage;
+      const end = item.endPage !== undefined ? Math.max(start, item.endPage) : start;
+      sessionNumbers = sortedSessions
+        .filter(s => s.startPage <= end && s.endPage >= start)
+        .map(s => s.sessionNumber);
+    }
+
+    // Fallback keyword match against session text/topics when no printed/PDF page range was resolved
+    if (sessionNumbers.length === 0 && sortedSessions.length > 0) {
+      const tokens = normalizeTitleForComparison(item.title)
+        .split(' ')
+        .filter(t => t.length >= 3);
+
+      let bestSessionNum: number | undefined;
+      let bestHits = 0;
+
+      for (const s of sortedSessions) {
+        const sliceText = bodyPages
+          .filter(p => p.pageNumber >= s.startPage && p.pageNumber <= s.endPage)
+          .map(p => p.text)
+          .join(' ');
+        const normHaystack = normalizeTitleForComparison(
+          `${s.title} ${(s.chaptersCovered || []).join(' ')} ${(s.topics || [])
+            .map(t => t.topicTitle)
+            .join(' ')} ${sliceText.slice(0, 6000)}`
+        );
+        const hits = tokens.filter(tok => normHaystack.includes(tok)).length;
+        if (hits > bestHits) {
+          bestHits = hits;
+          bestSessionNum = s.sessionNumber;
+        }
+      }
+
+      if (bestSessionNum !== undefined && bestHits >= 1) {
+        sessionNumbers = [bestSessionNum];
+      }
+    }
+
+    return {
+      indexNumber: idx + 1,
+      title: item.title,
+      sessionNumbers,
+      startPage: item.startPage,
+      endPage: item.endPage,
+    };
+  });
+}
+
+/**
+ * Extracts the authentic Book Index directly from the book's own Table of Contents pages,
+ * PDF outline bookmarks, or in-book structural chapter headings, and marks which BLC session(s)
+ * cover each book index entry. Falls back to plan sessions only if the book lacks extractable headings.
+ */
+export function extractBookIndexFromPages(
+  pages: ParsedPage[],
+  sessions: BlcSessionPlan[],
+  bookTitle?: string
+): ExtractedBookIndexResult {
+  if (pages && pages.length > 0) {
+    const { items: printedToc, tocPageNumbers } = extractPrintedTocFromPages(pages, bookTitle);
+    if (printedToc.length >= 3) {
+      return {
+        entries: mapRawIndexItemsToSessions(printedToc, pages, sessions, tocPageNumbers),
+        source: 'book_toc',
+      };
+    }
+
+    const headings = extractHeadingsFromBookPages(pages, tocPageNumbers, bookTitle);
+    if (headings.length >= 2) {
+      return {
+        entries: mapRawIndexItemsToSessions(headings, pages, sessions, tocPageNumbers),
+        source: 'book_headings',
+      };
+    }
+  }
+
+  return {
+    entries: buildBookIndexFromPlan({ bookTitle: bookTitle || '', sessions }),
+    source: 'sessions_fallback',
+  };
+}
+
+export function extractBookIndexFromBook(
+  book: ParsedBookForBlc,
+  sessions: BlcSessionPlan[]
+): ExtractedBookIndexResult {
+  const { items: printedToc, tocPageNumbers } = extractPrintedTocFromPages(book.pages, book.title);
+  if (printedToc.length >= 3) {
+    return {
+      entries: mapRawIndexItemsToSessions(printedToc, book.pages, sessions, tocPageNumbers),
+      source: 'book_toc',
+    };
+  }
+
+  // Use real PDF outline bookmarks when available and non-generic
+  const realOutlineChapters = (book.chapters || []).filter(
+    ch =>
+      !isGenericPlaceholderTopic(ch.title) &&
+      !isFrontMatterNoiseTitle(ch.title, book.title)
+  );
+  if (book.chaptersSource === 'pdf_outline' && realOutlineChapters.length >= 2) {
+    return {
+      entries: mapRawIndexItemsToSessions(
+        realOutlineChapters.map(ch => ({
+          title: cleanSectionLabelCandidate(ch.title),
+          startPage: ch.startPage,
+          endPage: ch.endPage,
+        })),
+        book.pages,
+        sessions,
+        tocPageNumbers
+      ),
+      source: 'pdf_outline',
+    };
+  }
+
+  const headings = extractHeadingsFromBookPages(book.pages, tocPageNumbers, book.title);
+  if (headings.length >= 2) {
+    return {
+      entries: mapRawIndexItemsToSessions(headings, book.pages, sessions, tocPageNumbers),
+      source: 'book_headings',
+    };
+  }
+
+  if (realOutlineChapters.length >= 2) {
+    return {
+      entries: mapRawIndexItemsToSessions(
+        realOutlineChapters.map(ch => ({
+          title: cleanSectionLabelCandidate(ch.title),
+          startPage: ch.startPage,
+          endPage: ch.endPage,
+        })),
+        book.pages,
+        sessions,
+        tocPageNumbers
+      ),
+      source: 'book_headings',
+    };
+  }
+
+  return {
+    entries: buildBookIndexFromPlan({ bookTitle: book.title, sessions }),
+    source: 'sessions_fallback',
+  };
+}
+
+/**
+ * Fallback helper: Generates a concise index from plan sessions only when no book TOC/headings exist.
+ */
+export function buildBookIndexFromPlan(
+  plan: Pick<BlcPlan, 'sessions' | 'bookTitle'>
+): BlcBookIndexEntry[] {
+  const sortedSessions = [...(plan.sessions || [])].sort(
+    (a, b) => a.sessionNumber - b.sessionNumber
+  );
+  if (sortedSessions.length === 0) return [];
+
+  const maxTotalEntries = sortedSessions.length <= 14 ? 14 : Math.min(16, sortedSessions.length);
+  const perSessionBudget =
+    sortedSessions.length <= 4 ? 3 : sortedSessions.length <= 8 ? 2 : 1;
+
+  interface CandidatePool {
+    sessionNumber: number;
+    startPage: number;
+    endPage: number;
+    titles: string[];
+  }
+
+  const pools: CandidatePool[] = sortedSessions.map(s => {
+    const topicTitles = (s.topics || [])
+      .map(t => cleanSectionLabelCandidate(t.topicTitle))
+      .filter(t => t && !isGenericPlaceholderTopic(t));
+
+    const chapterTitles = (s.chaptersCovered || [])
+      .map(c => cleanSectionLabelCandidate(c))
+      .filter(c => c && !isGenericPlaceholderTopic(c));
+
+    const sessionTitleClean = cleanSectionLabelCandidate(s.title);
+    const rawList =
+      topicTitles.length > 0
+        ? topicTitles
+        : chapterTitles.length > 0
+        ? chapterTitles
+        : sessionTitleClean
+        ? [sessionTitleClean]
+        : [];
+
+    const dedupedForSession: string[] = [];
+    for (const candidate of rawList) {
+      if (
+        !dedupedForSession.some(existing => titlesDuplicateEachOther(existing, candidate))
+      ) {
+        dedupedForSession.push(candidate);
+      }
+    }
+
+    if (dedupedForSession.length === 0 && sessionTitleClean) {
+      dedupedForSession.push(sessionTitleClean);
+    }
+
+    return {
+      sessionNumber: s.sessionNumber,
+      startPage: s.startPage,
+      endPage: s.endPage,
+      titles: dedupedForSession,
+    };
+  });
+
+  const entries: BlcBookIndexEntry[] = [];
+  const countAddedForSession = new Map<number, number>();
+
+  const attachOrAddTopic = (
+    title: string,
+    sessionNumber: number,
+    startPage: number,
+    endPage: number,
+    allowCreateNew: boolean
+  ): boolean => {
+    const match = entries.find(e => titlesDuplicateEachOther(e.title, title));
+    if (match) {
+      if (!match.sessionNumbers.includes(sessionNumber)) {
+        match.sessionNumbers = [...match.sessionNumbers, sessionNumber].sort((a, b) => a - b);
+      }
+      match.startPage =
+        match.startPage !== undefined ? Math.min(match.startPage, startPage) : startPage;
+      match.endPage = match.endPage !== undefined ? Math.max(match.endPage, endPage) : endPage;
+      return false;
+    }
+
+    if (!allowCreateNew || entries.length >= maxTotalEntries) {
+      return false;
+    }
+
+    entries.push({
+      indexNumber: entries.length + 1,
+      title,
+      sessionNumbers: [sessionNumber],
+      startPage,
+      endPage,
+    });
+    countAddedForSession.set(sessionNumber, (countAddedForSession.get(sessionNumber) || 0) + 1);
+    return true;
+  };
+
+  // Pass 1: Guarantee every session has at least one primary topic (and match any shared topics across sessions)
+  for (const pool of pools) {
+    let sessionRepresented = false;
+    for (const title of pool.titles) {
+      const matched = entries.find(e => titlesDuplicateEachOther(e.title, title));
+      if (matched) {
+        attachOrAddTopic(title, pool.sessionNumber, pool.startPage, pool.endPage, false);
+        sessionRepresented = true;
+      }
+    }
+    if (!sessionRepresented && pool.titles.length > 0) {
+      attachOrAddTopic(pool.titles[0], pool.sessionNumber, pool.startPage, pool.endPage, true);
+    }
+  }
+
+  // Pass 2: Add remaining topic depth up to perSessionBudget and maxTotalEntries
+  for (let depthIdx = 0; depthIdx < perSessionBudget; depthIdx++) {
+    for (const pool of pools) {
+      if (entries.length >= maxTotalEntries) break;
+      const alreadyAdded = countAddedForSession.get(pool.sessionNumber) || 0;
+      if (alreadyAdded >= perSessionBudget) continue;
+
+      const candidate = pool.titles[depthIdx];
+      if (!candidate) continue;
+      attachOrAddTopic(candidate, pool.sessionNumber, pool.startPage, pool.endPage, true);
+    }
+  }
+
+  // Sort chronologically by first appearance (earliest session, then startPage) and re-number cleanly
+  entries.sort((a, b) => {
+    const sA = a.sessionNumbers[0] || 0;
+    const sB = b.sessionNumbers[0] || 0;
+    if (sA !== sB) return sA - sB;
+    return (a.startPage || 0) - (b.startPage || 0);
+  });
+
+  return entries.map((entry, idx) => ({
+    ...entry,
+    indexNumber: idx + 1,
+  }));
 }
 
 /**
@@ -1045,7 +1908,7 @@ export function extractAdaptiveChaptersFromParts(parts: BlcLiteralReadingPart[])
   const sectionTitles: string[] = [];
 
   for (const part of parts) {
-    if (part.isSessionCoverPage) continue;
+    if (part.isSessionCoverPage || part.isBookIndexPage || part.isOpeningDuaPage) continue;
     const candidate = (part.chapterName || '').replace(/:$/, '').trim();
     if (candidate && !seen.has(candidate.toLowerCase())) {
       seen.add(candidate.toLowerCase());
@@ -1058,7 +1921,7 @@ export function extractAdaptiveChaptersFromParts(parts: BlcLiteralReadingPart[])
   }
 
   for (const part of parts) {
-    if (part.isSessionCoverPage) continue;
+    if (part.isSessionCoverPage || part.isBookIndexPage || part.isOpeningDuaPage) continue;
     for (const block of part.blocks || []) {
       if (block.type === 'heading') {
         const clean = block.text.replace(/:$/, '').trim();
@@ -1162,7 +2025,9 @@ export function expandPartsWithDedicatedChapterPages(
   ).trim();
   const bookTitle = stripEditorialMarkers(coverMeta?.bookTitle || '').trim();
 
-  const sourceParts = rawParts.filter(p => !p.isSessionCoverPage);
+  const sourceParts = rawParts.filter(
+    p => !p.isSessionCoverPage && !p.isBookIndexPage && !p.isOpeningDuaPage
+  );
 
   interface SectionDraft {
     rawName: string;
@@ -1636,6 +2501,113 @@ export function expandPartsWithDedicatedChapterPages(
       coverMeta.estimatedReadingMinutes || builtCover.estimatedReadingMinutes;
 
     expanded.unshift(builtCover);
+
+    // Inject Folio II: Master Book Index with topics discussed in this session marked down
+    if (coverMeta.bookIndex && coverMeta.bookIndex.length > 0) {
+      const indexSample = `${coverTitle} ${coverMeta.bookIndex.map(e => e.title).join(' ')}`;
+      const indexIsRtl = /[\u0600-\u06FF]/.test(indexSample);
+      const indexIsUrdu = /[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1-\u06C3\u06CC\u06D2\u06D3\u06D4]/.test(
+        indexSample
+      );
+
+      const indexTitle = indexIsUrdu
+        ? 'فہرستِ مضامین'
+        : indexIsRtl
+        ? 'فهرس الكتاب'
+        : 'Book Index';
+
+      const indexLines = coverMeta.bookIndex.map(entry => {
+        const inSession = entry.sessionNumbers.includes(coverMeta.sessionNumber);
+        const sessTags = entry.sessionNumbers.map(s => `S${s}`).join(', ');
+        const pageTag = entry.startPage !== undefined ? `p.${entry.startPage}` : '';
+        const metaTag = [pageTag, sessTags].filter(Boolean).join(' · ');
+        return `${inSession ? '[✓]' : '[ ]'} ${entry.indexNumber}. ${entry.title}${metaTag ? ` (${metaTag})` : ''}`;
+      });
+
+      const indexBlocks: BlcLiteralBlock[] = [
+        {
+          type: 'heading',
+          pageNumber: coverMeta.startPage,
+          text: indexTitle,
+        },
+        {
+          type: 'list',
+          pageNumber: coverMeta.startPage,
+          text: '',
+          items: indexLines,
+        },
+      ];
+
+      const builtIndex = buildPartFromBlocks(indexBlocks, readingSpeedWpm, {
+        contextualTitle: indexTitle,
+        chapterName: indexTitle,
+        isSessionCoverPage: false,
+        isBookIndexPage: true,
+        bookIndexEntries: coverMeta.bookIndex,
+        isChapterTitlePage: false,
+        isAiOrganized: expanded.some(p => p.isAiOrganized),
+      });
+      builtIndex.startPage = coverMeta.startPage;
+      builtIndex.endPage = coverMeta.endPage;
+      builtIndex.estimatedReadingMinutes = 1;
+
+      expanded.splice(1, 0, builtIndex);
+    }
+
+    // Inject Bismillah & Opening Dua Folio at the beginning of each session reading (right after Cover & Index)
+    const invocationSample = `${coverTitle} ${expanded
+      .slice(0, 4)
+      .map(p => p.plainText)
+      .join(' ')}`;
+    const invocationIsUrdu = /[\u0679\u067E\u0686\u0688\u0691\u0698\u06A9\u06AF\u06BA\u06BE\u06C1-\u06C3\u06CC\u06D2\u06D3\u06D4]/.test(
+      invocationSample
+    );
+    const invocationIsRtl = invocationIsUrdu || /[\u0600-\u06FF]/.test(coverTitle);
+    const invocationTitle = invocationIsUrdu
+      ? 'بسم اللہ و دعا'
+      : invocationIsRtl
+      ? 'بسم الله والدعاء'
+      : 'Bismillah & Opening Dua';
+
+    const invocationBlocks: BlcLiteralBlock[] = [
+      {
+        type: 'heading',
+        pageNumber: coverMeta.startPage,
+        text: SESSION_BISMILLAH.arabic,
+      },
+      {
+        type: 'quote',
+        pageNumber: coverMeta.startPage,
+        text: SESSION_OPENING_DUAS.map(d => d.arabic).join('\n'),
+      },
+      {
+        type: 'paragraph',
+        pageNumber: coverMeta.startPage,
+        text: SESSION_OPENING_DUAS.map(d =>
+          invocationIsUrdu
+            ? `${d.urdu} (${d.referenceUr})`
+            : `${d.english} (${d.referenceEn})`
+        ).join('\n\n'),
+      },
+    ];
+
+    const builtInvocation = buildPartFromBlocks(invocationBlocks, readingSpeedWpm, {
+      contextualTitle: invocationTitle,
+      chapterName: invocationTitle,
+      sessionCoverTitle: coverTitle || coverMeta.sessionTitle,
+      isSessionCoverPage: false,
+      isBookIndexPage: false,
+      isOpeningDuaPage: true,
+      isChapterTitlePage: false,
+      isAiOrganized: expanded.some(p => p.isAiOrganized),
+    });
+    builtInvocation.startPage = coverMeta.startPage;
+    builtInvocation.endPage = coverMeta.startPage;
+    builtInvocation.estimatedReadingMinutes = 1;
+    builtInvocation.plainText = formatOpeningInvocationPlainText(invocationIsUrdu);
+
+    const hasIndexSlide = Boolean(expanded[1]?.isBookIndexPage);
+    expanded.splice(hasIndexSlide ? 2 : 1, 0, builtInvocation);
   }
 
   const totalParts = expanded.length;
@@ -1895,7 +2867,12 @@ export function injectDiscussionPromptsIntoParts(
 
   const contentPartIndices = parts
     .map((p, idx) =>
-      !p.isSessionCoverPage && !p.isChapterTitlePage && p.blocks && p.blocks.length > 0
+      !p.isSessionCoverPage &&
+      !p.isBookIndexPage &&
+      !p.isOpeningDuaPage &&
+      !p.isChapterTitlePage &&
+      p.blocks &&
+      p.blocks.length > 0
         ? idx
         : -1
     )

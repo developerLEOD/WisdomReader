@@ -23,6 +23,7 @@ export interface ParsedBookForBlc {
   totalWords: number;
   pages: ParsedPage[];
   chapters: DetectedChapter[];
+  chaptersSource?: 'pdf_outline' | 'book_headings' | 'fallback_sections';
 }
 
 export type BlcPacingMode = 'by_reading_minutes' | 'by_duration';
@@ -56,6 +57,20 @@ export interface BlcSessionPillar {
   summary: string;
 }
 
+export type BlcBookIndexSource =
+  | 'book_toc'
+  | 'pdf_outline'
+  | 'book_headings'
+  | 'sessions_fallback';
+
+export interface BlcBookIndexEntry {
+  indexNumber: number;
+  title: string;
+  sessionNumbers: number[];
+  startPage?: number;
+  endPage?: number;
+}
+
 export interface BlcLiteralReadingPart {
   partNumber: number;
   totalParts: number;
@@ -63,6 +78,9 @@ export interface BlcLiteralReadingPart {
   chapterName?: string;
   sessionCoverTitle?: string;
   isSessionCoverPage?: boolean;
+  isBookIndexPage?: boolean;
+  bookIndexEntries?: BlcBookIndexEntry[];
+  isOpeningDuaPage?: boolean;
   isChapterTitlePage?: boolean;
   chapterEyebrow?: string;
   chapterCaption?: string;
@@ -168,6 +186,8 @@ export interface BlcPlan {
   learningArcOutcomes: string[];
   config: BlcScheduleConfig;
   sessions: BlcSessionPlan[];
+  bookIndex?: BlcBookIndexEntry[];
+  bookIndexSource?: BlcBookIndexSource;
   createdAt: number;
   updatedAt: number;
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -17,7 +17,14 @@ import {
   Square,
   Trash2,
 } from 'lucide-react';
-import { BlcLiteralPartSize, BlcPlan, BlcSessionPlan, ParsedPage } from '../types/blc';
+import {
+  BlcBookIndexEntry,
+  BlcBookIndexSource,
+  BlcLiteralPartSize,
+  BlcPlan,
+  BlcSessionPlan,
+  ParsedPage,
+} from '../types/blc';
 import {
   formatBlcMarkdown,
   formatCadenceLabel,
@@ -25,8 +32,13 @@ import {
   formatWhatsAppSessionReminder,
 } from '../utils/blcExporters';
 import { loadBlcBookPages, saveBlcBookPages } from '../utils/blcLiteralStorage';
-import { parseBookPages } from '../utils/blcBookParser';
+import {
+  extractBookIndexFromBook,
+  extractBookIndexFromPages,
+  parseBookPages,
+} from '../utils/blcBookParser';
 import { BlcLiteralReaderPanel } from './BlcLiteralReaderPanel';
+import { SESSION_BISMILLAH, SESSION_OPENING_DUAS } from '../utils/sessionInvocation';
 
 interface BlcSessionDashboardProps {
   plan: BlcPlan;
@@ -35,6 +47,11 @@ interface BlcSessionDashboardProps {
   onDeletePlan: (planId: string) => void;
   onUpdatePartSize?: (planId: string, partSize: BlcLiteralPartSize) => void;
   onSyncSessionChapters?: (planId: string, sessionNumber: number, chapters: string[]) => void;
+  onUpdateBookIndex?: (
+    planId: string,
+    bookIndex: BlcBookIndexEntry[],
+    bookIndexSource: BlcBookIndexSource
+  ) => void;
 }
 
 const isUrduText = (text?: string): boolean => {
@@ -53,6 +70,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   onDeletePlan,
   onUpdatePartSize,
   onSyncSessionChapters,
+  onUpdateBookIndex,
 }) => {
   const [selectedSessionNum, setSelectedSessionNum] = useState<number>(() => {
     const firstPending = plan.sessions.find(s => !s.completed);
@@ -65,6 +83,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   const [copiedState, setCopiedState] = useState<'invite' | 'reminder' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [mobileRoadmapOpen, setMobileRoadmapOpen] = useState(false);
+  const upgradedBookIndexIdsRef = useRef<Set<string>>(new Set());
 
   // Load literal book pages from Firestore database whenever plan changes
   useEffect(() => {
@@ -75,6 +94,21 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
         if (!cancelled) {
           setLiteralPages(loaded);
           setIsLoadingPages(false);
+          if (
+            loaded &&
+            loaded.length > 0 &&
+            onUpdateBookIndex &&
+            (!plan.bookIndex?.length ||
+              !plan.bookIndexSource ||
+              plan.bookIndexSource === 'sessions_fallback') &&
+            !upgradedBookIndexIdsRef.current.has(plan.id)
+          ) {
+            const extracted = extractBookIndexFromPages(loaded, plan.sessions, plan.bookTitle);
+            if (extracted.source !== 'sessions_fallback' && extracted.entries.length >= 2) {
+              upgradedBookIndexIdsRef.current.add(plan.id);
+              onUpdateBookIndex(plan.id, extracted.entries, extracted.source);
+            }
+          }
         }
       })
       .catch(() => {
@@ -104,6 +138,21 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
     const parsed = await parseBookPages(file);
     await saveBlcBookPages(plan.id, parsed.pages);
     setLiteralPages(parsed.pages);
+    if (
+      onUpdateBookIndex &&
+      (!plan.bookIndex?.length ||
+        !plan.bookIndexSource ||
+        plan.bookIndexSource === 'sessions_fallback')
+    ) {
+      const extracted = extractBookIndexFromBook(
+        { ...parsed, title: plan.bookTitle || parsed.title },
+        plan.sessions
+      );
+      if (extracted.source !== 'sessions_fallback' && extracted.entries.length >= 2) {
+        upgradedBookIndexIdsRef.current.add(plan.id);
+        onUpdateBookIndex(plan.id, extracted.entries, extracted.source);
+      }
+    }
   };
 
   const activeSession: BlcSessionPlan | undefined =
@@ -652,6 +701,89 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
               />
             ) : (
               <>
+            {/* Opening Invocation: Bismillah & Dua */}
+            {(() => {
+              const sessionIsUrdu =
+                plan.config.planLanguageMode === 'urdu' ||
+                isUrduText(
+                  `${activeSession.title} ${activeSession.topics.map(t => t.topicTitle).join(' ')}`
+                );
+              return (
+                <section className="bg-[#FBF7EE] bg-paper-grain border border-[#E2D4C3] rounded-xl p-4 sm:p-6 space-y-4">
+                  <div className="border-b border-[#E8DDCB] pb-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8C5A2B]">
+                        Opening Invocation
+                      </p>
+                      <h4 className="text-lg font-serif-display font-bold text-[#2A1E17] mt-0.5">
+                        Bismillah &amp; Session Dua
+                      </h4>
+                    </div>
+                    <span className="text-xs font-arabic font-semibold text-[#8C5A2B]" dir="rtl">
+                      بِسْمِ اللَّهِ
+                    </span>
+                  </div>
+
+                  <div className="bg-[#F4EDE2]/80 border border-[#E2D4C3] rounded-lg px-4 py-3.5 text-center space-y-1.5">
+                    <p
+                      dir="rtl"
+                      className="font-arabic text-2xl sm:text-[26px] font-bold text-[#2A1E17] leading-[1.6]"
+                    >
+                      {SESSION_BISMILLAH.arabic}
+                    </p>
+                    <p
+                      dir={sessionIsUrdu ? 'rtl' : 'ltr'}
+                      className={
+                        sessionIsUrdu
+                          ? 'font-urdu text-[15.5px] leading-[1.9] text-[#5E5043]'
+                          : 'font-serif-body italic text-xs sm:text-[13px] text-[#5E5043]'
+                      }
+                    >
+                      {sessionIsUrdu ? SESSION_BISMILLAH.urdu : SESSION_BISMILLAH.english}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {SESSION_OPENING_DUAS.map(dua => (
+                      <div
+                        key={dua.id}
+                        className="bg-white/80 border border-[#E8DDCB] rounded-lg p-3.5 sm:p-4 space-y-2 flex flex-col justify-between"
+                      >
+                        <p
+                          dir="rtl"
+                          className="font-arabic text-[17px] leading-[1.9] font-bold text-[#2A1E17] text-right"
+                        >
+                          {dua.arabic}
+                        </p>
+                        <div className="space-y-1 pt-2 border-t border-[#E8DDCB]">
+                          <p
+                            dir={sessionIsUrdu ? 'rtl' : 'ltr'}
+                            className={
+                              sessionIsUrdu
+                                ? 'font-urdu text-[14.5px] leading-[1.9] text-[#3D2F27] text-right'
+                                : 'font-serif-body italic text-xs leading-relaxed text-[#4A3B31]'
+                            }
+                          >
+                            {sessionIsUrdu ? dua.urdu : dua.english}
+                          </p>
+                          <p
+                            dir={sessionIsUrdu ? 'rtl' : 'ltr'}
+                            className={
+                              sessionIsUrdu
+                                ? 'font-urdu text-xs text-[#8C5A2B] text-right'
+                                : 'text-[11px] font-semibold text-[#8C5A2B]'
+                            }
+                          >
+                            {sessionIsUrdu ? dua.referenceUr : dua.referenceEn}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
+
             {/* Topics Covered & Key Extractions */}
             <section className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-xl p-4 sm:p-6 space-y-5">
               <div className="border-b border-[#E8DDCB] pb-3">
@@ -977,6 +1109,22 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
               <p className="text-xs text-[#5E5043] tabular-nums">
                 Pages {session.startPage}–{session.endPage} · Chapters: {session.chaptersCovered.join(', ')} · ~{session.estimatedReadingMinutes} min read
               </p>
+            </div>
+
+            <div className="print-avoid-break bg-[#FBF7EE] border border-[#D8C8B4] rounded-lg p-3 space-y-2">
+              <p className="font-arabic text-base font-bold text-center" dir="rtl">
+                {SESSION_BISMILLAH.arabic}
+              </p>
+              {SESSION_OPENING_DUAS.map(dua => (
+                <div key={dua.id} className="space-y-0.5 text-xs">
+                  <p className="font-arabic font-semibold text-right" dir="rtl">
+                    {dua.arabic}
+                  </p>
+                  <p className="italic text-[#4A3B31]">
+                    {dua.english} <span className="not-italic font-semibold">({dua.referenceEn})</span>
+                  </p>
+                </div>
+              ))}
             </div>
 
             <div className="space-y-3">

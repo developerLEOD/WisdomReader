@@ -1,4 +1,5 @@
 import { BlcPlan, BlcSessionPlan } from '../types/blc';
+import { SESSION_BISMILLAH, SESSION_OPENING_DUAS } from './sessionInvocation';
 
 export function formatCadenceLabel(plan: BlcPlan): string {
   switch (plan.config.cadence) {
@@ -60,6 +61,16 @@ export function formatBlcMarkdown(plan: BlcPlan): string {
       `**Reading Assignment:** Pages ${session.startPage}–${session.endPage} (${session.chaptersCovered.join(', ')}) · ~${session.estimatedReadingMinutes} min read (${session.wordCount.toLocaleString()} words)${session.scheduledDate ? ` · Date: ${session.scheduledDate}` : ''}`
     );
     lines.push('');
+
+    lines.push('### Opening Invocation (Bismillah & Dua)');
+    lines.push(`> **${SESSION_BISMILLAH.arabic}**`);
+    lines.push(`> *${SESSION_BISMILLAH.english}*`);
+    lines.push('');
+    SESSION_OPENING_DUAS.forEach(dua => {
+      lines.push(`> ${dua.arabic}`);
+      lines.push(`> *${dua.english}* (${dua.referenceEn})`);
+      lines.push('');
+    });
 
     lines.push('### Topics & Key Extractions');
     session.topics.forEach(topic => {
@@ -145,6 +156,10 @@ export function formatWhatsAppSessionReminder(plan: BlcPlan, session: BlcSession
     session.scheduledDate ? `Date: ${session.scheduledDate}` : '',
     `Reading Assignment: *Pages ${session.startPage}–${session.endPage}* (~${session.estimatedReadingMinutes} min read)`,
     `Chapters: ${session.chaptersCovered.join(', ')}`,
+    ``,
+    `${SESSION_BISMILLAH.arabic}`,
+    `${SESSION_OPENING_DUAS[0].arabic}`,
+    `_${SESSION_OPENING_DUAS[0].english}_`,
     ``,
     `*Topics We Will Cover:*`,
     ...session.topics.map(t => `• ${t.topicTitle}`),

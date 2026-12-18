@@ -246,12 +246,12 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
     <div className={`max-w-7xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 ${isUrdu ? 'font-urdu' : ''}`}>
       
       {/* Studio Header Bar */}
-      <div className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
+      <div className="border-b border-[#E2D4C3] pb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         
         <div className="space-y-1 w-full md:w-auto">
           <button
             onClick={onBackToLibrary}
-            className="inline-flex items-center gap-1.5 text-xs font-sans-ui text-[#8C5A2B] hover:text-[#2A1E17] font-medium transition-colors mb-1 cursor-pointer min-h-[32px]"
+            className="inline-flex items-center gap-1.5 text-xs font-sans-ui text-[#8C5A2B] hover:text-[#2A1E17] font-medium transition-colors mb-1 cursor-pointer min-h-[36px]"
           >
             <ArrowLeft className={`w-3.5 h-3.5 ${isUrdu ? 'rotate-180' : ''}`} />
             <span>{t.btnBackToLibrary}</span>
@@ -361,7 +361,7 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
       {/* Re-analysis Loading Overlay */}
       {isReanalyzing && (
-        <div className="bg-[#F4EDE2] border border-[#8C5A2B]/40 rounded-2xl p-6 sm:p-8 text-center flex flex-col items-center justify-center space-y-3 shadow-sm animate-pulse">
+        <div className="bg-[#F4EDE2] border border-[#D8C8B4] rounded-xl p-6 text-center flex flex-col items-center justify-center space-y-3">
           <div className="p-3 rounded-full bg-[#E2D4C3] text-[#8C5A2B]">
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
@@ -557,8 +557,8 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                 dir={isUrdu ? 'rtl' : 'ltr'}
                 className={`font-serif-display font-medium text-lg sm:text-xl md:text-2xl text-[#2A1E17] leading-relaxed italic ${
                   isUrdu
-                    ? 'border-r-4 pr-3 sm:pr-4 border-[#8C5A2B] font-urdu leading-loose text-right'
-                    : 'border-l-4 pl-3 sm:pl-4 border-[#8C5A2B] text-left'
+                    ? 'font-urdu leading-loose text-right'
+                    : 'text-left'
                 }`}
               >
                 "{displayThesis}"
@@ -749,19 +749,14 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             </div>
           </div>
 
-          {/* Multi-Step Iterative Analysis Status Banner */}
-          <div className="bg-[#EFE7D8]/80 border border-[#D8C8B4] rounded-xl p-3.5 px-4 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs font-sans-ui text-[#5E5043]">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
-              <span className="font-semibold text-[#2A1E17]">
-                Multi-Step Iterative Analysis Active:
-              </span>
-              <span>
-                Close Textual Reading → Premise Deconstruction → 3-5 Paragraph Synthesis → Direct Citations
-              </span>
-            </div>
-            <span className="text-[11px] text-[#8C5A2B] font-medium bg-[#FBF7EE] px-2.5 py-0.5 rounded border border-[#D8C8B4] w-fit">
-              Granular 3-5 Paragraph Exegesis
+          {/* Multi-Step Iterative Analysis Note */}
+          <div className="border-b border-[#E2D4C3] pb-3 flex flex-col md:flex-row md:items-center justify-between gap-1.5 text-xs font-sans-ui text-[#6B5B4D]">
+            <p>
+              <span className="font-semibold text-[#2A1E17]">Iterative Analysis: </span>
+              Close Reading · Premise Deconstruction · 3–5 Paragraph Synthesis · Citations
+            </p>
+            <span className="text-[11px] text-[#8C5A2B] font-medium shrink-0">
+              Granular Exegesis
             </span>
           </div>
 
@@ -920,7 +915,7 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                           {summaryParagraphs.map((para, pIdx) => (
                             <div
                               key={pIdx}
-                              className="bg-[#FBF7EE] border-2 border-[#D8C8B4] border-l-4 border-l-[#8C5A2B] rounded-xl p-4 md:p-5 space-y-2 shadow-xs transition-colors"
+                              className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-xl p-4 md:p-5 space-y-2 transition-colors"
                             >
                               <span className="text-[11px] font-sans-ui font-semibold uppercase tracking-wider text-[#8C5A2B] block">
                                 {paragraphLabels[pIdx] || `Paragraph ${pIdx + 1} · Detailed Exposition`}
@@ -1229,7 +1224,7 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                     </div>
 
                     {/* Synergistic Synthesis Note */}
-                    <div className="bg-[#EFE7D8] border-l-4 border-[#8C5A2B] rounded-r-lg p-3 text-xs font-serif-body text-[#3D2F24] leading-relaxed">
+                    <div className="bg-[#EFE7D8]/70 border border-[#D8C8B4] rounded-lg p-3.5 text-xs font-serif-body text-[#3D2F24] leading-relaxed">
                       <strong className="font-sans-ui text-[#8C5A2B] block text-[11px] uppercase tracking-wider mb-0.5">
                         {t.synergisticInsight}
                       </strong>

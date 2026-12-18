@@ -16,6 +16,8 @@
         "learningArcOutcomes": { "type": "array", "items": { "type": "string" } },
         "config": { "type": "object" },
         "sessions": { "type": "array" },
+        "bookIndex": { "type": "array" },
+        "bookIndexSource": { "type": "string" },
         "createdAt": { "type": "integer" },
         "updatedAt": { "type": "integer" }
       },
@@ -32,6 +34,30 @@
         "updatedAt": { "type": "integer" }
       },
       "required": ["id", "planId", "pages", "updatedAt"]
+    },
+    "WisdomNotesDeck": {
+      "name": "WisdomNotesDeck",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "bookKey": { "type": "string", "maxLength": 260 },
+        "bookId": { "type": "string" },
+        "planId": { "type": "string" },
+        "userId": { "type": "string" },
+        "bookTitle": { "type": "string", "maxLength": 250 },
+        "author": { "type": "string", "maxLength": 150 },
+        "language": { "type": "string" },
+        "sourceLabel": { "type": "string", "maxLength": 250 },
+        "postingCadence": { "type": "string" },
+        "startDate": { "type": "string" },
+        "preferredTime": { "type": "string" },
+        "strategySummary": { "type": "string", "maxLength": 2000 },
+        "posts": { "type": "array" },
+        "schedule": { "type": "array" },
+        "createdAt": { "type": "integer" },
+        "updatedAt": { "type": "integer" }
+      },
+      "required": ["id", "bookTitle", "author", "posts", "schedule", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -43,6 +69,11 @@
       },
       "blcCachedPages/{cacheId}": {
         "schema": "BlcCachedPages",
+        "read": "isAllowedBlcUser()",
+        "write": "isAllowedBlcUser()"
+      },
+      "wisdomNotes/{deckId}": {
+        "schema": "WisdomNotesDeck",
         "read": "isAllowedBlcUser()",
         "write": "isAllowedBlcUser()"
       }

@@ -25,6 +25,7 @@ import {
 import {
   calculatePacingMetrics,
   detectPrimaryBookLanguage,
+  extractBookIndexFromBook,
   extractSessionExcerpt,
   parseBookPages,
   partitionBookIntoSessions,
@@ -36,12 +37,16 @@ interface BlcSetupWizardProps {
   onPlanGenerated: (plan: BlcPlan) => void;
   onCancel?: () => void;
   hasExistingPlans: boolean;
+  initialBookTitle?: string;
+  initialAuthor?: string;
 }
 
 export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
   onPlanGenerated,
   onCancel,
   hasExistingPlans,
+  initialBookTitle,
+  initialAuthor,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -57,9 +62,11 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
   const [parseError, setParseError] = useState<string | null>(null);
   const [parsedBook, setParsedBook] = useState<ParsedBookForBlc | null>(null);
 
-  const [bookTitle, setBookTitle] = useState('');
-  const [author, setAuthor] = useState('');
-  const [circleName, setCircleName] = useState('');
+  const [bookTitle, setBookTitle] = useState(initialBookTitle || '');
+  const [author, setAuthor] = useState(initialAuthor || '');
+  const [circleName, setCircleName] = useState(
+    initialBookTitle ? `${initialBookTitle} BLC` : ''
+  );
   const [focusGoals, setFocusGoals] = useState('');
   const [showChapterPreview, setShowChapterPreview] = useState(false);
 
@@ -219,29 +226,33 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
           wordCount: part.wordCount,
           estimatedReadingMinutes: part.estimatedReadingMinutes,
           scheduledDate: part.scheduledDate,
-          excerpt: extractSessionExcerpt(parsedBook, part.startPage, part.endPage, 6000),
+          excerpt: extractSessionExcerpt(parsedBook, part.startPage, part.endPage, 4500),
         }));
 
         const contentLanguage =
           planLanguageMode === 'urdu' ? 'Urdu' : detectedBookLanguage;
 
-        const response = await fetchWithRetry('/api/blc-plan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            bookTitle: bookTitle.trim() || parsedBook.title,
-            author: author.trim(),
-            circleName: scheduleConfig.circleName,
-            totalPages: parsedBook.totalPages,
-            totalWords: parsedBook.totalWords,
-            meetingDurationMinutes: scheduleConfig.meetingDurationMinutes,
-            focusGoals: scheduleConfig.focusGoals || '',
-            contentLanguage,
-            writeInUrdu: planLanguageMode === 'urdu',
-            includeOverview: i === 0,
-            sessions: payloadSessions,
-          }),
-        });
+        const response = await fetchWithRetry(
+          '/api/blc-plan',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              bookTitle: bookTitle.trim() || parsedBook.title,
+              author: author.trim(),
+              circleName: scheduleConfig.circleName,
+              totalPages: parsedBook.totalPages,
+              totalWords: parsedBook.totalWords,
+              meetingDurationMinutes: scheduleConfig.meetingDurationMinutes,
+              focusGoals: scheduleConfig.focusGoals || '',
+              contentLanguage,
+              writeInUrdu: planLanguageMode === 'urdu',
+              includeOverview: i === 0,
+              sessions: payloadSessions,
+            }),
+          },
+          { timeoutMs: 66_000, retries: 1 }
+        );
 
         let data: any = {};
         const rawRespText = await response.text();
@@ -285,20 +296,28 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
         }
       }
 
+      const resolvedBookTitle = bookTitle.trim() || parsedBook.title;
+      const extractedIndex = extractBookIndexFromBook(
+        { ...parsedBook, title: resolvedBookTitle },
+        accumulatedSessions
+      );
+
       const finalPlan: BlcPlan = {
         id: `blc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         circleName: scheduleConfig.circleName,
-        bookTitle: bookTitle.trim() || parsedBook.title,
+        bookTitle: resolvedBookTitle,
         author: author.trim(),
         fileName: parsedBook.fileName,
         totalPages: parsedBook.totalPages,
         totalWords: parsedBook.totalWords,
         overallSummary:
           overviewData?.overallSummary ||
-          `A ${accumulatedSessions.length}-session Book Learning Circle exploring ${bookTitle.trim() || parsedBook.title}.`,
+          `A ${accumulatedSessions.length}-session Book Learning Circle exploring ${resolvedBookTitle}.`,
         learningArcOutcomes: overviewData?.learningArcOutcomes || [],
         config: scheduleConfig,
         sessions: accumulatedSessions,
+        bookIndex: extractedIndex.entries,
+        bookIndexSource: extractedIndex.source,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };

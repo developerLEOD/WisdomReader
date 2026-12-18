@@ -3,7 +3,7 @@ import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { handleAnalyzeApi, handleCombinedAnalyzeApi, handleChatApi, handleTtsApi, handleExtractRemediesApi, handleDeepenChapterApi, handleTranslateContentApi, handleBlcPlanApi, handleBlcFormatLiteralApi } from './src/server/apiHandlers';
+import { handleAnalyzeApi, handleCombinedAnalyzeApi, handleChatApi, handleTtsApi, handleExtractRemediesApi, handleDeepenChapterApi, handleTranslateContentApi, handleBlcPlanApi, handleBlcFormatLiteralApi, handleWisdomNotesApi } from './src/server/apiHandlers';
 
 dotenv.config();
 
@@ -162,6 +162,27 @@ async function startServer() {
       const status = Number(error?.status) || 500;
       const rawMsg = String(error?.message || 'An error occurred while formatting literal reading text.').replace(/\s+/g, ' ').trim();
       console.error(`Error in /api/blc-format-literal [${status}]: ${rawMsg}`);
+      const is503 = status === 503 || rawMsg.includes('503');
+      const is429 = status === 429 || rawMsg.includes('429') || rawMsg.toLowerCase().includes('quota');
+      const message = is503
+        ? 'The Gemini AI model is experiencing temporary high demand. Please retry in a few seconds.'
+        : is429
+        ? 'Gemini API rate limit or quota reached. Please wait a few moments and retry.'
+        : rawMsg;
+      res.status(status).json({ error: message });
+    }
+  });
+
+  // POST /api/wisdom-notes
+  app.post('/api/wisdom-notes', async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    try {
+      const result = await handleWisdomNotesApi(req.body);
+      res.json(result);
+    } catch (error: any) {
+      const status = Number(error?.status) || 500;
+      const rawMsg = String(error?.message || 'An error occurred while generating Wisdom Notes.').replace(/\s+/g, ' ').trim();
+      console.error(`Error in /api/wisdom-notes [${status}]: ${rawMsg}`);
       const is503 = status === 503 || rawMsg.includes('503');
       const is429 = status === 429 || rawMsg.includes('429') || rawMsg.toLowerCase().includes('quota');
       const message = is503

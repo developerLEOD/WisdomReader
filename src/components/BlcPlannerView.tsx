@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   BookMarked,
@@ -10,10 +10,16 @@ import {
   RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
-import { BlcLiteralPartSize, BlcPlan } from '../types/blc';
+import {
+  BlcBookIndexEntry,
+  BlcBookIndexSource,
+  BlcLiteralPartSize,
+  BlcPlan,
+} from '../types/blc';
 import { BlcSetupWizard } from './BlcSetupWizard';
 import { BlcSessionDashboard } from './BlcSessionDashboard';
 import { clearLegacyLocalBlcCache, deleteBlcBookPages } from '../utils/blcLiteralStorage';
+import { buildBookIndexFromPlan } from '../utils/blcBookParser';
 import {
   buildFirestoreErrorInfo,
   db,
@@ -34,12 +40,26 @@ function sortPlansNewestFirst(list: BlcPlan[]): BlcPlan[] {
   return [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-export const BlcPlannerView: React.FC = () => {
+interface BlcPlannerViewProps {
+  linkedPlanId?: string;
+  linkedBookTitle?: string;
+  linkedBookAuthor?: string;
+  onPlansChange?: (plans: BlcPlan[]) => void;
+  onSelectPlan?: (plan: BlcPlan) => void;
+}
+
+export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
+  linkedPlanId,
+  linkedBookTitle,
+  linkedBookAuthor,
+  onPlansChange,
+  onSelectPlan,
+}) => {
   const { user, authReady, isSigningIn, authError, isBlcAuthorized, signInWithGoogle, signOutUser } =
     useAuth();
 
   const [plans, setPlans] = useState<BlcPlan[]>([]);
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(linkedPlanId || null);
 
   const [isCreatingNew, setIsCreatingNew] = useState<boolean>(false);
   const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
@@ -69,6 +89,35 @@ export const BlcPlannerView: React.FC = () => {
     [user, isBlcAuthorized]
   );
 
+  const backfilledBookIndexIdsRef = useRef<Set<string>>(new Set());
+
+  const hydrateAndBackfillBookIndexes = useCallback(
+    (rawPlans: BlcPlan[]): BlcPlan[] => {
+      return rawPlans.map(plan => {
+        if (plan.bookIndex && plan.bookIndex.length > 0) {
+          return plan;
+        }
+        const computed = buildBookIndexFromPlan(plan);
+        if (computed.length === 0) {
+          return plan;
+        }
+        if (user && isBlcAuthorized && !backfilledBookIndexIdsRef.current.has(plan.id)) {
+          backfilledBookIndexIdsRef.current.add(plan.id);
+          void setDoc(
+            doc(db, 'blcPlans', plan.id),
+            sanitizeForFirestore({
+              bookIndex: computed,
+              bookIndexSource: 'sessions_fallback',
+            }),
+            { merge: true }
+          ).catch(() => {});
+        }
+        return { ...plan, bookIndex: computed, bookIndexSource: 'sessions_fallback' };
+      });
+    },
+    [user, isBlcAuthorized]
+  );
+
   const manualRefreshCloud = useCallback(async () => {
     if (!user || !isBlcAuthorized) return;
     setIsSyncingCloud(true);
@@ -82,7 +131,7 @@ export const BlcPlannerView: React.FC = () => {
           cloudPlans.push(data);
         }
       });
-      const sorted = sortPlansNewestFirst(cloudPlans);
+      const sorted = hydrateAndBackfillBookIndexes(sortPlansNewestFirst(cloudPlans));
       setPlans(sorted);
       setSelectedPlanId(prev => {
         if (prev && sorted.some(p => p.id === prev)) return prev;
@@ -96,7 +145,7 @@ export const BlcPlannerView: React.FC = () => {
       setHasLoadedCloudOnce(true);
       setIsSyncingCloud(false);
     }
-  }, [user, isBlcAuthorized]);
+  }, [user, isBlcAuthorized, hydrateAndBackfillBookIndexes]);
 
   // Real-time Firestore listener bound strictly to authorized Firebase Auth session (database-only)
   useEffect(() => {
@@ -124,11 +173,14 @@ export const BlcPlannerView: React.FC = () => {
           }
         });
 
-        const sorted = sortPlansNewestFirst(cloudPlans);
+        const sorted = hydrateAndBackfillBookIndexes(sortPlansNewestFirst(cloudPlans));
         setPlans(sorted);
-        setSelectedPlanId(prev =>
-          prev && sorted.some(p => p.id === prev) ? prev : sorted[0]?.id || null
-        );
+        onPlansChange?.(sorted);
+        setSelectedPlanId(prev => {
+          if (linkedPlanId && sorted.some(p => p.id === linkedPlanId)) return linkedPlanId;
+          if (prev && sorted.some(p => p.id === prev)) return prev;
+          return sorted[0]?.id || null;
+        });
         setHasLoadedCloudOnce(true);
         setIsSyncingCloud(false);
       },
@@ -144,12 +196,29 @@ export const BlcPlannerView: React.FC = () => {
     );
 
     return () => unsubscribe();
-  }, [authReady, user, isBlcAuthorized]);
+  }, [authReady, user, isBlcAuthorized, hydrateAndBackfillBookIndexes, linkedPlanId, onPlansChange]);
+
+  useEffect(() => {
+    if (linkedPlanId && plans.some(p => p.id === linkedPlanId)) {
+      setSelectedPlanId(linkedPlanId);
+      setIsCreatingNew(false);
+    } else if (linkedBookTitle && hasLoadedCloudOnce && !linkedPlanId) {
+      setIsCreatingNew(true);
+    }
+  }, [linkedPlanId, linkedBookTitle, hasLoadedCloudOnce, plans]);
 
   const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0] || null;
 
   const handlePlanGenerated = (newPlan: BlcPlan) => {
-    const planWithOwner: BlcPlan = user ? { ...newPlan, userId: user.uid } : newPlan;
+    const withIndex: BlcPlan =
+      newPlan.bookIndex && newPlan.bookIndex.length > 0
+        ? newPlan
+        : {
+            ...newPlan,
+            bookIndex: buildBookIndexFromPlan(newPlan),
+            bookIndexSource: 'sessions_fallback',
+          };
+    const planWithOwner: BlcPlan = user ? { ...withIndex, userId: user.uid } : withIndex;
     setPlans(prev => [planWithOwner, ...prev.filter(p => p.id !== planWithOwner.id)]);
     setSelectedPlanId(planWithOwner.id);
     setIsCreatingNew(false);
@@ -242,6 +311,29 @@ export const BlcPlannerView: React.FC = () => {
       void persistPlanToCloud(updatedPlan);
     }
   };
+
+  const handleUpdateBookIndex = useCallback(
+    (planId: string, bookIndex: BlcBookIndexEntry[], bookIndexSource: BlcBookIndexSource) => {
+      if (!bookIndex || bookIndex.length === 0) return;
+      let updatedPlan: BlcPlan | null = null;
+      setPlans(prev =>
+        prev.map(plan => {
+          if (plan.id !== planId) return plan;
+          updatedPlan = {
+            ...plan,
+            bookIndex,
+            bookIndexSource,
+            updatedAt: Date.now(),
+          };
+          return updatedPlan;
+        })
+      );
+      if (updatedPlan) {
+        void persistPlanToCloud(updatedPlan);
+      }
+    },
+    [persistPlanToCloud]
+  );
 
   const handleDeletePlan = async (planId: string) => {
     await deleteBlcBookPages(planId);
@@ -399,35 +491,37 @@ export const BlcPlannerView: React.FC = () => {
 
   if (isCreatingNew || !activePlan) {
     return (
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8 pt-4 sm:pt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
         {renderCloudErrorBanner()}
         <BlcSetupWizard
           onPlanGenerated={handlePlanGenerated}
           onCancel={plans.length > 0 ? () => setIsCreatingNew(false) : undefined}
           hasExistingPlans={plans.length > 0}
+          initialBookTitle={linkedBookTitle}
+          initialAuthor={linkedBookAuthor}
         />
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
       {renderCloudErrorBanner()}
 
-      {/* Saved Circles Strip (hidden during print) */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E2D4C3]">
+      {/* Compact Circles Strip (hidden during print) */}
+      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2D4C3]">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none touch-pan-x">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#7A6B5D] mr-1 flex items-center gap-1.5 shrink-0">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5D] mr-1 flex items-center gap-1.5 shrink-0">
             <BookMarked className="w-3.5 h-3.5 text-[#8C5A2B]" />
-            Saved Circles ({plans.length})
+            Circles ({plans.length})
             {isSyncingCloud ? (
               <Loader2 className="w-3 h-3 animate-spin text-[#8C5A2B] ml-1" />
             ) : (
               <button
                 type="button"
                 onClick={manualRefreshCloud}
-                title={`Synced to Firebase (click to refresh)`}
-                className="text-[#8C5A2B] hover:text-[#2A1E17] ml-1 flex items-center cursor-pointer"
+                title="Refresh saved BLCs from database"
+                className="text-[#8C5A2B] hover:text-[#2A1E17] ml-1 flex items-center cursor-pointer min-h-[32px] min-w-[32px] justify-center"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -441,11 +535,14 @@ export const BlcPlannerView: React.FC = () => {
               <button
                 key={plan.id}
                 type="button"
-                onClick={() => setSelectedPlanId(plan.id)}
-                className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                onClick={() => {
+                  setSelectedPlanId(plan.id);
+                  onSelectPlan?.(plan);
+                }}
+                className={`min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer ${
                   isSelected
                     ? 'bg-[#2A1E17] text-[#FBF7EE] border-[#2A1E17]'
-                    : 'bg-[#F4EDE2] text-[#2A1E17] border-[#D8C8B4] hover:border-[#8C5A2B]'
+                    : 'bg-[#FBF7EE] text-[#2A1E17] border-[#D8C8B4] hover:border-[#8C5A2B]'
                 }`}
               >
                 <span className="max-w-[160px] sm:max-w-[180px] truncate">{plan.bookTitle}</span>
@@ -464,10 +561,10 @@ export const BlcPlannerView: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsCreatingNew(true)}
-          className="w-full sm:w-auto min-h-[42px] px-3.5 py-2 text-xs font-semibold text-[#FBF7EE] bg-[#2A1E17] hover:bg-[#3D2C22] rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0"
+          className="w-full sm:w-auto min-h-[42px] px-3.5 py-2 text-xs font-semibold text-[#FBF7EE] bg-[#2A1E17] hover:bg-[#3D2C22] rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5 text-[#D4A373]" />
-          <span>Plan New BLC</span>
+          <span>New BLC</span>
         </button>
       </div>
 
@@ -478,6 +575,7 @@ export const BlcPlannerView: React.FC = () => {
         onDeletePlan={handleDeletePlan}
         onUpdatePartSize={handleUpdatePartSize}
         onSyncSessionChapters={handleUpdateSessionChapters}
+        onUpdateBookIndex={handleUpdateBookIndex}
       />
     </div>
   );

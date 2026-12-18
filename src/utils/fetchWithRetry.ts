@@ -32,10 +32,11 @@ export async function fetchWithRetry(
   init?: RequestInit,
   options: FetchWithRetryOptions = {}
 ): Promise<Response> {
-  const { retries = 2, timeoutMs = 50_000, retryDelayMs = 1_200 } = options;
+  const { retries = 2, timeoutMs = 66_000, retryDelayMs = 1_200 } = options;
   let lastError: unknown = null;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const attemptStart = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -46,7 +47,12 @@ export async function fetchWithRetry(
       });
       clearTimeout(timer);
 
-      if (TRANSIENT_STATUSES.has(response.status) && attempt < retries) {
+      const elapsed = Date.now() - attemptStart;
+      if (
+        TRANSIENT_STATUSES.has(response.status) &&
+        attempt < retries &&
+        !(response.status === 504 && elapsed > 18_000)
+      ) {
         await new Promise(resolve => setTimeout(resolve, retryDelayMs * (attempt + 1)));
         continue;
       }

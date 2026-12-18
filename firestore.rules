@@ -12,12 +12,35 @@ service cloud.firestore {
         ];
     }
 
+    function isValidWisdomNotesDeck(deckId) {
+      let data = request.resource.data;
+      return data.id is string
+        && data.id == deckId
+        && data.bookTitle is string
+        && data.bookTitle.size() > 0
+        && data.bookTitle.size() <= 250
+        && data.author is string
+        && data.author.size() <= 150
+        && data.posts is list
+        && data.posts.size() <= 60
+        && data.schedule is list
+        && data.schedule.size() <= 60
+        && data.createdAt is int
+        && data.updatedAt is int;
+    }
+
     match /blcPlans/{planId} {
       allow read, write: if isAllowedBlcUser();
     }
 
     match /blcCachedPages/{cacheId} {
       allow read, write: if isAllowedBlcUser();
+    }
+
+    match /wisdomNotes/{deckId} {
+      allow read: if isAllowedBlcUser();
+      allow create, update: if isAllowedBlcUser() && isValidWisdomNotesDeck(deckId);
+      allow delete: if isAllowedBlcUser();
     }
   }
 }

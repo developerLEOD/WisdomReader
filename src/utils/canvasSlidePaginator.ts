@@ -387,7 +387,60 @@ export function paginatePartsToCanvasBoundary(options: {
 
   try {
     for (const part of parts) {
-      if (part.isSessionCoverPage || part.isChapterTitlePage) {
+      if (part.isBookIndexPage && part.bookIndexEntries && part.bookIndexEntries.length > 0) {
+        const maxEntriesPerSlide = ratio === '16:9' ? 12 : ratio === '4:5' ? 14 : 11;
+        const allEntries = part.bookIndexEntries;
+        if (allEntries.length <= maxEntriesPerSlide) {
+          slides.push({
+            ...part,
+            sourceFolioNumber: part.partNumber,
+            slideSplitIndex: 1,
+            slideSplitTotal: 1,
+          });
+        } else {
+          const chunks: typeof allEntries[] = [];
+          for (let i = 0; i < allEntries.length; i += maxEntriesPerSlide) {
+            chunks.push(allEntries.slice(i, i + maxEntriesPerSlide));
+          }
+          const totalIndexSlides = chunks.length;
+          chunks.forEach((chunk, cIdx) => {
+            const chunkLines = chunk.map(entry => {
+              const inSession = entry.sessionNumbers.includes(sessionNumber);
+              const sessTags = entry.sessionNumbers.map(s => `S${s}`).join(', ');
+              const pageTag = entry.startPage !== undefined ? `p.${entry.startPage}` : '';
+              const metaTag = [pageTag, sessTags].filter(Boolean).join(' · ');
+              return `${inSession ? '[✓]' : '[ ]'} ${entry.indexNumber}. ${entry.title}${metaTag ? ` (${metaTag})` : ''}`;
+            });
+            const chunkHeading = part.contextualTitle || 'Book Index';
+            slides.push({
+              ...part,
+              bookIndexEntries: chunk,
+              paragraphs: [
+                {
+                  pageNumber: part.startPage,
+                  text: chunkLines.join('\n'),
+                },
+              ],
+              blocks: [
+                { type: 'heading', pageNumber: part.startPage, text: chunkHeading },
+                { type: 'list', pageNumber: part.startPage, text: '', items: chunkLines },
+              ],
+              plainText: `${chunkHeading}\n\n${chunkLines.join('\n')}`,
+              sourceFolioNumber: part.partNumber,
+              slideSplitIndex: cIdx + 1,
+              slideSplitTotal: totalIndexSlides,
+            });
+          });
+        }
+        continue;
+      }
+
+      if (
+        part.isSessionCoverPage ||
+        part.isBookIndexPage ||
+        part.isOpeningDuaPage ||
+        part.isChapterTitlePage
+      ) {
         slides.push({
           ...part,
           sourceFolioNumber: part.partNumber,

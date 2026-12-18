@@ -8,6 +8,7 @@ import {
   handleTranslateContentApi,
   handleBlcPlanApi,
   handleBlcFormatLiteralApi,
+  handleWisdomNotesApi,
 } from './apiHandlers';
 
 async function getJsonBody(req: any): Promise<any> {
@@ -133,6 +134,10 @@ export default async function handler(req: any, res: any) {
       }
       case '/api/blc-format-literal': {
         const result = await handleBlcFormatLiteralApi(body);
+        return sendJson(res, 200, result);
+      }
+      case '/api/wisdom-notes': {
+        const result = await handleWisdomNotesApi(body);
         return sendJson(res, 200, result);
       }
       default:

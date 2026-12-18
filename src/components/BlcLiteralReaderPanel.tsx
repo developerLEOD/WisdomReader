@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import {
+  BlcBookIndexEntry,
   BlcLiteralBlock,
   BlcLiteralPartSize,
   BlcLiteralReadingPart,
@@ -27,9 +28,11 @@ import {
   ParsedPage,
 } from '../types/blc';
 import {
+  buildBookIndexFromPlan,
   detectPrimaryBookLanguage,
   expandPartsWithDedicatedChapterPages,
   extractAdaptiveChaptersFromParts,
+  extractBookIndexFromPages,
   getLiteralPartTargetWords,
   injectDiscussionPromptsIntoParts,
   splitSessionLiteralTextIntoParts,
@@ -46,6 +49,7 @@ import {
   stripEditorialMarkers,
 } from '../utils/editorialFormatting';
 import { paginatePartsToCanvasBoundary } from '../utils/canvasSlidePaginator';
+import { SESSION_BISMILLAH, SESSION_OPENING_DUAS } from '../utils/sessionInvocation';
 
 interface BlcLiteralReaderPanelProps {
   plan: BlcPlan;
@@ -229,6 +233,21 @@ function resolveDisplayTitleForPart(
     return coverCand || undefined;
   }
 
+  // Book Index Folio uses localized Book Index label
+  if (part.isBookIndexPage) {
+    const sample = (part.bookIndexEntries || []).map(e => e.title).join(' ');
+    if (sessionHasUrdu || hasAnyUrduLetters(sample)) return 'فہرستِ مضامین';
+    if (hasRtlScript(sample)) return 'فهرس الكتاب';
+    return 'Book Index';
+  }
+
+  // Opening Bismillah & Dua Folio
+  if (part.isOpeningDuaPage) {
+    if (sessionHasUrdu) return 'بسم اللہ و دعا';
+    if (hasRtlScript(part.plainText)) return 'بسم الله والدعاء';
+    return 'Bismillah & Opening Dua';
+  }
+
   // Section Title Slides & Body Folios carry ONLY the Section Name (never the Cover Title)
   const rawTitle = stripEditorialMarkers(
     part.chapterName || part.chapterCaption || part.contextualTitle || ''
@@ -302,22 +321,75 @@ function toRomanNumeral(num: number): string {
   return out;
 }
 
-function buildPageBatches(sessionPages: ParsedPage[], maxWordsPerBatch = 550): ParsedPage[][] {
+function splitOversizedPageIntoSlices(page: ParsedPage, maxWords = 280): ParsedPage[] {
+  const clean = (page.text || '').trim();
+  if (!clean) return [];
+  const totalWords = page.wordCount || clean.split(/\s+/).filter(Boolean).length;
+  if (totalWords <= maxWords) {
+    return [{ ...page, text: clean, wordCount: totalWords }];
+  }
+
+  const chunks: ParsedPage[] = [];
+  const paragraphs = clean.split(/\n+/).map(p => p.trim()).filter(Boolean);
+  let buf = '';
+  let bufWords = 0;
+
+  const pushBuf = () => {
+    if (!buf.trim()) return;
+    const wc = buf.trim().split(/\s+/).filter(Boolean).length;
+    chunks.push({ pageNumber: page.pageNumber, text: buf.trim(), wordCount: wc });
+    buf = '';
+    bufWords = 0;
+  };
+
+  for (const para of paragraphs) {
+    const pw = para.split(/\s+/).filter(Boolean).length;
+    if (pw > maxWords) {
+      pushBuf();
+      const words = para.split(/\s+/).filter(Boolean);
+      for (let i = 0; i < words.length; i += maxWords) {
+        const sliceWords = words.slice(i, i + maxWords);
+        chunks.push({
+          pageNumber: page.pageNumber,
+          text: sliceWords.join(' '),
+          wordCount: sliceWords.length,
+        });
+      }
+      continue;
+    }
+
+    if (bufWords > 0 && bufWords + pw > maxWords) {
+      pushBuf();
+    }
+    buf = buf ? `${buf}\n${para}` : para;
+    bufWords += pw;
+  }
+  pushBuf();
+  return chunks;
+}
+
+function buildPageBatches(sessionPages: ParsedPage[], maxWordsPerBatch = 280): ParsedPage[][] {
+  const normalizedSlices: ParsedPage[] = [];
+  for (const page of sessionPages) {
+    if (!page.text || !page.text.trim()) continue;
+    normalizedSlices.push(...splitOversizedPageIntoSlices(page, maxWordsPerBatch));
+  }
+
   const batches: ParsedPage[][] = [];
   let currentBatch: ParsedPage[] = [];
   let currentWords = 0;
 
-  for (const page of sessionPages) {
-    if (!page.text || !page.text.trim()) continue;
-    const w = page.wordCount || page.text.split(/\s+/).filter(Boolean).length;
-
-    if (currentBatch.length > 0 && (currentWords + w > maxWordsPerBatch || currentBatch.length >= 2)) {
+  for (const slice of normalizedSlices) {
+    if (
+      currentBatch.length > 0 &&
+      (currentWords + slice.wordCount > maxWordsPerBatch || currentBatch.length >= 2)
+    ) {
       batches.push(currentBatch);
-      currentBatch = [page];
-      currentWords = w;
+      currentBatch = [slice];
+      currentWords = slice.wordCount;
     } else {
-      currentBatch.push(page);
-      currentWords += w;
+      currentBatch.push(slice);
+      currentWords += slice.wordCount;
     }
   }
 
@@ -485,7 +557,28 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
       : session.title;
   }, [rawParts, sessionHasUrduContext, session.title, plan.bookTitle]);
 
-  // Ensure Folio I is Main Session Cover, followed by Sections (each with a Section Title slide + carried Section header)
+  const resolvedBookIndex: BlcBookIndexEntry[] = useMemo(() => {
+    if (
+      plan.bookIndex &&
+      plan.bookIndex.length > 0 &&
+      plan.bookIndexSource &&
+      plan.bookIndexSource !== 'sessions_fallback'
+    ) {
+      return plan.bookIndex;
+    }
+    if (pages && pages.length > 0) {
+      const extracted = extractBookIndexFromPages(pages, plan.sessions, plan.bookTitle);
+      if (extracted.source !== 'sessions_fallback' && extracted.entries.length >= 2) {
+        return extracted.entries;
+      }
+    }
+    if (plan.bookIndex && plan.bookIndex.length > 0) {
+      return plan.bookIndex;
+    }
+    return buildBookIndexFromPlan(plan);
+  }, [plan, pages]);
+
+  // Ensure Folio I is Main Session Cover, Folio II is Book Index, followed by Sections (each with a Section Title slide + carried Section header)
   const baseParts: BlcLiteralReadingPart[] = useMemo(() => {
     if (rawParts.length === 0) return [];
 
@@ -522,6 +615,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         chaptersCovered: session.chaptersCovered,
         sessionOverview,
         sessionPillars,
+        bookIndex: resolvedBookIndex,
       }
     );
 
@@ -549,6 +643,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     session.discussionPrompts,
     plan.bookTitle,
     plan.author,
+    resolvedBookIndex,
     injectPrompts,
     writeContentInUrdu,
   ]);
@@ -696,7 +791,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     const sessionPages = pages.filter(
       p => p.pageNumber >= session.startPage && p.pageNumber <= session.endPage
     );
-    const batches = buildPageBatches(sessionPages, 550);
+    const batches = buildPageBatches(sessionPages, 280);
     if (batches.length === 0) return;
 
     setIsOrganizingAi(true);
@@ -723,20 +818,22 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            bookTitle: plan.bookTitle,
-            author: plan.author,
-            sessionNumber: session.sessionNumber,
-            sessionTitle: session.title,
-            targetWordsPerPart,
-            readingSpeedWpm: plan.config.readingSpeedWpm,
-            focusGoals: plan.config.focusGoals || '',
-            contentLanguage: writeContentInUrdu ? 'Urdu' : detectPrimaryBookLanguage(pages),
-            writeInUrdu: writeContentInUrdu,
-            fixGrammarAndTranscription: fixGrammar,
-            pages: batch.map(p => ({ pageNumber: p.pageNumber, text: p.text })),
-          }),
-        });
+            body: JSON.stringify({
+              bookTitle: plan.bookTitle,
+              author: plan.author,
+              sessionNumber: session.sessionNumber,
+              sessionTitle: session.title,
+              targetWordsPerPart,
+              readingSpeedWpm: plan.config.readingSpeedWpm,
+              focusGoals: plan.config.focusGoals || '',
+              contentLanguage: writeContentInUrdu ? 'Urdu' : detectPrimaryBookLanguage(pages),
+              writeInUrdu: writeContentInUrdu,
+              fixGrammarAndTranscription: fixGrammar,
+              pages: batch.map(p => ({ pageNumber: p.pageNumber, text: p.text })),
+            }),
+          },
+          { timeoutMs: 66_000, retries: 1 }
+        );
 
         const rawText = await response.text();
         let data: any = {};
@@ -761,7 +858,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         }
 
         if (bIdx + 1 < batches.length) {
-          await new Promise(resolve => setTimeout(resolve, 300));
+          await new Promise(resolve => setTimeout(resolve, 120));
         }
       }
 
@@ -809,6 +906,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   summary: t.summary,
                 }))
               : undefined,
+          bookIndex: resolvedBookIndex,
         }
       );
 
@@ -1423,6 +1521,466 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     );
   };
 
+  const renderBookIndexFolio = (
+    part: BlcLiteralReadingPart,
+    palette: CardThemePalette,
+    bookHasUrdu: boolean
+  ) => {
+    const entries =
+      part.bookIndexEntries && part.bookIndexEntries.length > 0
+        ? part.bookIndexEntries
+        : resolvedBookIndex;
+
+    const sample = `${plan.bookTitle} ${entries.map(e => e.title).join(' ')}`;
+    const indexScript = detectScriptKind(sample, bookHasUrdu);
+    const isRtl = indexScript !== 'latin';
+    const isFixedRatio = ratio !== 'auto';
+    const isLandscape = ratio === '16:9';
+    const isTall = ratio === '9:16';
+
+    const fullIndexEntries =
+      resolvedBookIndex.length >= entries.length ? resolvedBookIndex : entries;
+    const discussedCount = fullIndexEntries.filter(e =>
+      e.sessionNumbers.includes(session.sessionNumber)
+    ).length;
+
+    const useTwoCols = isLandscape
+      ? entries.length > 4
+      : ratio === '4:5'
+      ? entries.length > 7
+      : ratio === 'auto'
+      ? entries.length > 8
+      : false;
+
+    const splitSuffix =
+      part.slideSplitTotal && part.slideSplitTotal > 1
+        ? ` · ${part.slideSplitIndex || 1}/${part.slideSplitTotal}`
+        : '';
+
+    const eyebrowLabel =
+      (indexScript === 'urdu'
+        ? 'کتاب کا اجمالی اشاریہ'
+        : indexScript === 'arabic'
+        ? 'الفهرس العام للكتاب'
+        : 'Master Book Index') + splitSuffix;
+
+    const mainHeading =
+      indexScript === 'urdu'
+        ? 'فہرستِ مضامین'
+        : indexScript === 'arabic'
+        ? 'فهرس الكتاب'
+        : 'Book Index';
+
+    const sessionFilterNote =
+      indexScript === 'urdu'
+        ? `اس نشست (${session.sessionNumber}) میں زیرِ بحث ${fullIndexEntries.length} میں سے ${discussedCount} موضوعات نمایاں ہیں`
+        : indexScript === 'arabic'
+        ? `مشمول في الجلسة ${session.sessionNumber}: ${discussedCount} من ${fullIndexEntries.length} موضوعات`
+        : `${discussedCount} of ${fullIndexEntries.length} book topics covered in Session ${session.sessionNumber}`;
+
+    return (
+      <div
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className={`flex-1 flex flex-col justify-between overflow-hidden ${
+          isLandscape ? 'py-0.5 space-y-2' : isFixedRatio ? 'py-1 space-y-3' : 'py-1 space-y-4'
+        }`}
+      >
+        {/* Book Index Header */}
+        <div
+          style={{ borderColor: palette.border }}
+          className={`${isLandscape ? 'pb-1.5' : 'pb-2.5'} border-b text-center space-y-1 shrink-0`}
+        >
+          <p
+            style={{ color: palette.accent }}
+            className={
+              indexScript === 'urdu'
+                ? 'font-urdu text-[12px] leading-[1.4]'
+                : indexScript === 'arabic'
+                ? 'font-arabic text-[11.5px] leading-[1.4] font-semibold'
+                : 'font-serif-body text-[9.5px] uppercase tracking-[0.22em] font-semibold'
+            }
+          >
+            {eyebrowLabel}
+          </p>
+          <h5
+            style={{ color: palette.textPrimary }}
+            className={
+              indexScript === 'urdu'
+                ? `${isLandscape ? 'text-[20px]' : 'text-[23px]'} font-urdu leading-[1.7] font-normal`
+                : indexScript === 'arabic'
+                ? `${isLandscape ? 'text-[19px]' : 'text-[21px]'} font-arabic leading-[1.65] font-bold`
+                : `${isLandscape ? 'text-[20px]' : 'text-[23px]'} font-serif-display leading-[1.15] font-semibold tracking-tight`
+            }
+          >
+            {mainHeading}
+          </h5>
+          <div className="flex items-center justify-center pt-0.5">
+            <span
+              style={{
+                backgroundColor: palette.quoteBg,
+                borderColor: palette.accent,
+                color: palette.accent,
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 border rounded-[2px] ${
+                indexScript === 'urdu'
+                  ? 'font-urdu text-[12.5px] leading-[1.6]'
+                  : indexScript === 'arabic'
+                  ? 'font-arabic text-[11.5px] leading-[1.5]'
+                  : 'font-serif-body text-[10.5px] font-medium'
+              }`}
+            >
+              <Check className="w-3 h-3 shrink-0" />
+              <span>{sessionFilterNote}</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Full Book Index Topics List */}
+        <div className="flex-1 flex flex-col justify-center overflow-hidden min-h-0">
+          <ol
+            className={
+              useTwoCols
+                ? isLandscape
+                  ? 'grid grid-cols-2 gap-x-3 gap-y-1.5'
+                  : ratio === 'auto'
+                  ? 'grid grid-cols-1 sm:grid-cols-2 gap-2'
+                  : 'grid grid-cols-2 gap-2'
+                : isTall
+                ? 'space-y-2'
+                : isFixedRatio
+                ? 'space-y-1.5'
+                : 'space-y-2'
+            }
+          >
+            {entries.map(entry => {
+              const isInSession = entry.sessionNumbers.includes(session.sessionNumber);
+              const entryScript = detectScriptKind(entry.title, bookHasUrdu);
+              const entryRtl = entryScript !== 'latin';
+              const sessTags = entry.sessionNumbers.map(n => `S${n}`).join(' · ');
+              const sessionTagText =
+                sessTags || (entry.startPage !== undefined ? `p.${entry.startPage}` : '—');
+
+              return (
+                <li
+                  key={entry.indexNumber}
+                  dir={entryRtl ? 'rtl' : 'ltr'}
+                  style={{
+                    backgroundColor: isInSession ? palette.quoteBg : 'transparent',
+                    borderColor: isInSession ? palette.accent : palette.border,
+                    opacity: isInSession ? 1 : 0.72,
+                  }}
+                  className={`border rounded-[2px] flex items-center justify-between gap-2 ${
+                    isLandscape
+                      ? 'px-2.5 py-1'
+                      : useTwoCols && isFixedRatio
+                      ? 'px-2.5 py-1.5'
+                      : isFixedRatio
+                      ? 'px-3 py-1.5'
+                      : 'px-3 py-2'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {/* Checked / Unchecked Marker */}
+                    <span
+                      style={{
+                        backgroundColor: isInSession ? palette.accent : 'transparent',
+                        borderColor: isInSession ? palette.accent : palette.border,
+                        color: isInSession ? palette.bg : palette.textSecondary,
+                      }}
+                      className={`shrink-0 border flex items-center justify-center rounded-[2px] tabular-nums ${
+                        isLandscape ? 'w-4 h-4 text-[9px]' : 'w-5 h-5 text-[10px]'
+                      } font-bold`}
+                      aria-label={isInSession ? 'Discussed in this session' : 'Other session'}
+                    >
+                      {isInSession ? <Check className="w-3 h-3 stroke-[2.6]" /> : entry.indexNumber}
+                    </span>
+
+                    <span
+                      style={{
+                        color: isInSession ? palette.textPrimary : palette.textSecondary,
+                      }}
+                      className={`min-w-0 flex-1 ${
+                        isInSession ? 'font-semibold' : 'font-normal'
+                      } ${
+                        entryScript === 'urdu'
+                          ? `${
+                              isLandscape || (useTwoCols && isFixedRatio)
+                                ? 'text-[13.5px] leading-[1.65]'
+                                : 'text-[15px] leading-[1.8]'
+                            } font-urdu line-clamp-1`
+                          : entryScript === 'arabic'
+                          ? `${
+                              isLandscape || (useTwoCols && isFixedRatio)
+                                ? 'text-[12.5px] leading-[1.55]'
+                                : 'text-[14px] leading-[1.7]'
+                            } font-arabic line-clamp-1`
+                          : `${
+                              isLandscape
+                                ? 'text-[11px] leading-[1.3] line-clamp-1'
+                                : useTwoCols && isFixedRatio
+                                ? 'text-[11.5px] leading-[1.32] line-clamp-2'
+                                : 'text-[12.5px] leading-[1.35] line-clamp-2'
+                            } font-serif-body`
+                      }`}
+                    >
+                      {!isInSession ? '' : `${entry.indexNumber}. `}
+                      {entry.title}
+                    </span>
+                  </div>
+
+                  {/* Session Coverage Tag & Optional Page Ref */}
+                  <span
+                    style={{
+                      color: isInSession ? palette.accent : palette.textSecondary,
+                      borderColor: isInSession ? palette.accent : palette.border,
+                    }}
+                    className={`shrink-0 px-1.5 py-0.5 border rounded-[2px] font-serif-body tabular-nums whitespace-nowrap ${
+                      isLandscape ? 'text-[9px]' : 'text-[9.5px]'
+                    } ${isInSession ? 'font-bold' : 'font-medium opacity-80'}`}
+                  >
+                    {entry.startPage !== undefined && sessTags
+                      ? `p.${entry.startPage} · ${sessTags}`
+                      : sessionTagText}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    );
+  };
+
+  const renderOpeningInvocationFolio = (
+    _part: BlcLiteralReadingPart,
+    palette: CardThemePalette,
+    bookHasUrdu: boolean
+  ) => {
+    const isFixedRatio = ratio !== 'auto';
+    const isLandscape = ratio === '16:9';
+    const isTall = ratio === '9:16';
+
+    const eyebrowText = bookHasUrdu
+      ? `نشست ${session.sessionNumber} · آغازِ مطالعہ`
+      : `Session ${toRomanNumeral(session.sessionNumber)} · Opening Invocation`;
+
+    if (isLandscape) {
+      return (
+        <div className="flex-1 flex flex-col justify-between py-1 px-2 overflow-hidden space-y-2.5">
+          {/* Top Bismillah Plaque */}
+          <div className="text-center space-y-1 shrink-0">
+            <p
+              dir={bookHasUrdu ? 'rtl' : 'ltr'}
+              style={{ color: palette.accent }}
+              className={
+                bookHasUrdu
+                  ? 'font-urdu text-[12px] leading-[1.4]'
+                  : 'font-serif-body text-[9.5px] uppercase tracking-[0.22em] font-semibold'
+              }
+            >
+              {eyebrowText}
+            </p>
+            <p
+              dir="rtl"
+              style={{ color: palette.textPrimary }}
+              className="font-arabic text-[24px] leading-[1.5] font-bold"
+            >
+              {SESSION_BISMILLAH.arabic}
+            </p>
+            <p
+              dir={bookHasUrdu ? 'rtl' : 'ltr'}
+              style={{ color: palette.textSecondary }}
+              className={
+                bookHasUrdu
+                  ? 'font-urdu text-[12.5px] leading-[1.55]'
+                  : 'font-serif-body text-[11px] italic leading-snug'
+              }
+            >
+              {bookHasUrdu ? SESSION_BISMILLAH.urdu : SESSION_BISMILLAH.english}
+            </p>
+          </div>
+
+          {/* Two Opening Duas Side-by-Side */}
+          <div className="grid grid-cols-2 gap-3.5 items-stretch flex-1 min-h-0">
+            {SESSION_OPENING_DUAS.map(dua => (
+              <div
+                key={dua.id}
+                style={{
+                  backgroundColor: palette.quoteBg,
+                  borderColor: palette.border,
+                }}
+                className="border rounded-[2px] px-3.5 py-2.5 flex flex-col justify-between text-center overflow-hidden"
+              >
+                <p
+                  dir="rtl"
+                  style={{ color: palette.textPrimary }}
+                  className="font-arabic text-[15px] leading-[1.72] font-bold"
+                >
+                  {dua.arabic}
+                </p>
+                <div className="space-y-1 pt-1.5 border-t" style={{ borderColor: palette.border }}>
+                  <p
+                    dir={bookHasUrdu ? 'rtl' : 'ltr'}
+                    style={{ color: palette.textSecondary }}
+                    className={
+                      bookHasUrdu
+                        ? 'font-urdu text-[12.5px] leading-[1.7] line-clamp-3'
+                        : 'font-serif-body text-[10.5px] italic leading-[1.42] line-clamp-3'
+                    }
+                  >
+                    {bookHasUrdu ? dua.urdu : dua.english}
+                  </p>
+                  <p
+                    dir={bookHasUrdu ? 'rtl' : 'ltr'}
+                    style={{ color: palette.accent }}
+                    className={
+                      bookHasUrdu
+                        ? 'font-urdu text-[11px] leading-[1.35]'
+                        : 'font-serif-body text-[9.5px] font-semibold tracking-wide'
+                    }
+                  >
+                    {bookHasUrdu ? dua.referenceUr : dua.referenceEn}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={`flex-1 flex flex-col items-center justify-between text-center overflow-hidden ${
+          isTall
+            ? 'px-3 py-6 space-y-5'
+            : isFixedRatio
+            ? 'px-2 py-2.5 space-y-3'
+            : 'px-2 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5'
+        }`}
+      >
+        {/* Top Ornamental Header + Bismillah */}
+        <div className={`w-full flex flex-col items-center ${isTall ? 'space-y-2.5' : 'space-y-1.5'} shrink-0`}>
+          <div
+            style={{ color: palette.accent }}
+            className="flex items-center justify-center gap-3 text-xs opacity-85"
+            aria-hidden="true"
+          >
+            <span style={{ backgroundColor: palette.border }} className="h-px w-10" />
+            <span>✦</span>
+            <span style={{ backgroundColor: palette.border }} className="h-px w-10" />
+          </div>
+
+          <p
+            dir={bookHasUrdu ? 'rtl' : 'ltr'}
+            style={{ color: palette.accent }}
+            className={
+              bookHasUrdu
+                ? 'font-urdu text-[14px] leading-[1.55]'
+                : 'font-serif-body text-[10px] uppercase tracking-[0.24em] font-semibold'
+            }
+          >
+            {eyebrowText}
+          </p>
+
+          <p
+            dir="rtl"
+            style={{ color: palette.textPrimary }}
+            className={`font-arabic font-bold ${
+              isTall
+                ? 'text-[31px] leading-[1.6]'
+                : isFixedRatio
+                ? 'text-[26px] leading-[1.5]'
+                : 'text-[26px] sm:text-[32px] leading-[1.6]'
+            }`}
+          >
+            {SESSION_BISMILLAH.arabic}
+          </p>
+
+          <p
+            dir={bookHasUrdu ? 'rtl' : 'ltr'}
+            style={{ color: palette.textSecondary }}
+            className={
+              bookHasUrdu
+                ? `font-urdu ${isFixedRatio && !isTall ? 'text-[14px] leading-[1.75]' : 'text-[15.5px] leading-[1.85]'}`
+                : `font-serif-body italic ${isFixedRatio && !isTall ? 'text-[12px]' : 'text-[13px]'} leading-snug`
+            }
+          >
+            {bookHasUrdu ? SESSION_BISMILLAH.urdu : SESSION_BISMILLAH.english}
+          </p>
+        </div>
+
+        {/* Authentic Opening Duas */}
+        <div className={`w-full flex-1 flex flex-col justify-center ${isTall ? 'space-y-4' : 'space-y-2.5'} min-h-0`}>
+          {SESSION_OPENING_DUAS.map(dua => (
+            <div
+              key={dua.id}
+              style={{
+                backgroundColor: palette.quoteBg,
+                borderColor: palette.border,
+              }}
+              className={`border rounded-[2px] ${
+                isTall ? 'px-5 py-4 space-y-2.5' : isFixedRatio ? 'px-4 py-2.5 space-y-1.5' : 'px-4 sm:px-5 py-3.5 space-y-2'
+              }`}
+            >
+              <p
+                dir="rtl"
+                style={{ color: palette.textPrimary }}
+                className={`font-arabic font-bold text-center ${
+                  isTall
+                    ? 'text-[19.5px] leading-[1.95]'
+                    : isFixedRatio
+                    ? 'text-[16px] leading-[1.8]'
+                    : 'text-[17px] sm:text-[19px] leading-[1.9]'
+                }`}
+              >
+                {dua.arabic}
+              </p>
+
+              <div className="h-px w-16 mx-auto opacity-70" style={{ backgroundColor: palette.border }} aria-hidden="true" />
+
+              <p
+                dir={bookHasUrdu ? 'rtl' : 'ltr'}
+                style={{ color: palette.textSecondary }}
+                className={
+                  bookHasUrdu
+                    ? `font-urdu text-center ${
+                        isTall
+                          ? 'text-[15.5px] leading-[1.95]'
+                          : isFixedRatio
+                          ? 'text-[13.5px] leading-[1.78]'
+                          : 'text-[14.5px] sm:text-[15.5px] leading-[1.9]'
+                      }`
+                    : `font-serif-body italic text-center ${
+                        isTall
+                          ? 'text-[13px] leading-[1.58]'
+                          : isFixedRatio
+                          ? 'text-[11.5px] leading-[1.45]'
+                          : 'text-[12.5px] leading-[1.55]'
+                      }`
+                }
+              >
+                {bookHasUrdu ? dua.urdu : dua.english}
+              </p>
+
+              <p
+                dir={bookHasUrdu ? 'rtl' : 'ltr'}
+                style={{ color: palette.accent }}
+                className={
+                  bookHasUrdu
+                    ? 'font-urdu text-[11.5px] leading-[1.4]'
+                    : 'font-serif-body text-[10px] font-semibold tracking-wider'
+                }
+              >
+                {bookHasUrdu ? dua.referenceUr : dua.referenceEn}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const renderChapterTitleFolio = (
     part: BlcLiteralReadingPart,
     palette: CardThemePalette,
@@ -1900,7 +2458,12 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
       borderColor: theme.border,
     };
     if (ratio === 'auto') {
-      if (activePart?.isChapterTitlePage || activePart?.isSessionCoverPage) {
+      if (
+        activePart?.isChapterTitlePage ||
+        activePart?.isSessionCoverPage ||
+        activePart?.isBookIndexPage ||
+        activePart?.isOpeningDuaPage
+      ) {
         base.minHeight = '560px';
       }
       return base;
@@ -2190,6 +2753,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     : ''}
                   {activePart.isSessionCoverPage
                     ? ' · Session Summary'
+                    : activePart.isBookIndexPage
+                    ? ' · Book Index'
+                    : activePart.isOpeningDuaPage
+                    ? ' · Opening Invocation'
                     : activePart.isChapterTitlePage
                     ? ' · Chapter Title Page'
                     : ''}
@@ -2275,6 +2842,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     : ''}
                   {part.isSessionCoverPage
                     ? ' [Cover]'
+                    : part.isBookIndexPage
+                    ? ' [Index]'
+                    : part.isOpeningDuaPage
+                    ? ' [Dua]'
                     : part.isChapterTitlePage
                     ? ' [Section]'
                     : ''}
@@ -2353,6 +2924,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     >
                       {activePart.isSessionCoverPage ? (
                         renderSessionCoverGraphic(activePart, theme, sessionHasUrduContext)
+                      ) : activePart.isBookIndexPage ? (
+                        renderBookIndexFolio(activePart, theme, sessionHasUrduContext)
+                      ) : activePart.isOpeningDuaPage ? (
+                        renderOpeningInvocationFolio(activePart, theme, sessionHasUrduContext)
                       ) : activePart.isChapterTitlePage ? (
                         renderChapterTitleFolio(activePart, theme, sessionHasUrduContext)
                       ) : (
@@ -2459,6 +3034,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                       >
                         {activePart.isSessionCoverPage ? (
                           renderSessionCoverGraphic(activePart, theme, sessionHasUrduContext)
+                        ) : activePart.isBookIndexPage ? (
+                          renderBookIndexFolio(activePart, theme, sessionHasUrduContext)
+                        ) : activePart.isOpeningDuaPage ? (
+                          renderOpeningInvocationFolio(activePart, theme, sessionHasUrduContext)
                         ) : activePart.isChapterTitlePage ? (
                           renderChapterTitleFolio(activePart, theme, sessionHasUrduContext)
                         ) : (
@@ -2539,6 +3118,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   >
                     {activePart.isSessionCoverPage ? (
                       renderSessionCoverGraphic(activePart, theme, sessionHasUrduContext)
+                    ) : activePart.isBookIndexPage ? (
+                      renderBookIndexFolio(activePart, theme, sessionHasUrduContext)
+                    ) : activePart.isOpeningDuaPage ? (
+                      renderOpeningInvocationFolio(activePart, theme, sessionHasUrduContext)
                     ) : activePart.isChapterTitlePage ? (
                       renderChapterTitleFolio(activePart, theme, sessionHasUrduContext)
                     ) : (
@@ -2671,6 +3254,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                       <span className="text-xs font-serif-body italic text-[#5B4C3E] tabular-nums shrink-0">
                         {part.isSessionCoverPage
                           ? 'Session Cover'
+                          : part.isBookIndexPage
+                          ? 'Book Index'
+                          : part.isOpeningDuaPage
+                          ? 'Bismillah & Dua'
                           : part.isChapterTitlePage
                           ? 'Section Title'
                           : `Folio ${toRomanNumeral(part.partNumber)}`}
@@ -2733,6 +3320,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
 
                   {part.isSessionCoverPage ? (
                     renderSessionCoverGraphic(part, theme, sessionHasUrduContext)
+                  ) : part.isBookIndexPage ? (
+                    renderBookIndexFolio(part, theme, sessionHasUrduContext)
+                  ) : part.isOpeningDuaPage ? (
+                    renderOpeningInvocationFolio(part, theme, sessionHasUrduContext)
                   ) : part.isChapterTitlePage ? (
                     renderChapterTitleFolio(part, theme, sessionHasUrduContext)
                   ) : (

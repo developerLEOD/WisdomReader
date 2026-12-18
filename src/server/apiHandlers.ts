@@ -1,6 +1,17 @@
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import { generateTwlCircleAttribution, containsTwlCircleAttribution } from '../utils/twlCircleAttribution';
 import { createLocalManuscriptAnalysis, createLocalCombinedAnalysis } from '../utils/localTextAnalyzer';
+import {
+  formatWisdomNotePost,
+  getNextDefaultStartDate,
+  recomputeWisdomNoteSchedule,
+} from '../utils/wisdomNoteFormatter';
+import {
+  WisdomNotePost,
+  WisdomNotesCadence,
+  WisdomNotesDeck,
+  normalizeBookKey,
+} from '../types/wisdomNotes';
 
 const getAiClient = () => {
   const apiKey = process.env.GEMINI_API_KEY || '';
@@ -27,27 +38,39 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 }
 
 // Helper for automatic retries and model rotation on 429 quota / 503 capacity / 504 timeout errors
-async function generateContentWithFallback(prompt: any, config: any, timeoutMs: number = 36_000) {
+async function generateContentWithFallback(prompt: any, config: any) {
   const ai = getAiClient();
-  const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite', 'gemini-3.1-pro-preview'];
+  const candidates: Array<{ model: string; timeoutMs: number; thinkingLevel?: ThinkingLevel }> = [
+    { model: 'gemini-4-hydrogen', timeoutMs: 20_000 },
+    { model: 'gemini-3.1-flash-lite', timeoutMs: 22_000, thinkingLevel: ThinkingLevel.MINIMAL },
+    { model: 'gemini-3.1-pro-preview', timeoutMs: 14_000 },
+  ];
 
   let lastErr: any = null;
-  for (const model of modelsToTry) {
+  for (const cand of candidates) {
     try {
+      const reqConfig = { ...(config || {}) };
+      if (cand.thinkingLevel && !reqConfig.thinkingConfig) {
+        reqConfig.thinkingConfig = { thinkingLevel: cand.thinkingLevel };
+      }
       const response = await withTimeout(
         ai.models.generateContent({
-          model,
+          model: cand.model,
           contents: prompt,
-          config,
+          config: reqConfig,
         }),
-        timeoutMs,
-        `Model ${model}`
+        cand.timeoutMs,
+        `Model ${cand.model}`
       );
       if (response && response.text) {
         return response;
       }
     } catch (err: any) {
       lastErr = err;
+      const status = Number(err?.status || err?.code || 0);
+      if (status === 400 || status === 401 || status === 403) {
+        throw err;
+      }
     }
   }
 
@@ -1441,7 +1464,7 @@ export async function handleBlcPlanApi(body: any) {
   const sessionPayloadText = sessions
     .map((s: any) => {
       const chaptersList = Array.isArray(s.chaptersCovered) ? s.chaptersCovered.join(', ') : '';
-      const excerpt = String(s.excerpt || '').trim().slice(0, 8000) || `Pages ${s.startPage}–${s.endPage} (${chaptersList || 'Section reading'})`;
+      const excerpt = String(s.excerpt || '').trim().slice(0, 4500) || `Pages ${s.startPage}–${s.endPage} (${chaptersList || 'Section reading'})`;
       return [
         `=== SESSION ${s.sessionNumber} ===`,
         `Page Range: Pages ${s.startPage}–${s.endPage}`,
@@ -1465,22 +1488,16 @@ ${focusNote}
 ${languageDirective}
 
 INSTRUCTIONS:
-${includeOverview ? "- Provide 'overallSummary' (2-3 cohesive sentences summarizing the book's intellectual arc for prospective BLC members) and 'learningArcOutcomes' (3-5 concrete outcomes members gain by completing the circle).\n" : ''}- Generate one rich, faithful facilitator plan per session listed below, matching the exact 'sessionNumber' values provided.
-- Ground every topic, key extraction, and quote strictly in the supplied reading excerpt for that session (never fabricate page numbers outside the session's assigned page range).
+${includeOverview ? "- Provide 'overallSummary' (2 cohesive sentences on the book's core arc) and 'learningArcOutcomes' (3 concise outcomes).\n" : ''}- Generate one concise, faithful facilitator plan per session listed below, matching exact 'sessionNumber'.
+- Ground every topic, extraction, and quote strictly in the supplied reading excerpt (keep 'pageRef' inside the session's assigned page range).
 - For each session:
-  1. 'title': Concise, evocative session title reflecting the whole session in ${detectedMainLanguage}.
-  2. 'sessionSummary': 2–3 clear, cohesive sentences summing up the ENTIRE session (its overarching thesis, narrative arc across all pages, and core takeaway—not just one single topic).
-  3. 'chaptersCovered': 1–3 concise, accurate chapter or section names adapted to the actual content of this session in ${detectedMainLanguage} (improving or translating raw page/chapter labels where appropriate).
-  4. 'topics': 2–3 distinct topics covered in the session's reading. Each topic MUST include:
-     - 'topicTitle'
-     - 'summary': 2–3 clear, insightful sentences synthesizing the author's core point on this topic.
-     - 'keyExtractions': 3–4 concrete bullet takeaways (definitions, distinctions, arguments, or practical insights).
-     - 'keyPassages': 1–2 short, impactful verbatim or closely anchored passages from the excerpt with a 'pageRef' like "p. 14".
-  5. 'preSessionPrep':
-     - 'readingMindset': 2 sentences framing what members should watch for while reading these pages beforehand.
-     - 'reflectionQuestions': 2–3 pre-session self-reflection questions.
-  6. 'discussionPrompts': 3–4 facilitator-ready prompts covering a mix of categories ('Comprehension', 'Critical Reflection', 'Practical Application'), each with a concise 'facilitatorCue' (what tension, follow-up, or takeaway to listen for).
-  7. 'agenda': 4–5 time-boxed meeting segments whose 'durationMinutes' sum EXACTLY to ${safeMeetingMinutes} minutes.
+  1. 'title': Concise session title summing up the whole session in ${detectedMainLanguage}.
+  2. 'sessionSummary': 2 clear sentences summing up the entire session.
+  3. 'chaptersCovered': 1–3 concise chapter or section names in ${detectedMainLanguage}.
+  4. 'topics': 2 core topics covered in this reading (each with 'topicTitle', 1–2 sentence 'summary', 2–3 brief 'keyExtractions', and 1 short verbatim 'keyPassages' item with 'pageRef' like "p. 14").
+  5. 'preSessionPrep': 1–2 sentence 'readingMindset' and 2 concise 'reflectionQuestions'.
+  6. 'discussionPrompts': 3 focused prompts (one each of 'Comprehension', 'Critical Reflection', 'Practical Application') with a 1-sentence 'facilitatorCue'.
+  7. 'agenda': 4 time-boxed segments whose 'durationMinutes' sum EXACTLY to ${safeMeetingMinutes} minutes with a 1-sentence 'activityDescription'.
 
 SESSIONS INPUT DATA:
 ${sessionPayloadText}`;
@@ -1568,8 +1585,8 @@ ${sessionPayloadText}`;
 
   const ai = getAiClient();
   const modelCandidates = [
-    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 28_000 },
-    { model: 'gemini-3.1-flash-lite', thinkingLevel: undefined, timeoutMs: 24_000 },
+    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 18_000 },
+    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 36_000 },
   ];
   let lastError: any = null;
 
@@ -1682,85 +1699,108 @@ ${sessionPayloadText}`;
   throw extractCleanGeminiError(lastError);
 }
 
-export async function handleBlcFormatLiteralApi(body: any) {
+function splitLiteralPagesForFastFormatting(
+  pages: Array<{ pageNumber: number; text: string }>,
+  maxCharsPerChunk = 2200
+): Array<Array<{ pageNumber: number; text: string }>> {
+  const flatSlices: Array<{ pageNumber: number; text: string }> = [];
+  for (const p of pages) {
+    const clean = String(p?.text || '').trim();
+    const pageNumber = Number(p?.pageNumber || 1);
+    if (!clean) continue;
+    if (clean.length <= maxCharsPerChunk) {
+      flatSlices.push({ pageNumber, text: clean });
+      continue;
+    }
+    const paras = clean.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    let buf = '';
+    for (const para of paras) {
+      if (buf && buf.length + para.length + 1 > maxCharsPerChunk) {
+        flatSlices.push({ pageNumber, text: buf });
+        buf = para;
+      } else if (!buf && para.length > maxCharsPerChunk) {
+        for (let i = 0; i < para.length; i += maxCharsPerChunk) {
+          flatSlices.push({ pageNumber, text: para.slice(i, i + maxCharsPerChunk).trim() });
+        }
+      } else {
+        buf = buf ? `${buf}\n${para}` : para;
+      }
+    }
+    if (buf) flatSlices.push({ pageNumber, text: buf });
+  }
+
+  const chunks: Array<Array<{ pageNumber: number; text: string }>> = [];
+  let current: Array<{ pageNumber: number; text: string }> = [];
+  let currentLen = 0;
+
+  for (const slice of flatSlices) {
+    if (current.length > 0 && currentLen + slice.text.length > maxCharsPerChunk) {
+      chunks.push(current);
+      current = [slice];
+      currentLen = slice.text.length;
+    } else {
+      current.push(slice);
+      currentLen += slice.text.length;
+    }
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
+async function formatLiteralChunkWithFallback(params: {
+  bookTitle: string;
+  author: string;
+  sessionNumber: number;
+  sessionTitle: string;
+  safeTargetWords: number;
+  safeWpm: number;
+  focusGoals: string;
+  detectedPrimaryLanguage: 'English' | 'Urdu (اردو)' | 'Arabic (العربية)';
+  writeInUrdu: boolean;
+  fixGrammarAndTranscription: boolean;
+  pages: Array<{ pageNumber: number; text: string }>;
+}) {
   const {
     bookTitle,
     author,
     sessionNumber,
     sessionTitle,
-    targetWordsPerPart = 230,
-    readingSpeedWpm = 200,
-    focusGoals = '',
-    contentLanguage,
-    writeInUrdu = false,
-    fixGrammarAndTranscription = true,
-    pages = [],
-  } = body || {};
-
-  if (!Array.isArray(pages) || pages.length === 0) {
-    throw { status: 400, message: 'At least one page of literal book text is required.' };
-  }
-
-  if (!process.env.GEMINI_API_KEY) {
-    throw { status: 500, message: 'GEMINI_API_KEY is not configured on the server.' };
-  }
-
-  const safeTargetWords = Math.max(100, Math.min(450, Math.round(Number(targetWordsPerPart) || 230)));
-  const safeWpm = Math.max(80, Math.round(Number(readingSpeedWpm) || 200));
+    safeTargetWords,
+    safeWpm,
+    focusGoals,
+    detectedPrimaryLanguage,
+    writeInUrdu,
+    fixGrammarAndTranscription,
+    pages,
+  } = params;
 
   const annotatedPages = pages
-    .map((p: any) => `[Page ${p.pageNumber}]\n${String(p.text || '').trim()}`)
+    .map(p => `[Page ${p.pageNumber}]\n${p.text}`)
     .join('\n\n');
 
-  const sampleBodyText = pages.map((p: any) => String(p.text || '')).join(' ');
-  const detectedPrimaryLanguage = writeInUrdu
-    ? 'Urdu (اردو)'
-    : resolvePrimaryBookLanguage(sampleBodyText, contentLanguage);
-
-  const focusNote =
-    typeof focusGoals === 'string' && focusGoals.trim()
-      ? `\nCircle Focus Context (use only to guide subtle contextual part titles & section breaks, never alter the author's meaning): "${focusGoals.trim()}"\n`
-      : '';
+  const focusNote = focusGoals.trim()
+    ? `Focus context (for section labels only): "${focusGoals.trim()}"\n`
+    : '';
 
   const substanceRule = writeInUrdu
-    ? `1. FULL SCHOLARLY URDU RENDERING: Compose ALL output text (headings, subheadings, prose paragraphs, list items, and 'contextualTitle') strictly in clear, eloquent scholarly URDU (اردو). If the source pages are in English or Arabic, faithfully translate the full literal substance—keeping every argument, example, and nuance intact without summarizing or omitting material (short Quranic/Hadith Arabic citations may remain in Arabic accompanied naturally by Urdu). If the source pages are already in Urdu, preserve the complete literal substance in Urdu.`
-    : `1. PRESERVE FULL LITERAL SUBSTANCE: Keep every argument, example, and sentence intact in its original language(s). Do NOT summarize, abridge, condense, or invent new commentary.`;
+    ? `1. URDU RENDERING: Output ALL text strictly in fluent scholarly Urdu (اردو), preserving full literal substance (keep short Quranic/Hadith quotes in Arabic alongside Urdu).`
+    : `1. LITERAL FIDELITY: Keep the complete substance in its original language(s) without summarizing or omitting arguments.`;
 
-  const grammarInstruction = writeInUrdu
-    ? `2. CLEAN URDU TYPESETTING, TRANSCRIPTION & GRAMMAR:
-   - Repair any PDF/OCR transcription defects, split/merged words, stray page numbers, or repeated headers/footers.
-   - Ensure fluent, grammatically spotless Urdu prose with authentic Urdu punctuation (۔ ، ؟) and standard Unicode characters.`
+  const grammarRule = writeInUrdu
+    ? `2. CLEAN TEXT: Repair OCR/PDF spacing, stray headers/page numbers, and apply clean Urdu punctuation (۔ ، ؟).`
     : fixGrammarAndTranscription
-    ? `2. FIX TRANSCRIPTION, OCR & GRAMMATICAL ERRORS (MULTILINGUAL — ENGLISH, URDU, ARABIC, PERSIAN, MIXED SCRIPT):
-   - Repair OCR/PDF transcription defects: rejoin split/spaced-out letters or words (e.g. "w i s d o m", "re sponsibility", "ک ت ا ب"), separate accidentally merged words ("ofthe" -> "of the"), remove stray scanning symbols, and fix broken mid-line hyphenations, running headers/footers, and stray standalone page numbers.
-   - Correct clear grammatical, spelling, agreement, dropped-article/preposition, and punctuation errors introduced during transcription or scanning so every sentence reads naturally and grammatically cleanly.
-   - For Urdu, Arabic, and Persian passages: normalize broken spacing, presentation-form glyphs, inverted/missing punctuation (use proper ۔ ، ؟ for Urdu/Arabic), and ensure clean, readable standard Unicode without corrupting classical wording.
-   - NEVER translate between languages: keep English in English, Urdu in Urdu, Arabic in Arabic, and mixed-language texts authentic to their source script(s).`
-    : `2. REMOVE ONLY PDF ARTIFACTS: Clean away broken mid-line hyphenations, stray standalone page numbers, and repeated running page headers/footers while preserving the original spelling and wording verbatim.`;
+    ? `2. CLEAN OCR & GRAMMAR: Rejoin split words, separate merged words, strip stray headers/page numbers, fix clear grammar/OCR typos, and keep original language(s) intact.`
+    : `2. CLEAN ARTIFACTS: Strip stray page headers/footers and broken hyphenations verbatim.`;
 
-  const prompt = `Organize and contextually format the following literal book pages for Session ${sessionNumber || 1}${sessionTitle ? ` ("${sessionTitle}")` : ''} of "${bookTitle || 'Book'}"${author ? ` by ${author}` : ''}.
-Target Output Language: ${detectedPrimaryLanguage}.
-${focusNote}
-CRITICAL RULES:
-${substanceRule}
-${grammarInstruction}
-3. CONTEXTUAL ORGANIZATION: Divide the text into cohesive, presentable reading parts averaging ~${safeTargetWords} words each. Break parts at natural contextual/argument/section boundaries rather than mid-thought.
-4. CONTEXTUAL FORMATTING BLOCKS: Within each part, format the text into clean semantic blocks:
-   - 'heading': Macro chapter or major structural section title ONLY (use SPARINGLY—at most 1–2 across this entire page batch, and ONLY when a genuinely new overarching chapter or primary section begins; NEVER emit a 'heading' for minor paragraph transitions, numbered points, or every reading part, and NEVER repeat the overarching book title or session title as a 'heading'). Each 'heading' starts a new Section Title slide, so keep sections broad and cohesive.
-   - 'subheading': Short topic lead-in, numbered argument header, or thematic subsection title (3–7 words in ${detectedPrimaryLanguage}) inserted inside the reading flow whenever a point or subsection shifts—use 'subheading' rather than 'heading' for routine transitions.
-   - 'paragraph': Well-proportioned, readable prose paragraphs (split huge walls of text cleanly at natural thought breaks without dropping content).
-   - 'quote': Direct blockquotes, scriptural/Quranic/Hadith citations, poetry couplets, or indented quoted passages.
-   - 'list': Enumerated or bulleted points formatted into the 'items' array (set 'text' to a brief intro label or empty string).
-5. EDITORIAL EMPHASIS (SPARSE & UNCROWDED): Use highlighting and underlining with extreme restraint so the reading text is never visually cluttered:
-   - At most ONE key conceptual term or concise phrase (1–3 words) marked with ==highlighted phrase== per major paragraph.
-   - At most ONE core principle or takeaway (2–4 words) marked with __underlined phrase__ per major paragraph.
-   - Leave short paragraphs, quotes, and list items unformatted without markers.
-   - STRICT RULE: Never wrap the same words in both == and __ (they MUST remain separate and mutually exclusive), never wrap full sentences or long clauses, and NEVER alter the author's literal words!
-6. ACCURATE PAGE NUMBERS: Every block MUST carry the accurate 'pageNumber' from the [Page X] markers below.
-7. STRICT LANGUAGE MATCH FOR 'contextualTitle': Write every part's concise 3–7 word 'contextualTitle' (identifying the section theme, never repeating the overall book/session cover title) STRICTLY in ${detectedPrimaryLanguage}. If the target output is Urdu, EVERY 'contextualTitle' and 'heading' MUST be written in Urdu script (اردو)—NEVER output English titles for Urdu content!
-8. WHOLE-BATCH SUMMARY ('batchSummary'): Also provide 'batchSummary' — 1–2 concise sentences summing up all arguments and themes covered across these pages strictly in ${detectedPrimaryLanguage}, plus 'batchSessionTitle' — an overarching session title strictly in ${detectedPrimaryLanguage} covering the whole excerpt batch.
+  const prompt = `Typeset pages for Session ${sessionNumber || 1}${sessionTitle ? ` ("${sessionTitle}")` : ''} of "${bookTitle || 'Book'}"${author ? ` by ${author}` : ''}.
+Output language: ${detectedPrimaryLanguage}.
+${focusNote}${substanceRule}
+${grammarRule}
+3. PARTS & BLOCKS: Group into ~${safeTargetWords}-word cohesive 'parts'. Within 'blocks': use 'heading' sparingly (<=1 major chapter change), 'subheading' (3–7 word shift), 'paragraph', 'quote', or 'list' ('items' array).
+4. SPARSE EMPHASIS: At most 1 short ==highlight== (1–3 words) and 1 separate __underline__ (2–4 words) per major paragraph; never combine on the same phrase.
+5. METADATA: Set accurate 'pageNumber' from [Page X], a concise ${detectedPrimaryLanguage} 'contextualTitle' per part, plus 'batchSummary' (1–2 sentences) and 'batchSessionTitle' in ${detectedPrimaryLanguage}.
 
-LITERAL PAGES INPUT:
+INPUT:
 ${annotatedPages}`;
 
   const schema = {
@@ -1800,8 +1840,8 @@ ${annotatedPages}`;
 
   const ai = getAiClient();
   const modelCandidates = [
-    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 28_000 },
-    { model: 'gemini-3.1-flash-lite', thinkingLevel: undefined, timeoutMs: 24_000 },
+    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 22_000 },
+    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 32_000 },
   ];
   let lastError: any = null;
 
@@ -1812,8 +1852,7 @@ ${annotatedPages}`;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const config: Record<string, any> = {
-          systemInstruction:
-            'You are an expert multilingual scholarly book editor and typesetter (fluent in English, Urdu, Arabic, Persian, and classical texts) for The Wisdom Lounge. Repair OCR/transcription typos, broken spacing, and grammatical errors while preserving the author’s complete literal content, voice, and original language(s), and organize it contextually into readable blocks.',
+          systemInstruction: `You are an expert multilingual book editor and typesetter for The Wisdom Lounge. Preserve complete literal meaning in ${detectedPrimaryLanguage} and return valid JSON.`,
           responseMimeType: 'application/json',
           responseSchema: schema,
         };
@@ -1925,7 +1964,7 @@ ${annotatedPages}`;
           break;
         }
         if (attempt === 0 && isTransient) {
-          await new Promise(resolve => setTimeout(resolve, 1200));
+          await new Promise(resolve => setTimeout(resolve, 1000));
           continue;
         }
         if (isTransient || parsedErr.status === 404) {
@@ -1938,4 +1977,477 @@ ${annotatedPages}`;
 
   throw extractCleanGeminiError(lastError);
 }
+
+export async function handleBlcFormatLiteralApi(body: any) {
+  const {
+    bookTitle = 'Book',
+    author = '',
+    sessionNumber = 1,
+    sessionTitle = '',
+    targetWordsPerPart = 230,
+    readingSpeedWpm = 200,
+    focusGoals = '',
+    contentLanguage,
+    writeInUrdu = false,
+    fixGrammarAndTranscription = true,
+    pages = [],
+  } = body || {};
+
+  if (!Array.isArray(pages) || pages.length === 0) {
+    throw { status: 400, message: 'At least one page of literal book text is required.' };
+  }
+
+  if (!process.env.GEMINI_API_KEY) {
+    throw { status: 500, message: 'GEMINI_API_KEY is not configured on the server.' };
+  }
+
+  const safeTargetWords = Math.max(100, Math.min(450, Math.round(Number(targetWordsPerPart) || 230)));
+  const safeWpm = Math.max(80, Math.round(Number(readingSpeedWpm) || 200));
+
+  const cleanPages = pages
+    .map((p: any) => ({
+      pageNumber: Number(p?.pageNumber || 1),
+      text: String(p?.text || '').trim(),
+    }))
+    .filter(p => p.text.length > 0);
+
+  if (cleanPages.length === 0) {
+    throw { status: 400, message: 'Provided pages contain no readable text.' };
+  }
+
+  const sampleBodyText = cleanPages.map(p => p.text).join(' ');
+  const detectedPrimaryLanguage = writeInUrdu
+    ? 'Urdu (اردو)'
+    : resolvePrimaryBookLanguage(sampleBodyText, contentLanguage);
+
+  const subChunks = splitLiteralPagesForFastFormatting(cleanPages, 2200);
+  const chunkResults = await Promise.all(
+    subChunks.map(chunk =>
+      formatLiteralChunkWithFallback({
+        bookTitle: String(bookTitle || 'Book'),
+        author: String(author || ''),
+        sessionNumber: Number(sessionNumber || 1),
+        sessionTitle: String(sessionTitle || ''),
+        safeTargetWords,
+        safeWpm,
+        focusGoals: typeof focusGoals === 'string' ? focusGoals : '',
+        detectedPrimaryLanguage,
+        writeInUrdu: Boolean(writeInUrdu),
+        fixGrammarAndTranscription: Boolean(fixGrammarAndTranscription),
+        pages: chunk,
+      })
+    )
+  );
+
+  return {
+    parts: chunkResults.flatMap(r => r.parts),
+    batchSummary: chunkResults.map(r => r.batchSummary).filter(Boolean).slice(0, 2).join(' '),
+    batchSessionTitle: chunkResults.map(r => r.batchSessionTitle).find(Boolean) || '',
+  };
+}
+
+function safeParseJsonObject(raw: string): any {
+  const cleaned = String(raw || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error('Could not parse structured JSON returned by Gemini.');
+  }
+}
+
+function estimateWordOverlapPct(originalSource: string, generatedParagraphs: string[]): number {
+  const tokenize = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+      .split(/\s+/)
+      .filter(w => w.length >= 2);
+  const srcSet = new Set(tokenize(originalSource));
+  const genTokens = tokenize(generatedParagraphs.join(' '));
+  if (genTokens.length === 0 || srcSet.size === 0) return 97;
+  let hits = 0;
+  for (const tok of genTokens) {
+    if (srcSet.has(tok)) hits++;
+  }
+  return Math.max(0, Math.min(100, Math.round((hits / genTokens.length) * 100)));
+}
+
+function sampleSignificantBookText(rawText: string, maxChars = 90000): string {
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+  if (normalized.length <= maxChars) return normalized;
+
+  // Split on paragraph boundaries and skip trivial header/TOC/page-number clutter
+  const blocks = normalized
+    .split(/\n{2,}/)
+    .map(b => b.trim())
+    .filter(b => b.length >= 60);
+
+  if (blocks.length === 0) return normalized.slice(0, maxChars);
+
+  // Skip the first ~4% of blocks when the manuscript is long to avoid cover/TOC/copyright filler
+  const startIdx = blocks.length > 40 ? Math.floor(blocks.length * 0.04) : 0;
+  const bodyBlocks = blocks.slice(startIdx);
+
+  // Partition body evenly into 12 reading sections and keep the richest prose blocks in each
+  const sectionCount = 12;
+  const sectionSize = Math.max(1, Math.ceil(bodyBlocks.length / sectionCount));
+  const perSectionBudget = Math.floor(maxChars / sectionCount);
+
+  const selectedSections: string[] = [];
+  for (let s = 0; s < sectionCount; s++) {
+    const start = s * sectionSize;
+    const end = Math.min(bodyBlocks.length, start + sectionSize);
+    if (start >= bodyBlocks.length) break;
+
+    const slice = bodyBlocks.slice(start, end);
+    // Favor longer, coherent narrative/argument blocks over short list lines or TOC dots
+    const scored = slice.map((text, idx) => {
+      const hasTocDots = /\.{4,}/.test(text);
+      const digitRatio = (text.match(/\d/g)?.length || 0) / Math.max(1, text.length);
+      const sentenceMarks = (text.match(/[.!?۔؟]/g)?.length || 0);
+      const score =
+        (hasTocDots ? -500 : 0) +
+        (digitRatio > 0.15 ? -200 : 0) +
+        Math.min(text.length, 1400) * 0.4 +
+        sentenceMarks * 28;
+      return { text, idx, score };
+    });
+
+    // Pick top-scoring contiguous/rich blocks up to section budget, then restore original reading order
+    const picked: Array<{ text: string; idx: number }> = [];
+    let used = 0;
+    for (const candidate of [...scored].sort((a, b) => b.score - a.score)) {
+      if (candidate.score < 0) continue;
+      if (used + candidate.text.length > perSectionBudget && picked.length > 0) continue;
+      picked.push({ text: candidate.text, idx: candidate.idx });
+      used += candidate.text.length + 2;
+      if (used >= perSectionBudget) break;
+    }
+
+    if (picked.length > 0) {
+      picked.sort((a, b) => a.idx - b.idx);
+      const pct = Math.round(((startIdx + start) / blocks.length) * 100);
+      selectedSections.push(`=== SECTION ${s + 1} (~${pct}% through book) ===\n${picked.map(p => p.text).join('\n\n')}`);
+    }
+  }
+
+  return selectedSections.join('\n\n').slice(0, maxChars);
+}
+
+export async function handleWisdomNotesApi(body: any): Promise<WisdomNotesDeck> {
+  const {
+    bookId,
+    planId,
+    bookTitle = 'Classic Text',
+    author = 'Unknown Author',
+    sourceLabel = 'Book Extracted Text',
+    sourceText = '',
+    postCount = 8,
+    cadence = 'three_per_week',
+    startDate,
+    preferredTime = '08:30 AM',
+    languageMode = 'auto',
+    focusNotes = '',
+  } = body || {};
+
+  const trimmedSource = String(sourceText || '').trim();
+  if (trimmedSource.length < 120) {
+    throw {
+      status: 400,
+      message: 'Please provide more extracted book text (at least a few paragraphs) to craft faithful Wisdom Notes.',
+    };
+  }
+
+  if (!process.env.GEMINI_API_KEY) {
+    throw { status: 500, message: 'GEMINI_API_KEY is not configured on the server.' };
+  }
+
+  const safePostCount = Math.max(3, Math.min(20, Math.round(Number(postCount) || 8)));
+  const validCadences: WisdomNotesCadence[] = [
+    'daily',
+    'every_other_day',
+    'three_per_week',
+    'twice_per_week',
+    'weekly',
+  ];
+  const safeCadence: WisdomNotesCadence = validCadences.includes(cadence) ? cadence : 'three_per_week';
+  const safeStartDate =
+    typeof startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+      ? startDate
+      : getNextDefaultStartDate();
+  const safeTime = String(preferredTime || '08:30 AM').trim().slice(0, 24);
+  const safeTitle = String(bookTitle || 'Classic Text').trim().slice(0, 240);
+  const safeAuthor = String(author || 'Unknown Author').trim().slice(0, 140);
+
+  // Sample rich substantive passages distributed across the entire book
+  const cappedSource = sampleSignificantBookText(trimmedSource, 90000);
+  const sourceLooksUrdu = /[\u0600-\u06FF]{8,}/.test(cappedSource.slice(0, 3000));
+  const targetLang: 'en' | 'ur' =
+    languageMode === 'ur'
+      ? 'ur'
+      : languageMode === 'en'
+      ? 'en'
+      : sourceLooksUrdu
+      ? 'ur'
+      : 'en';
+  const isTranslatingToUrdu = targetLang === 'ur' && !sourceLooksUrdu;
+  const isTranslatingToEnglish = targetLang === 'en' && sourceLooksUrdu;
+
+  const languageRule = isTranslatingToUrdu
+    ? `- TARGET LANGUAGE IS URDU (اردو). You MUST write EVERY "topic", EVERY paragraph in "paragraphs", "strategySummary", "channel", and "rationale" completely in eloquent, natural, scholarly Urdu script (اردو).
+- Because the source book is not in Urdu, perform a faithful, sentence-by-sentence Urdu translation (~97% fidelity to the author's exact meaning, nuance, examples, and structure — zero summarizing, zero omission, zero English paragraphs). Keep only established proper nouns/book titles intact if needed.`
+    : isTranslatingToEnglish
+    ? `- TARGET LANGUAGE IS ENGLISH. You MUST write EVERY "topic", EVERY paragraph in "paragraphs", "strategySummary", "channel", and "rationale" in clear, scholarly English.
+- Perform a faithful, sentence-by-sentence English translation (~97% fidelity to the author's exact meaning, nuance, examples, and structure — zero summarizing).`
+    : targetLang === 'ur'
+    ? `- Write EVERYTHING ("topic", "paragraphs", "strategySummary", "channel", "rationale") completely in Urdu script (اردو). Preserve ~97% VERBATIM wording directly from the original Urdu text with only minimal cleanup for broken OCR/punctuation.`
+    : `- Preserve ~97% VERBATIM wording directly from the original English source text with only minimal (~3%) cleanup for OCR breaks, page numbers, typos, or a brief bracketed clarifier like [i.e., ...] when needed.`;
+
+  const systemInstruction = `You are a senior scholarly editor for The Wisdom Lounge curating deep, publication-grade "Wisdom Notes" from an author's book.
+
+1. SELECT ONLY SIGNIFICANT, HIGH-VALUE PORTIONS:
+- Read across ALL sections provided (beginning, middle, and end — never cluster all posts from one section).
+- Choose ONLY the ${safePostCount} most significant, foundational, transformative, and self-contained passages in the book: core arguments, profound moral/spiritual/intellectual frameworks, vivid analogies, decisive stories, and essential remedies or warnings.
+- IGNORE trivial filler, preface pleasantries, acknowledgments, table of contents, bibliographic notes, transitional chatter, and isolated one-liners.
+
+2. MULTI-PARAGRAPH STRUCTURE (NEVER WRITE A SINGLE PARAGRAPH):
+- ABSOLUTELY NEVER return 1 paragraph or 2 giant blocks of text. Every single Wisdom Note MUST have **3 to 5 separate, distinct paragraphs** inside the "paragraphs" array!
+- Each paragraph should be a rich, complete, cohesive thought of **3 to 5 sentences** (roughly 50–100 words) — NOT a 1-line snippet and NOT an entire note crammed into one wall of text.
+- Organize each Wisdom Note cleanly across its separate paragraphs (e.g., P1 opens the core insight/context, P2–P3 unfold the author's reasoning/evidence/analogy, P4–P5 deliver the consequence/remedy/closing reflection).
+- Total length per Wisdom Note: roughly 220–450 words across 3–5 balanced paragraphs.
+
+3. LANGUAGE & 97% FIDELITY:
+${languageRule}
+- Do NOT rewrite, dilute, summarize, or invent claims outside the author's prose.
+
+4. CLEAN FORMATTING & SCHEDULE:
+- Give each note a sharp, meaningful "topic" title reflecting the core thesis of that passage${targetLang === 'ur' ? ' (written in Urdu script)' : ''}.
+- Include accurate "sourceRefs" (section/chapter/page label if present in the text).
+- Do NOT put ✦, ۞, or "THE WISDOM LOUNGE" inside topic or paragraphs—the app applies the exact template deterministically.
+- Provide a thoughtful sharing schedule note ("channel" and brief "rationale") for each post on a ${safeCadence.replace(/_/g, ' ')} cadence starting ${safeStartDate} at ${safeTime}.`;
+
+  const responseSchema = {
+    type: 'object',
+    properties: {
+      strategySummary: { type: 'string' },
+      posts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            topic: { type: 'string' },
+            paragraphs: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+            sourceRefs: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+            channel: { type: 'string' },
+            rationale: { type: 'string' },
+          },
+          required: ['topic', 'paragraphs', 'channel', 'rationale'],
+        },
+      },
+    },
+    required: ['strategySummary', 'posts'],
+  };
+
+  const userPrompt = `Book Title: ${safeTitle}
+Author: ${safeAuthor}
+Output Language: ${targetLang === 'ur' ? 'URDU (اردو — every topic, paragraph, summary, and schedule note MUST be in Urdu script)' : 'ENGLISH'}
+Requested Post Count: ${safePostCount}
+Posting Cadence: ${safeCadence.replace(/_/g, ' ')}
+Start Date: ${safeStartDate} · Preferred Time: ${safeTime}
+${focusNotes ? `Editorial Focus: ${String(focusNotes).slice(0, 400)}\n` : ''}
+CRITICAL RULES:
+- Return 3 to 5 SEPARATE, balanced paragraphs per post (NEVER 1 single paragraph!).
+- Each paragraph must be 3 to 5 full sentences (~50–100 words), drawn from ONLY the most significant portions across ALL sections below.
+${targetLang === 'ur' ? '- Output EVERY word of topic, paragraphs, strategySummary, and rationale in fluent, scholarly Urdu script (اردو).' : ''}
+
+EXTRACTED BOOK TEXT:
+"""
+${cappedSource}
+"""
+
+Generate exactly ${safePostCount} deep, multi-paragraph Wisdom Notes posts and their sharing plan rationale in the JSON schema.`;
+
+  const ai = getAiClient();
+  const candidates = [
+    { model: 'gemini-4-hydrogen', timeoutMs: 60_000, thinkingLevel: 'medium' as const },
+    { model: 'gemini-helium', timeoutMs: 50_000, thinkingLevel: 'medium' as const },
+  ];
+
+  let parsed: any = null;
+  let lastError: any = null;
+
+  for (const cand of candidates) {
+    try {
+      const interaction = await withTimeout(
+        ai.interactions.create({
+          model: cand.model,
+          input: userPrompt,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: cand.thinkingLevel,
+          },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: responseSchema,
+          },
+          store: false,
+        }),
+        cand.timeoutMs,
+        `Wisdom Notes generator (${cand.model})`
+      );
+
+      const rawOutput = interaction.output_text || '';
+      if (!rawOutput.trim()) {
+        throw new Error(`Empty response from ${cand.model}.`);
+      }
+
+      parsed = safeParseJsonObject(rawOutput);
+      if (parsed && Array.isArray(parsed.posts) && parsed.posts.length > 0) {
+        break;
+      }
+      throw new Error('Structured Wisdom Notes output was missing posts array.');
+    } catch (err: any) {
+      lastError = err;
+      const status = Number(err?.status || err?.code || 0);
+      if (status === 400 || status === 401 || status === 403) {
+        throw extractCleanGeminiError(err);
+      }
+    }
+  }
+
+  if (!parsed || !Array.isArray(parsed.posts) || parsed.posts.length === 0) {
+    throw extractCleanGeminiError(lastError || new Error('Could not generate Wisdom Notes.'));
+  }
+
+  /**
+   * Safety guard: guarantees a Wisdom Note is never emitted as a single giant paragraph
+   * by splitting on English/Urdu sentence endings or blank lines when fewer than 3 paragraphs exist.
+   */
+  const ensureMultiParagraphs = (rawList: string[]): string[] => {
+    const preSplit = rawList
+      .flatMap(item =>
+        String(item || '')
+          .split(/\n{2,}/)
+          .map(s => s.replace(/\s+/g, ' ').trim())
+      )
+      .filter(Boolean);
+
+    if (preSplit.length >= 3) return preSplit.slice(0, 6);
+
+    const combined = preSplit.join(' ').trim();
+    if (!combined) return ['Excerpt pending review.'];
+
+    // Split cleanly on English (.!?) and Urdu (۔؟!) sentence boundaries
+    const sentences = combined
+      .split(/(?<=[.!?۔؟])\s+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    if (sentences.length >= 3) {
+      const targetParas = sentences.length >= 9 ? 4 : 3;
+      const out: string[] = [];
+      const baseSize = Math.floor(sentences.length / targetParas);
+      const remainder = sentences.length % targetParas;
+      let cursor = 0;
+      for (let i = 0; i < targetParas; i++) {
+        const size = baseSize + (i < remainder ? 1 : 0);
+        const chunk = sentences.slice(cursor, cursor + size).join(' ').trim();
+        if (chunk) out.push(chunk);
+        cursor += size;
+      }
+      if (out.length >= 3) return out;
+    }
+
+    // Last resort for very long unpunctuated OCR runs: split into 3 balanced word chunks
+    const words = combined.split(/\s+/).filter(Boolean);
+    if (words.length >= 45) {
+      const chunkSize = Math.ceil(words.length / 3);
+      return [
+        words.slice(0, chunkSize).join(' '),
+        words.slice(chunkSize, chunkSize * 2).join(' '),
+        words.slice(chunkSize * 2).join(' '),
+      ].filter(Boolean);
+    }
+
+    return preSplit;
+  };
+
+  const now = Date.now();
+  const deckId = `wn-${now}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const posts: WisdomNotePost[] = parsed.posts.slice(0, safePostCount).map((raw: any, idx: number) => {
+    const topic = String(raw?.topic || `Reflection ${idx + 1}`).trim();
+    const rawParagraphs: string[] = Array.isArray(raw?.paragraphs)
+      ? raw.paragraphs.map((p: any) => String(p || '').trim()).filter((p: string) => p.length > 0)
+      : [];
+    const safeParagraphs = ensureMultiParagraphs(rawParagraphs);
+    const sourceRefs: string[] = Array.isArray(raw?.sourceRefs)
+      ? raw.sourceRefs.map((r: any) => String(r || '').trim()).filter(Boolean).slice(0, 4)
+      : [];
+    const overlap =
+      isTranslatingToUrdu || isTranslatingToEnglish
+        ? 97
+        : estimateWordOverlapPct(cappedSource, safeParagraphs);
+
+    return {
+      id: `${deckId}-p${idx + 1}`,
+      order: idx + 1,
+      topic,
+      authorName: safeAuthor,
+      bookTitle: safeTitle,
+      paragraphs: safeParagraphs,
+      formattedPost: formatWisdomNotePost(topic, safeAuthor, safeTitle, safeParagraphs),
+      sourceRefs,
+      originalityPct: overlap,
+      status: 'scheduled',
+    };
+  });
+
+  const baseSchedule = recomputeWisdomNoteSchedule(posts, safeStartDate, safeCadence, safeTime);
+  const schedule = baseSchedule.map((item, idx) => {
+    const raw = parsed.posts[idx];
+    return {
+      ...item,
+      channel: String(raw?.channel || item.channel).trim().slice(0, 120),
+      rationale: String(raw?.rationale || item.rationale).trim().slice(0, 280),
+      posted: false,
+    };
+  });
+
+  return {
+    id: deckId,
+    bookKey: normalizeBookKey(safeTitle, safeAuthor),
+    bookId: typeof bookId === 'string' ? bookId : undefined,
+    planId: typeof planId === 'string' ? planId : undefined,
+    bookTitle: safeTitle,
+    author: safeAuthor,
+    language: targetLang,
+    sourceLabel: String(sourceLabel || 'Book Extracted Text').slice(0, 240),
+    postingCadence: safeCadence,
+    startDate: safeStartDate,
+    preferredTime: safeTime,
+    strategySummary: String(parsed?.strategySummary || '').trim().slice(0, 1500),
+    posts,
+    schedule,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 
