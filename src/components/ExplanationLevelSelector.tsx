@@ -21,15 +21,15 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
   const getLevelIcon = (level: ExplanationLevel) => {
     switch (level) {
       case 1:
-        return <Compass className="w-4 h-4 text-blue-600 shrink-0" />;
+        return <Compass className="w-4 h-4 shrink-0" />;
       case 2:
-        return <BookOpen className="w-4 h-4 text-[#8C5A2B] shrink-0" />;
+        return <BookOpen className="w-4 h-4 shrink-0" />;
       case 3:
-        return <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />;
+        return <Sparkles className="w-4 h-4 shrink-0" />;
       case 4:
-        return <Flame className="w-4 h-4 text-rose-600 shrink-0" />;
+        return <Flame className="w-4 h-4 shrink-0" />;
       default:
-        return <Layers className="w-4 h-4 text-[#8C5A2B] shrink-0" />;
+        return <Layers className="w-4 h-4 shrink-0" />;
     }
   };
 
@@ -54,7 +54,7 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1 bg-[#F4EDE2] p-1 rounded-xl border border-[#E2D4C3]">
+      <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
         {EXPLANATION_LEVELS.map(item => {
           const isSelected = selectedLevel === item.level;
           const info = getLevelInfo(item.level);
@@ -65,10 +65,10 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
               disabled={disabled}
               onClick={() => onChange(item.level)}
               title={`${info.name}: ${info.desc}`}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-sans-ui font-medium transition-all ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 isSelected
-                  ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm'
-                  : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]/60'
+                  ? 'bg-black text-white'
+                  : 'text-neutral-600 hover:text-black hover:bg-neutral-200/70'
               } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               {getLevelIcon(item.level)}
@@ -85,11 +85,11 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-sans-ui font-medium text-[#2A1E17] flex items-center gap-1.5">
-          <Layers className="w-4 h-4 text-[#8C5A2B]" />
+        <label className="text-xs font-medium text-black flex items-center gap-1.5">
+          <Layers className="w-4 h-4 text-black" />
           <span>{t.depthOfExplanation}</span>
         </label>
-        <span className="text-[11px] font-sans-ui text-[#8C5A2B] font-medium">
+        <span className="text-[11px] text-neutral-600 font-medium">
           {activeInfo.tagline}
         </span>
       </div>
@@ -105,31 +105,31 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
               onClick={() => !disabled && onChange(item.level)}
               className={`p-3 rounded-xl border transition-all text-left flex items-start gap-3 cursor-pointer ${
                 isSelected
-                  ? 'bg-[#2A1E17] border-[#2A1E17] text-[#FBF7EE] shadow-md ring-1 ring-[#2A1E17]'
-                  : 'bg-[#F4EDE2] border-[#E2D4C3] text-[#2A1E17] hover:border-[#8C5A2B] hover:bg-[#F4EDE2]/80'
+                  ? 'bg-black border-black text-white'
+                  : 'bg-white border-neutral-200 text-black hover:border-black'
               } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-                isSelected ? 'bg-[#FBF7EE]/15 text-[#FBF7EE]' : 'bg-[#E8DDCB] text-[#2A1E17]'
+                isSelected ? 'bg-white/15 text-white' : 'bg-neutral-100 text-black'
               }`}>
                 {getLevelIcon(item.level)}
               </div>
 
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center justify-between gap-1">
-                  <span className={`font-serif-display font-bold text-xs ${
-                    isSelected ? 'text-[#FBF7EE]' : 'text-[#2A1E17]'
+                  <span className={`font-bold text-xs ${
+                    isSelected ? 'text-white' : 'text-black'
                   }`}>
                     {info.name}
                   </span>
-                  <span className={`text-[10px] font-sans-ui px-1.5 py-0.2 rounded font-medium ${
-                    isSelected ? 'bg-[#8C5A2B] text-[#FBF7EE]' : 'bg-[#E2D4C3] text-[#5E5043]'
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                    isSelected ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-600'
                   }`}>
                     {info.tagline}
                   </span>
                 </div>
                 <p className={`text-[11px] leading-relaxed line-clamp-2 ${
-                  isSelected ? 'text-[#D8C8B4]' : 'text-[#7A6B5D]'
+                  isSelected ? 'text-neutral-300' : 'text-neutral-600'
                 }`}>
                   {info.desc}
                 </p>

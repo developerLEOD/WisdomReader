@@ -122,20 +122,19 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-[#2A1E17]/60 backdrop-blur-sm animate-fade-in print:hidden">
-      <div className="bg-[#FBF7EE] border border-[#D8C8B4] rounded-xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]">
-        
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/50 backdrop-blur-sm animate-fade-in print:hidden">
+      <div className="bg-white border border-neutral-200 rounded-xl sm:rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[94dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-[#E8DDCB] bg-[#F4EDE2] shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <FileText className="w-5 h-5 text-[#8C5A2B] shrink-0" />
-            <h2 className="font-serif-display font-bold text-base sm:text-lg text-[#2A1E17] truncate">
+            <FileText className="w-5 h-5 text-black shrink-0" />
+            <h2 className="font-bold text-base sm:text-lg text-black truncate">
               Export Analysis & Notes
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center p-1 text-[#7A6B5D] hover:text-[#2A1E17] hover:bg-[#E8DDCB] rounded-lg transition-colors shrink-0"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center p-1 text-neutral-500 hover:text-black hover:bg-neutral-200 rounded-lg transition-colors shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -144,7 +143,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
         {/* Content */}
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
-          <p className="text-xs font-sans-ui text-[#5E5043]">
+          <p className="text-xs text-neutral-600">
             Choose an export option for <strong>"{book.title}"</strong>:
           </p>
 
@@ -155,22 +154,22 @@ export const ExportModal: React.FC<ExportModalProps> = ({
                   onClose();
                   onOpenPngModal();
                 }}
-                className="w-full bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FAF5EC] border border-[#423126] rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-all text-left shadow-sm cursor-pointer group"
+                className="w-full bg-black hover:bg-neutral-800 text-white border border-black rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-all text-left cursor-pointer group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#8C5A2B]/40 text-[#D4A373] flex items-center justify-center shrink-0 border border-[#8C5A2B]/50">
-                    <ImageIcon className="w-5 h-5 text-[#D4A373]" />
+                  <div className="w-10 h-10 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0">
+                    <ImageIcon className="w-5 h-5 text-white" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-serif-display font-bold text-sm text-[#FAF5EC]">
+                      <h4 className="font-bold text-sm text-white">
                         Export Chapter Cards as 3:4 PNGs
                       </h4>
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-sans-ui font-bold bg-[#8C5A2B] text-[#FBF7EE] shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white text-black shrink-0">
                         3:4 Ratio
                       </span>
                     </div>
-                    <p className="text-[11px] font-sans-ui text-[#D8C8B4] mt-0.5">
+                    <p className="text-[11px] text-neutral-300 mt-0.5">
                       Generate crisp 3:4 aspect ratio image cards with themes & citations for social sharing or print.
                     </p>
                   </div>
@@ -180,17 +179,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <button
               onClick={handleDownloadMarkdown}
-              className="w-full bg-[#F4EDE2] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-colors text-left"
+              className="w-full bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-colors text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#2A1E17] text-[#D4A373] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
                   <Download className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-serif-display font-bold text-sm text-[#2A1E17]">
+                  <h4 className="font-bold text-sm text-black">
                     Download Markdown (.md)
                   </h4>
-                  <p className="text-[11px] font-sans-ui text-[#7A6B5D]">
+                  <p className="text-[11px] text-neutral-500">
                     Formatted document compatible with Notion, Obsidian, or Markdown editors.
                   </p>
                 </div>
@@ -199,17 +198,17 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <button
               onClick={handleCopyClipboard}
-              className="w-full bg-[#F4EDE2] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-colors text-left"
+              className="w-full bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-colors text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#2A1E17] text-[#D4A373] flex items-center justify-center shrink-0">
-                  {copied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />}
+                <div className="w-10 h-10 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+                  {copied ? <Check className="w-5 h-5 text-white" /> : <Copy className="w-5 h-5" />}
                 </div>
                 <div>
-                  <h4 className="font-serif-display font-bold text-sm text-[#2A1E17]">
+                  <h4 className="font-bold text-sm text-black">
                     {copied ? 'Copied to Clipboard!' : 'Copy to Clipboard'}
                   </h4>
-                  <p className="text-[11px] font-sans-ui text-[#7A6B5D]">
+                  <p className="text-[11px] text-neutral-500">
                     Copy the full structured summary as raw Markdown text.
                   </p>
                 </div>
@@ -218,26 +217,24 @@ export const ExportModal: React.FC<ExportModalProps> = ({
 
             <button
               onClick={handlePrint}
-              className="w-full bg-[#F4EDE2] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-colors text-left"
+              className="w-full bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-xl p-3.5 sm:p-4 flex items-center justify-between transition-colors text-left"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#2A1E17] text-[#D4A373] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
                   <Printer className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-serif-display font-bold text-sm text-[#2A1E17]">
+                  <h4 className="font-bold text-sm text-black">
                     Print / Save as PDF
                   </h4>
-                  <p className="text-[11px] font-sans-ui text-[#7A6B5D]">
+                  <p className="text-[11px] text-neutral-500">
                     Opens system print dialog to save as clean formatted PDF.
                   </p>
                 </div>
               </div>
             </button>
           </div>
-
         </div>
-
       </div>
     </div>
   );

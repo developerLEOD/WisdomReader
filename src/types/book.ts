@@ -20,7 +20,7 @@ export const EXPLANATION_LEVELS: ExplanationLevelConfig[] = [
     badgeLabel: 'Level 1 · Essential',
     tagline: 'Quick & Executive',
     description: 'Concise, high-level executive thesis and key bullet points for rapid reading.',
-    color: '#3B82F6' // Blue
+    color: '#000000'
   },
   {
     level: 2,
@@ -28,7 +28,7 @@ export const EXPLANATION_LEVELS: ExplanationLevelConfig[] = [
     badgeLabel: 'Level 2 · Standard',
     tagline: 'Balanced Analysis',
     description: 'Balanced scholarly breakdown with chapter outlines, core themes, and key quotes.',
-    color: '#8C5A2B' // Gold/Brown
+    color: '#262626'
   },
   {
     level: 3,
@@ -36,7 +36,7 @@ export const EXPLANATION_LEVELS: ExplanationLevelConfig[] = [
     badgeLabel: 'Level 3 · Deep Analytical',
     tagline: 'In-Depth Study',
     description: 'Comprehensive analysis with detailed contextual breakdown, philosophical nuances, and textual evidence.',
-    color: '#D97706' // Amber
+    color: '#404040'
   },
   {
     level: 4,
@@ -44,7 +44,7 @@ export const EXPLANATION_LEVELS: ExplanationLevelConfig[] = [
     badgeLabel: 'Level 4 · Exhaustive',
     tagline: 'Mastery Commentary',
     description: 'Exhaustive commentary with maximum chapter depth, cross-references, linguistic nuances, and historical context.',
-    color: '#DC2626' // Crimson
+    color: '#171717'
   }
 ];
 

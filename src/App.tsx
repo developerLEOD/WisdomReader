@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarRange, Feather, Sparkles, Upload } from 'lucide-react';
+import { Feather, PenTool, Upload } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { BookAnalysis } from './types/book';
 import { BlcPlan } from './types/blc';
@@ -9,6 +9,7 @@ import {
   normalizeBookKey,
 } from './types/wisdomNotes';
 import { Header, AppTab } from './components/Header';
+import { LandingPage } from './components/LandingPage';
 import { BookLibraryView } from './components/BookLibraryView';
 import { AnalysisStudio } from './components/AnalysisStudio';
 import { ImportModal } from './components/ImportModal';
@@ -54,6 +55,9 @@ function AppContent() {
   });
   const [activeTab, setActiveTab] = useState<AppTab>('library');
   const [isImportOpen, setIsImportOpen] = useState(false);
+
+  // Always default to the minimal Hero section on load
+  const [viewLanding, setViewLanding] = useState<boolean>(true);
 
   // Real-time Firestore listener for BLC plans (database-only — never cached locally)
   useEffect(() => {
@@ -187,6 +191,7 @@ function AppContent() {
   const handleOpenBookModule = (entry: UnifiedBookEntry, module: 'studio' | 'blc' | 'wisdom') => {
     setActiveBookKey(entry.bookKey);
     setActiveTab(module);
+    setViewLanding(false);
   };
 
   const handleAnalysisComplete = (newBook: BookAnalysis) => {
@@ -195,6 +200,7 @@ function AppContent() {
     persistBooksLocally(updated);
     setActiveBookKey(normalizeBookKey(newBook.title, newBook.author));
     setActiveTab('studio');
+    setViewLanding(false);
   };
 
   const handleBatchComplete = (newBooks: BookAnalysis[]) => {
@@ -204,6 +210,7 @@ function AppContent() {
     persistBooksLocally(updated);
     setActiveBookKey(normalizeBookKey(newBooks[0].title, newBooks[0].author));
     setActiveTab('studio');
+    setViewLanding(false);
   };
 
   const handleCombineExistingBooks = async (selectedBooks: BookAnalysis[]) => {
@@ -284,7 +291,7 @@ function AppContent() {
   );
 
   const handleNavigate = (tab: AppTab) => {
-    if (tab !== 'library' && !activeEntry && unifiedEntries.length === 0 && tab === 'studio') {
+    if (tab === 'studio' && !activeEntry && unifiedEntries.length === 0) {
       setIsImportOpen(true);
       return;
     }
@@ -294,69 +301,32 @@ function AppContent() {
     setActiveTab(tab);
   };
 
-  const showBookWorkspaceBar = activeTab !== 'library' && Boolean(activeEntry);
+  if (viewLanding) {
+    return (
+      <>
+        <LandingPage onEnterWorkspace={() => setViewLanding(false)} />
+        <ImportModal
+          isOpen={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+          onAnalysisComplete={handleAnalysisComplete}
+          onBatchComplete={handleBatchComplete}
+        />
+      </>
+    );
+  }
 
   return (
     <div
-      className={`min-h-screen bg-[#FBF7EE] bg-paper-grain text-[#2A1E17] font-sans-ui flex flex-col selection:bg-[#E8DDCB] ${
-        isUrdu ? 'font-urdu' : ''
-      }`}
+      dir={isUrdu ? 'rtl' : 'ltr'}
+      className="min-h-screen bg-white text-black font-sans-ui flex flex-col selection:bg-black selection:text-white"
     >
       <Header
         activeTab={activeTab}
         onNavigate={handleNavigate}
+        onNavigateHero={() => setViewLanding(true)}
         onOpenImport={() => setIsImportOpen(true)}
+        selectedBookTitle={activeEntry?.title}
       />
-
-      {/* Centralized One-Book Workspace Switcher (non-sticky so mobile keeps full reading height) */}
-      {showBookWorkspaceBar && activeEntry && (
-        <div className="no-print border-b border-[#E2D4C3] bg-[#F4EDE2]/65 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab('library')}
-                className="min-h-[36px] inline-flex items-center gap-1 text-xs font-medium text-[#8C5A2B] hover:text-[#2A1E17] whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Library</span>
-              </button>
-              <span className="text-[#C5B49F]">/</span>
-              <span className="font-serif-display font-bold text-sm sm:text-base text-[#2A1E17] truncate">
-                {activeEntry.title}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none touch-pan-x">
-              {(
-                [
-                  { id: 'studio', label: 'Analysis Studio', icon: Sparkles },
-                  { id: 'blc', label: 'BLC Planner', icon: CalendarRange },
-                  { id: 'wisdom', label: 'Wisdom Notes', icon: Feather },
-                ] as const
-              ).map(item => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`min-h-[38px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      active
-                        ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                        : 'text-[#5E5043] hover:bg-[#E8DDCB] hover:text-[#2A1E17]'
-                    }`}
-                  >
-                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-[#D4A373]' : 'text-[#8C5A2B]'}`} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Main Content View */}
       <main className="flex-1 pb-24 md:pb-14">
@@ -391,19 +361,19 @@ function AppContent() {
             />
           ) : (
             <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
-              <Feather className="w-8 h-8 text-[#8C5A2B] mx-auto" />
-              <h2 className="font-serif-display font-bold text-2xl text-[#2A1E17]">
+              <Feather className="w-8 h-8 text-black mx-auto" />
+              <h2 className="font-bold text-2xl text-black">
                 Select or Upload a Book First
               </h2>
-              <p className="text-sm text-[#6B5B4D]">
-                Wisdom Notes are generated from your book’s extracted text in the exact Wisdom Lounge format.
+              <p className="text-sm text-neutral-600">
+                Wisdom Notes are extracted verbatim from your chosen book and formatted for The Wisdom Lounge.
               </p>
               <button
                 type="button"
                 onClick={() => setIsImportOpen(true)}
-                className="min-h-[44px] px-5 rounded-lg bg-[#2A1E17] text-[#FBF7EE] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
               >
-                <Upload className="w-4 h-4 text-[#D4A373]" />
+                <Upload className="w-4 h-4" />
                 <span>Upload Book</span>
               </button>
             </div>
@@ -415,28 +385,28 @@ function AppContent() {
           />
         ) : (
           <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
-            <Sparkles className="w-8 h-8 text-[#8C5A2B] mx-auto" />
-            <h2 className="font-serif-display font-bold text-2xl text-[#2A1E17]">
+            <PenTool className="w-8 h-8 text-black mx-auto" />
+            <h2 className="font-bold text-2xl text-black">
               {activeEntry ? `No Analysis Yet for “${activeEntry.title}”` : 'No Book Selected'}
             </h2>
-            <p className="text-sm text-[#6B5B4D]">
-              Upload the manuscript to generate chapter breakdowns, scholarly themes, and remedies.
+            <p className="text-sm text-neutral-600">
+              Upload the manuscript to generate chapter expositions, scholarly concepts, and modern remedies.
             </p>
             <button
               type="button"
               onClick={() => setIsImportOpen(true)}
-              className="min-h-[44px] px-5 rounded-lg bg-[#2A1E17] text-[#FBF7EE] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
             >
-              <Upload className="w-4 h-4 text-[#D4A373]" />
+              <Upload className="w-4 h-4" />
               <span>Upload &amp; Analyze</span>
             </button>
           </div>
         )}
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="no-print border-t border-[#E8DDCB] bg-[#F4EDE2]/70 py-6 mb-14 md:mb-0 text-center text-xs font-sans-ui text-[#7A6B5D] px-4">
-        <p className="text-[#5E5043]">{t.footerTitle}</p>
+      {/* Minimal Footer */}
+      <footer className="no-print border-t border-neutral-200 bg-white py-6 mb-14 md:mb-0 text-center text-xs text-neutral-500 px-4">
+        <p>{t.footerTitle}</p>
       </footer>
 
       <ImportModal

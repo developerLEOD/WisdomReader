@@ -1,7 +1,8 @@
 {
   "entities": {
     "BlcPlanRecord": {
-      "name": "BlcPlanRecord",
+      "title": "BlcPlanRecord",
+      "description": "Book Learning Circle session plan record.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -24,7 +25,8 @@
       "required": ["id", "circleName", "bookTitle", "sessions", "createdAt"]
     },
     "BlcCachedPages": {
-      "name": "BlcCachedPages",
+      "title": "BlcCachedPages",
+      "description": "Cached page excerpts for BLC literal reading.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -36,7 +38,8 @@
       "required": ["id", "planId", "pages", "updatedAt"]
     },
     "WisdomNotesDeck": {
-      "name": "WisdomNotesDeck",
+      "title": "WisdomNotesDeck",
+      "description": "Curated multi-paragraph Wisdom Notes deck and sharing schedule.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -61,22 +64,17 @@
     }
   },
   "firestore": {
-    "paths": {
-      "blcPlans/{planId}": {
-        "schema": "BlcPlanRecord",
-        "read": "isAllowedBlcUser()",
-        "write": "isAllowedBlcUser()"
-      },
-      "blcCachedPages/{cacheId}": {
-        "schema": "BlcCachedPages",
-        "read": "isAllowedBlcUser()",
-        "write": "isAllowedBlcUser()"
-      },
-      "wisdomNotes/{deckId}": {
-        "schema": "WisdomNotesDeck",
-        "read": "isAllowedBlcUser()",
-        "write": "isAllowedBlcUser()"
-      }
+    "blcPlans/{planId}": {
+      "schema": { "$ref": "#/entities/BlcPlanRecord" },
+      "description": "Book Learning Circle session plans."
+    },
+    "blcCachedPages/{cacheId}": {
+      "schema": { "$ref": "#/entities/BlcCachedPages" },
+      "description": "Cached page excerpts for BLC literal reading."
+    },
+    "wisdomNotes/{deckId}": {
+      "schema": { "$ref": "#/entities/WisdomNotesDeck" },
+      "description": "Curated Wisdom Notes decks."
     }
   }
 }

@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
+  BookOpen,
   CalendarRange,
   CheckSquare,
   Feather,
+  Languages,
   Layers,
+  PenTool,
   Plus,
   Search,
-  Sparkles,
   Square,
   Trash2,
   Upload,
@@ -33,11 +35,12 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
   onDeleteBook,
   onCombineBooks,
 }) => {
-  const { isUrdu, t } = useLanguage();
+  const { isUrdu, toggleLanguage, t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedBookIds, setSelectedBookIds] = useState<string[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -79,82 +82,103 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
-      {/* Compact Editorial Heading (books sit directly above the fold on mobile) */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E2D4C3]">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      {/* Minimal Monochrome Header */}
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
         <div className="space-y-1">
-          <p className="text-[11px] font-sans-ui font-semibold uppercase tracking-[0.14em] text-[#8C5A2B]">
-            One Book Workspace
-          </p>
-          <h1 className="font-serif-display font-bold text-3xl sm:text-4xl text-[#2A1E17] leading-tight">
-            {entries.length > 0 ? 'Your Books' : 'Wisdom Reader'}
+          <h1 className="font-bold text-3xl sm:text-4xl tracking-tight text-black leading-tight">
+            Library
           </h1>
-          <p className="text-sm font-serif-body text-[#6B5B4D] max-w-2xl">
-            Manage each book in one place — Analysis Studio, BLC Planner, and Wisdom Notes.
+          <p className="text-sm text-neutral-600 max-w-2xl">
+            Select a book once to open its Analysis Studio, Planner, or Wisdom Notes.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenImport}
-          className="min-h-[44px] px-4 rounded-lg bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FBF7EE] text-xs font-sans-ui font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 text-[#D4A373]" />
-          <span>Upload &amp; Analyze Book</span>
-        </button>
-      </section>
-
-      {/* Search & Category Strip */}
-      {entries.length > 0 && (
-        <div className="flex flex-col md:flex-row gap-3 md:items-center justify-between">
-          {categories.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none touch-pan-x">
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[38px] px-3 text-xs font-sans-ui font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    selectedCategory === cat
-                      ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                      : 'text-[#5E5043] hover:bg-[#F4EDE2] hover:text-[#2A1E17]'
-                  }`}
-                >
-                  {cat === 'All' ? t.allBooks : cat}
-                </button>
-              ))}
-            </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(v => !v)}
+              className="md:hidden min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+              <span>Filter</span>
+            </button>
           )}
 
-          <div className="relative w-full md:w-72 shrink-0">
-            <Search
-              className={`w-4 h-4 text-[#8C7A6B] absolute top-1/2 -translate-y-1/2 ${
-                isUrdu ? 'right-3' : 'left-3'
-              }`}
-            />
+          <button
+            type="button"
+            onClick={onOpenImport}
+            className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Upload Book</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Search & Category Filter Strip */}
+      {entries.length > 0 && (
+        <div
+          className={`${
+            mobileFiltersOpen ? 'flex' : 'hidden md:flex'
+          } flex-col md:flex-row gap-3 md:items-center justify-between`}
+        >
+          {categories.length > 1 ? (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none touch-pan-x">
+              <label className="sr-only" htmlFor="library-category-select">
+                Category filter
+              </label>
+              <select
+                id="library-category-select"
+                value={selectedCategory}
+                onChange={e => setSelectedCategory(e.target.value)}
+                className="min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black focus:outline-none focus:border-black"
+              >
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? t.allBooks : cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div />
+          )}
+
+          <div className="relative w-full md:w-80 shrink-0">
+            <Search className="w-4 h-4 text-neutral-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={t.searchPlaceholder}
-              className={`min-h-[42px] w-full bg-[#FBF7EE] border border-[#D8C8B4] rounded-lg py-1.5 text-xs font-sans-ui text-[#2A1E17] placeholder-[#9A8B7C] focus:outline-none focus:border-[#8C5A2B] transition-colors ${
-                isUrdu ? 'pr-9 pl-3 text-right' : 'pl-9 pr-3 text-left'
-              }`}
+              className="min-h-[44px] w-full bg-white border border-neutral-300 rounded-lg ps-9 pe-8 py-2 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black transition-colors"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear book search"
+                className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-neutral-500 hover:text-black cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
       )}
 
       {/* Multi-Book Combined Action Strip */}
       {selectedBookIds.length >= 2 && (
-        <div className="bg-[#2A1E17] text-[#FBF7EE] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-black text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Layers className="w-5 h-5 text-[#D4A373] shrink-0" />
+            <Layers className="w-5 h-5 text-white shrink-0" />
             <div className="min-w-0">
-              <p className="font-serif-display font-bold text-sm">
+              <p className="font-bold text-base">
                 {selectedBookIds.length} {t.selectedForCombined}
               </p>
-              <p className="text-xs text-[#D8C8B4] truncate">{t.selectedDesc}</p>
+              <p className="text-xs text-neutral-300 truncate">{t.selectedDesc}</p>
             </div>
           </div>
 
@@ -162,7 +186,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
             <button
               type="button"
               onClick={() => setSelectedBookIds([])}
-              className="min-h-[40px] px-3 text-xs text-[#D8C8B4] hover:text-[#FBF7EE] inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[44px] px-3 text-xs text-neutral-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               <span>{t.btnClear}</span>
@@ -170,9 +194,8 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
             <button
               type="button"
               onClick={handleRunCombined}
-              className="min-h-[40px] px-4 text-xs font-bold text-[#2A1E17] bg-[#D4A373] hover:bg-[#E2B789] rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] px-4 text-xs font-bold text-black bg-white hover:bg-neutral-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5" />
               <span>Combine Books</span>
             </button>
           </div>
@@ -181,27 +204,27 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
 
       {/* Empty State */}
       {entries.length === 0 ? (
-        <div className="border border-dashed border-[#D4C5B0] bg-[#F4EDE2]/50 rounded-xl p-8 sm:p-12 text-center space-y-5">
-          <Upload className="w-9 h-9 text-[#8C5A2B] mx-auto" />
+        <div className="border border-dashed border-neutral-300 bg-neutral-50 rounded-xl p-8 sm:p-12 text-center space-y-5">
+          <BookOpen className="w-9 h-9 text-black mx-auto" />
           <div className="max-w-md mx-auto space-y-1.5">
-            <h2 className="font-serif-display font-bold text-2xl text-[#2A1E17]">
+            <h2 className="font-bold text-2xl text-black">
               {t.emptyLibraryTitle}
             </h2>
-            <p className="text-sm font-sans-ui text-[#6B5B4D] leading-relaxed">
-              Upload a book once (PDF, EPUB, TXT, or MD) to analyze chapters, plan Book Learning Circles, and generate Wisdom Notes.
+            <p className="text-sm text-neutral-600 leading-relaxed">
+              Upload a manuscript once (PDF, EPUB, TXT, or Markdown) to study its chapters, plan a learning circle, and craft Wisdom Notes.
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenImport}
-            className="min-h-[44px] px-5 bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FBF7EE] text-xs font-sans-ui font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 bg-black hover:bg-neutral-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer"
           >
-            <Upload className="w-4 h-4 text-[#D4A373]" />
+            <Upload className="w-4 h-4" />
             <span>{t.emptyLibraryBtn}</span>
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredEntries.map(entry => {
             const analysis = entry.analysis;
             const isSelectedForCombine = Boolean(analysis && selectedBookIds.includes(analysis.id));
@@ -209,7 +232,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
 
             const metaParts: string[] = [];
             if (entry.chapterCount) metaParts.push(`${entry.chapterCount} ch`);
-            if (entry.sessionCount) metaParts.push(`${entry.sessionCount} BLC sessions`);
+            if (entry.sessionCount) metaParts.push(`${entry.sessionCount} sessions`);
             if (entry.wisdomPostCount) metaParts.push(`${entry.wisdomPostCount} notes`);
             if (metaParts.length === 0 && entry.wordCount) {
               metaParts.push(`${Math.round(entry.wordCount / 1000)}k words`);
@@ -224,31 +247,60 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                     entry.analysis ? 'studio' : entry.blcPlan ? 'blc' : 'wisdom'
                   )
                 }
-                className={`border rounded-xl p-5 bg-[#FBF7EE] flex flex-col justify-between gap-4 transition-colors cursor-pointer ${
+                className={`border rounded-xl p-5 bg-white flex flex-col justify-between gap-4 transition-colors cursor-pointer ${
                   isSelectedForCombine
-                    ? 'border-[#8C5A2B] ring-1 ring-[#8C5A2B]/40'
+                    ? 'border-black ring-1 ring-black'
                     : isCurrent
-                    ? 'border-[#8C5A2B]/70'
-                    : 'border-[#E2D4C3] hover:border-[#8C5A2B]/70'
+                    ? 'border-black'
+                    : 'border-neutral-200 hover:border-black'
                 }`}
               >
-                <div className="space-y-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="text-[11px] font-sans-ui text-[#8C5A2B] font-medium truncate">
-                      {entry.category || 'Book Workspace'}
+                <div className="space-y-3">
+                  {/* Card Top Row */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <div
+                        dir="ltr"
+                        className="w-10 h-14 rounded bg-black text-white shrink-0 flex flex-col items-center justify-center select-none"
+                        aria-hidden="true"
+                      >
+                        <BookOpen className="w-4 h-4 text-white" />
+                      </div>
+
+                      <div className="min-w-0">
+                        <h2 className="font-bold text-lg text-black leading-snug line-clamp-2">
+                          {entry.title}
+                        </h2>
+                        <p className="text-xs text-neutral-500 mt-0.5 truncate">
+                          {entry.author}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-0.5 shrink-0 -mt-1 -mr-1">
+                    <div className="flex items-center gap-0.5 shrink-0 -mt-1 -me-1">
+                      <button
+                        type="button"
+                        onClick={e => {
+                          e.stopPropagation();
+                          toggleLanguage();
+                        }}
+                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 text-neutral-500 hover:text-black cursor-pointer"
+                        title={isUrdu ? 'Switch content to English' : 'Switch content to Urdu'}
+                        aria-label="Toggle book language"
+                      >
+                        <Languages className="w-4 h-4" />
+                      </button>
+
                       {analysis && (
                         <button
                           type="button"
                           onClick={e => toggleBookSelection(analysis.id, e)}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-[#F4EDE2] text-[#8C7A6B] cursor-pointer"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 text-neutral-500 cursor-pointer"
                           title={isSelectedForCombine ? 'Deselect' : 'Select for combined analysis'}
                           aria-label="Select book for combined analysis"
                         >
                           {isSelectedForCombine ? (
-                            <CheckSquare className="w-4 h-4 text-[#8C5A2B]" />
+                            <CheckSquare className="w-4 h-4 text-black" />
                           ) : (
                             <Square className="w-4 h-4" />
                           )}
@@ -259,7 +311,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                         confirmDeleteId === analysis.id ? (
                           <div
                             onClick={e => e.stopPropagation()}
-                            className="flex items-center gap-1 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-lg text-[11px]"
+                            className="flex items-center gap-1 bg-neutral-100 border border-neutral-300 px-2 py-1 rounded-lg text-[11px]"
                           >
                             <button
                               type="button"
@@ -268,7 +320,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                                 setConfirmDeleteId(null);
                                 onDeleteBook(analysis.id);
                               }}
-                              className="font-bold text-red-700 px-1 cursor-pointer"
+                              className="font-bold text-black px-1 cursor-pointer min-h-[32px]"
                             >
                               Delete
                             </button>
@@ -278,7 +330,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                                 e.stopPropagation();
                                 setConfirmDeleteId(null);
                               }}
-                              className="text-[#5E5043] px-1 cursor-pointer"
+                              className="text-neutral-600 px-1 cursor-pointer min-h-[32px]"
                             >
                               Cancel
                             </button>
@@ -290,80 +342,71 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                               e.stopPropagation();
                               setConfirmDeleteId(analysis.id);
                             }}
-                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-[#F4EDE2] text-[#9A8B7C] hover:text-red-700 cursor-pointer"
+                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 text-neutral-400 hover:text-black cursor-pointer"
                             title="Remove analysis from library"
                             aria-label="Remove book"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         )
                       )}
                     </div>
                   </div>
 
-                  <div>
-                    <h2 className="font-serif-display font-bold text-xl text-[#2A1E17] leading-snug line-clamp-2">
-                      {entry.title}
-                    </h2>
-                    <p className="font-serif-body text-xs italic text-[#6B5B4D] mt-0.5">
-                      {entry.author}
-                    </p>
-                  </div>
-
                   {analysis?.executiveSummary?.thesis && (
-                    <p className="font-serif-body text-xs text-[#4A3B30] leading-relaxed line-clamp-3">
+                    <p className="text-xs text-neutral-600 leading-relaxed line-clamp-3">
                       &ldquo;{analysis.executiveSummary.thesis}&rdquo;
                     </p>
                   )}
 
                   {metaParts.length > 0 && (
-                    <p className="text-[11px] font-sans-ui text-[#7A6B5D] pt-0.5">
+                    <p className="text-[11px] text-neutral-500 tabular-nums">
                       {metaParts.join(' · ')}
                     </p>
                   )}
                 </div>
 
-                {/* Unified 3-module quick actions */}
+                {/* Quick-launch buttons */}
                 <div
-                  className="grid grid-cols-3 gap-1.5 pt-3 border-t border-[#E8DDCB]"
+                  className="grid grid-cols-3 gap-2 pt-3 border-t border-neutral-200"
                   onClick={e => e.stopPropagation()}
                 >
                   <button
                     type="button"
                     onClick={() => onOpenBookModule(entry, 'studio')}
-                    className={`min-h-[40px] px-2 rounded-lg text-[11px] font-sans-ui font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border ${
                       entry.analysis
-                        ? 'bg-[#F4EDE2] hover:bg-[#E8DDCB] text-[#2A1E17]'
-                        : 'border border-[#E2D4C3] text-[#7A6B5D] hover:border-[#8C5A2B] hover:text-[#2A1E17]'
+                        ? 'bg-neutral-100 hover:bg-neutral-200 text-black border-neutral-300'
+                        : 'border-neutral-200 text-neutral-600 hover:border-black hover:text-black'
                     }`}
                   >
-                    <Sparkles className="w-3 h-3 text-[#8C5A2B] shrink-0" />
+                    <PenTool className="w-3.5 h-3.5 shrink-0" />
                     <span>Analysis</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onOpenBookModule(entry, 'blc')}
-                    className={`min-h-[40px] px-2 rounded-lg text-[11px] font-sans-ui font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border ${
                       entry.blcPlan
-                        ? 'bg-[#F4EDE2] hover:bg-[#E8DDCB] text-[#2A1E17]'
-                        : 'border border-[#E2D4C3] text-[#7A6B5D] hover:border-[#8C5A2B] hover:text-[#2A1E17]'
+                        ? 'bg-neutral-100 hover:bg-neutral-200 text-black border-neutral-300'
+                        : 'border-neutral-200 text-neutral-600 hover:border-black hover:text-black'
                     }`}
                   >
-                    <CalendarRange className="w-3 h-3 text-[#8C5A2B] shrink-0" />
-                    <span>BLC</span>
+                    <CalendarRange className="w-3.5 h-3.5 shrink-0" />
+                    <span>Planner</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onOpenBookModule(entry, 'wisdom')}
-                    className={`min-h-[40px] px-2 rounded-lg text-[11px] font-sans-ui font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
+                    className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border ${
                       entry.wisdomDeck
-                        ? 'bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FBF7EE]'
-                        : 'border border-[#E2D4C3] text-[#7A6B5D] hover:border-[#8C5A2B] hover:text-[#2A1E17]'
+                        ? 'bg-black hover:bg-neutral-800 text-white border-black'
+                        : 'border-neutral-200 text-neutral-600 hover:border-black hover:text-black'
                     }`}
                   >
-                    <Feather className={`w-3 h-3 shrink-0 ${entry.wisdomDeck ? 'text-[#D4A373]' : 'text-[#8C5A2B]'}`} />
+                    <Feather className="w-3.5 h-3.5 shrink-0" />
                     <span>Notes</span>
                   </button>
                 </div>

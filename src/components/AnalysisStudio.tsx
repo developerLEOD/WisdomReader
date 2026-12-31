@@ -15,7 +15,6 @@ import {
   Quote,
   Sparkles,
   ChevronRight,
-  ArrowLeft,
   Layers,
   Loader2,
   Flame,
@@ -39,12 +38,11 @@ import { getCachedUrduContent, getOrTranslateUrduContent, getSynchronousUrduCont
 
 interface AnalysisStudioProps {
   book: BookAnalysis;
-  onBackToLibrary: () => void;
+  onBackToLibrary?: () => void;
 }
 
 export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
-  book,
-  onBackToLibrary
+  book
 }) => {
   const { isUrdu, t, toggleLanguage } = useLanguage();
   const [currentBook, setCurrentBook] = useState<BookAnalysis>(book);
@@ -246,23 +244,15 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
     <div className={`max-w-7xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 ${isUrdu ? 'font-urdu' : ''}`}>
       
       {/* Studio Header Bar */}
-      <div className="border-b border-[#E2D4C3] pb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="border-b border-neutral-200 pb-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         
         <div className="space-y-1 w-full md:w-auto">
-          <button
-            onClick={onBackToLibrary}
-            className="inline-flex items-center gap-1.5 text-xs font-sans-ui text-[#8C5A2B] hover:text-[#2A1E17] font-medium transition-colors mb-1 cursor-pointer min-h-[36px]"
-          >
-            <ArrowLeft className={`w-3.5 h-3.5 ${isUrdu ? 'rotate-180' : ''}`} />
-            <span>{t.btnBackToLibrary}</span>
-          </button>
-
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-serif-display font-bold text-xl sm:text-2xl md:text-3xl text-[#2A1E17]">
+            <h1 className="font-bold tracking-tight text-xl sm:text-2xl md:text-3xl text-black">
               {currentBook.title}
             </h1>
             {(currentBook.isCombinedAnalysis || (currentBook.sourceDocuments && currentBook.sourceDocuments.length > 1)) && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-sans-ui font-bold bg-[#E8DDCB] text-[#8C5A2B] border border-[#D8C8B4]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-black border border-neutral-300">
                 <Layers className="w-3.5 h-3.5" />
                 {t.combinedBadge} ({currentBook.sourceDocuments?.length || 2} {t.docsLabel})
               </span>
@@ -271,29 +261,29 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
           {(currentBook.isCombinedAnalysis || (currentBook.sourceDocuments && currentBook.sourceDocuments.length > 1)) && currentBook.sourceDocuments && (
             <div className="flex flex-wrap items-center gap-2 pt-1 pb-1">
-              <span className="text-[11px] font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">
                 {t.contributingTexts}:
               </span>
               {currentBook.sourceDocuments.map((s, idx) => (
                 <div
                   key={idx}
-                  className="inline-flex items-center gap-1.5 text-xs bg-[#FBF7EE] border border-[#D8C8B4] px-2.5 py-1 rounded-lg text-[#2A1E17]"
+                  className="inline-flex items-center gap-1.5 text-xs bg-neutral-50 border border-neutral-300 px-2.5 py-1 rounded-lg text-black"
                   title={`${s.fileName || s.title} · ${s.wordCount.toLocaleString()} words`}
                 >
-                  <span className="w-4 h-4 rounded-full bg-[#2A1E17] text-[#D4A373] text-[10px] font-bold flex items-center justify-center">
+                  <span className="w-4 h-4 rounded-full bg-black text-white text-[10px] font-bold flex items-center justify-center">
                     {idx + 1}
                   </span>
-                  <span className="font-medium font-serif-display truncate max-w-[180px]">{s.title}</span>
-                  <span className="text-[10px] text-[#7A6B5D]">({(s.wordCount / 1000).toFixed(1)}k {t.wordsLabel})</span>
+                  <span className="font-medium truncate max-w-[180px]">{s.title}</span>
+                  <span className="text-[10px] text-neutral-500">({(s.wordCount / 1000).toFixed(1)}k {t.wordsLabel})</span>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs font-sans-ui text-[#7A6B5D]">
-            <span>by <strong className="text-[#2A1E17] font-serif-body">{currentBook.author}</strong></span>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-neutral-600">
+            <span>by <strong className="text-black font-semibold">{currentBook.author}</strong></span>
             <span>·</span>
-            <span className="text-[#8C5A2B] font-medium">{currentBook.category}</span>
+            <span className="text-black font-medium">{currentBook.category}</span>
             <span>·</span>
             <span>{(currentBook.wordCount / 1000).toFixed(0)}k {t.wordsLabel}</span>
             <span>·</span>
@@ -311,18 +301,18 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
               setExportChapterNum(1);
               setIsPngExportOpen(true);
             }}
-            className="min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-sans-ui font-semibold text-[#FAF5EC] bg-[#2A1E17] hover:bg-[#3D2C22] border border-[#423126] rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer active:bg-[#1A120E]"
+            className="min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 border border-black rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer"
             title="Extract chapter breakdowns into high quality 3:4 PNG image cards"
           >
-            <ImageIcon className="w-4 h-4 text-[#D4A373] shrink-0" />
+            <ImageIcon className="w-4 h-4 text-white shrink-0" />
             <span className="truncate">Export PNG</span>
           </button>
 
           <button
             onClick={() => setIsExportOpen(true)}
-            className="min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-sans-ui font-medium text-[#2A1E17] bg-[#FBF7EE] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-xl transition-colors shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer active:bg-[#E8DDCB]"
+            className="min-h-[40px] px-3 sm:px-3.5 py-2 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-xl transition-colors flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer"
           >
-            <Download className="w-4 h-4 text-[#8C5A2B] shrink-0" />
+            <Download className="w-4 h-4 text-black shrink-0" />
             <span>{t.btnExport}</span>
           </button>
         </div>
@@ -330,22 +320,22 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
       </div>
 
       {/* Explanation Level Control Bar */}
-      <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4 border-b border-[#E8DDCB] pb-3">
+      <div className="bg-white border border-neutral-200 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4 border-b border-neutral-200 pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-[#2A1E17] text-[#D4A373] shrink-0">
+            <div className="p-2 rounded-xl bg-black text-white shrink-0">
               <Layers className="w-5 h-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-serif-display font-bold text-base text-[#2A1E17]">
+                <h3 className="font-bold text-base text-black">
                   Explanation Depth Control
                 </h3>
-                <span className="text-[11px] font-sans-ui font-semibold px-2.5 py-0.5 rounded-full bg-[#8C5A2B] text-[#FBF7EE]">
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black text-white">
                   {activeLevelConfig?.badgeLabel}
                 </span>
               </div>
-              <p className="text-xs font-sans-ui text-[#7A6B5D] mt-0.5">
+              <p className="text-xs text-neutral-600 mt-0.5">
                 {activeLevelConfig?.description}
               </p>
             </div>
@@ -361,15 +351,15 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
       {/* Re-analysis Loading Overlay */}
       {isReanalyzing && (
-        <div className="bg-[#F4EDE2] border border-[#D8C8B4] rounded-xl p-6 text-center flex flex-col items-center justify-center space-y-3">
-          <div className="p-3 rounded-full bg-[#E2D4C3] text-[#8C5A2B]">
+        <div className="bg-neutral-50 border border-neutral-300 rounded-xl p-6 text-center flex flex-col items-center justify-center space-y-3">
+          <div className="p-3 rounded-full bg-neutral-200 text-black">
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
           <div>
-            <h4 className="font-serif-display font-bold text-base text-[#2A1E17]">
+            <h4 className="font-bold text-base text-black">
               Re-Synthesizing Manuscript at {activeLevelConfig?.name}...
             </h4>
-            <p className="text-xs font-sans-ui text-[#7A6B5D] mt-1">
+            <p className="text-xs text-neutral-600 mt-1">
               Recalibrating chapter depths, key takeaways, and textual context...
             </p>
           </div>
@@ -377,32 +367,34 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
       )}
 
       {/* Tab Navigation */}
-      <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl overflow-x-auto scrollbar-none touch-pan-x">
+      <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 bg-neutral-100 border border-neutral-200 rounded-xl overflow-x-auto scrollbar-none touch-pan-x">
         
         <button
           onClick={() => setActiveTab('executive')}
-          className={`min-h-[40px] flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[40px] flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'executive'
-              ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold'
-              : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+              ? 'bg-black text-white font-semibold'
+              : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
           }`}
         >
-          <BookOpen className="w-4 h-4 text-[#D4A373]" />
+          <BookOpen className="w-4 h-4" />
           <span>{t.tabExecutive}</span>
         </button>
 
         <button
           onClick={() => setActiveTab('remedies')}
-          className={`flex items-center gap-2 px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[40px] flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'remedies'
-              ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold border border-amber-500/40'
-              : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+              ? 'bg-black text-white font-semibold'
+              : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
           }`}
         >
-          <Flame className="w-4 h-4 text-amber-500" />
+          <Flame className="w-4 h-4" />
           <span>{t.tabRemedies}</span>
           {currentBook.modernRemedies && currentBook.modernRemedies.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-600 text-[10px] font-bold">
+            <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              activeTab === 'remedies' ? 'bg-white text-black' : 'bg-neutral-200 text-black'
+            }`}>
               {currentBook.modernRemedies.length}
             </span>
           )}
@@ -410,63 +402,63 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
         <button
           onClick={() => setActiveTab('chapters')}
-          className={`flex items-center gap-2 px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[40px] flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'chapters'
-              ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold'
-              : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+              ? 'bg-black text-white font-semibold'
+              : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
           }`}
         >
-          <ListOrdered className="w-4 h-4 text-[#D4A373]" />
+          <ListOrdered className="w-4 h-4" />
           <span>{t.tabChapters} ({currentBook.chapters.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('entities')}
-          className={`flex items-center gap-2 px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[40px] flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'entities'
-              ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold'
-              : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+              ? 'bg-black text-white font-semibold'
+              : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
           }`}
         >
-          <Users className="w-4 h-4 text-[#D4A373]" />
+          <Users className="w-4 h-4" />
           <span>{t.tabEntities} ({currentBook.charactersOrEntities.length})</span>
         </button>
 
         {(currentBook.isCombinedAnalysis || (currentBook.sourceDocuments && currentBook.sourceDocuments.length > 1) || currentBook.comparativeSynthesis) && (
           <button
             onClick={() => setActiveTab('comparative')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[40px] flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'comparative'
-                ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold border border-[#D4A373]/50'
-                : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+                ? 'bg-black text-white font-semibold'
+                : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
             }`}
           >
-            <Layers className="w-4 h-4 text-[#D4A373]" />
+            <Layers className="w-4 h-4" />
             <span>{t.tabComparative}</span>
           </button>
         )}
 
         <button
           onClick={() => setActiveTab('chat')}
-          className={`flex items-center gap-2 px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[40px] flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'chat'
-              ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold'
-              : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+              ? 'bg-black text-white font-semibold'
+              : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
           }`}
         >
-          <MessageSquare className="w-4 h-4 text-[#D4A373]" />
+          <MessageSquare className="w-4 h-4" />
           <span>{t.tabChat}</span>
         </button>
 
         <button
           onClick={() => setActiveTab('reader')}
-          className={`flex items-center gap-2 px-4 py-2 text-xs font-sans-ui font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[40px] flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
             activeTab === 'reader'
-              ? 'bg-[#2A1E17] text-[#FBF7EE] shadow-sm font-semibold'
-              : 'text-[#5E5043] hover:text-[#2A1E17] hover:bg-[#E8DDCB]'
+              ? 'bg-black text-white font-semibold'
+              : 'text-neutral-600 hover:text-black hover:bg-neutral-200'
           }`}
         >
-          <BookText className="w-4 h-4 text-[#D4A373]" />
+          <BookText className="w-4 h-4" />
           <span>{t.tabReader}</span>
         </button>
 
@@ -512,18 +504,18 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             
             {/* Status alert when translating content */}
             {isUrdu && (
-              <div className="bg-[#8C5A2B]/10 border border-[#8C5A2B]/30 rounded-xl p-3 px-4 flex items-center justify-between gap-3 text-xs font-sans-ui text-[#8C5A2B]">
+              <div className="bg-neutral-50 border border-neutral-300 rounded-xl p-3 px-4 flex items-center justify-between gap-3 text-xs text-black">
                 <div className="flex items-center gap-2">
-                  <Languages className="w-4 h-4 text-[#8C5A2B] shrink-0" />
+                  <Languages className="w-4 h-4 text-black shrink-0" />
                   <span className="font-semibold">Urdu Content Mode Active (اردو ترجمہ):</span>
-                  <span className="text-[#5E5043]">
+                  <span className="text-neutral-600">
                     {isTranslatingContent
                       ? 'Translating book content into scholarly Urdu...'
                       : 'Book exposition, thesis, chapters, and remedies are translated to Urdu. App navigation and interface remain in English.'}
                   </span>
                 </div>
                 {isTranslatingContent && (
-                  <div className="flex items-center gap-1.5 text-xs text-[#8C5A2B]">
+                  <div className="flex items-center gap-1.5 text-xs text-black">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Translating...</span>
                   </div>
@@ -533,13 +525,13 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
             {/* User Custom Directives Callout (If Provided) */}
             {currentBook.customInstructions && (
-              <div className="bg-[#F4EDE2] border border-[#D8C8B4] rounded-xl p-4 flex items-start gap-3">
-                <Target className="w-5 h-5 text-[#8C5A2B] shrink-0 mt-0.5" />
+              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 flex items-start gap-3">
+                <Target className="w-5 h-5 text-black shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <h4 className="font-serif-display font-bold text-xs uppercase tracking-wider text-[#8C5A2B]">
+                  <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-600">
                     {isUrdu ? 'مخصوص ہدایت نامہ و فوکس' : 'User Focus Directives & Specific Topics'}
                   </h4>
-                  <p className="font-sans-ui text-xs text-[#2A1E17] italic">
+                  <p className="text-xs text-black">
                     "{currentBook.customInstructions}"
                   </p>
                 </div>
@@ -547,18 +539,13 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             )}
 
             {/* Core Thesis Hero Card */}
-            <section className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-2xl p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-2 text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider">
-                  <Sparkles className="w-4 h-4" /> <span>Core Philosophical Thesis</span>
-                </div>
-              </div>
+            <section className="bg-neutral-50 border border-neutral-200 rounded-2xl p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4">
               <blockquote
                 dir={isUrdu ? 'rtl' : 'ltr'}
-                className={`font-serif-display font-medium text-lg sm:text-xl md:text-2xl text-[#2A1E17] leading-relaxed italic ${
+                className={`font-semibold text-lg sm:text-xl md:text-2xl text-black leading-relaxed ${
                   isUrdu
                     ? 'font-urdu leading-loose text-right'
-                    : 'text-left'
+                    : 'text-left tracking-tight'
                 }`}
               >
                 "{displayThesis}"
@@ -575,18 +562,18 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
               
               {/* Overview Prose */}
-              <div className="lg:col-span-2 bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-4 sm:p-6 md:p-8 space-y-4 shadow-sm">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E8DDCB]">
-                  <h3 className="font-serif-display font-bold text-lg text-[#2A1E17]">
+              <div className="lg:col-span-2 bg-white border border-neutral-200 rounded-2xl p-4 sm:p-6 md:p-8 space-y-4">
+                <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
+                  <h3 className="font-bold text-lg text-black">
                     Executive Scholarly Exposition
                   </h3>
                 </div>
                 <p
                   dir={isUrdu ? 'rtl' : 'ltr'}
-                  className={`font-serif-body leading-relaxed whitespace-pre-line max-w-3xl ${
+                  className={`leading-relaxed whitespace-pre-line max-w-3xl ${
                     isUrdu
-                      ? 'font-urdu text-base md:text-lg leading-loose text-[#2A1E17] text-right'
-                      : 'text-sm md:text-base text-[#3D2F24] text-left'
+                      ? 'font-urdu text-base md:text-lg leading-loose text-black text-right'
+                      : 'text-sm md:text-base text-neutral-800 text-left'
                   }`}
                 >
                   {displayOverview}
@@ -595,20 +582,20 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
               {/* Target Audience & Tone Sidebar */}
               <div className="space-y-6">
-                <div className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-2xl p-6 space-y-3 shadow-sm">
-                  <h4 className="font-serif-display font-bold text-base text-[#2A1E17]">
+                <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-6 space-y-3">
+                  <h4 className="font-bold text-base text-black">
                     Target Audience
                   </h4>
-                  <p className="font-serif-body text-xs text-[#5E5043] leading-relaxed">
+                  <p className="text-xs text-neutral-700 leading-relaxed">
                     {currentBook.executiveSummary.targetAudience}
                   </p>
                 </div>
 
-                <div className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-2xl p-6 space-y-3 shadow-sm">
-                  <h4 className="font-serif-display font-bold text-base text-[#2A1E17]">
+                <div className="bg-neutral-50 border border-neutral-200 rounded-2xl p-6 space-y-3">
+                  <h4 className="font-bold text-base text-black">
                     Tone & Stylistic Architecture
                   </h4>
-                  <p className="font-serif-body text-xs text-[#5E5043] leading-relaxed">
+                  <p className="text-xs text-neutral-700 leading-relaxed">
                     {currentBook.executiveSummary.toneAndStyle}
                   </p>
                 </div>
@@ -619,7 +606,7 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             {/* Key Takeaways Grid */}
             <section className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="font-serif-display font-bold text-xl text-[#2A1E17]">
+                <h3 className="font-bold text-xl text-black">
                   High-Impact Key Takeaways
                 </h3>
               </div>
@@ -627,17 +614,17 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                 {displayTakeaways.map((takeaway, idx) => (
                   <div
                     key={idx}
-                    className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-5 flex items-start gap-4 shadow-sm"
+                    className="bg-white border border-neutral-200 rounded-xl p-5 flex items-start gap-4"
                   >
-                    <span className="w-8 h-8 rounded-lg bg-[#2A1E17] text-[#D4A373] font-sans-ui font-bold text-sm flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-black text-white font-bold text-sm flex items-center justify-center shrink-0">
                       0{idx + 1}
                     </span>
                     <p
                       dir={isUrdu ? 'rtl' : 'ltr'}
-                      className={`font-serif-body leading-relaxed flex-1 ${
+                      className={`leading-relaxed flex-1 ${
                         isUrdu
-                          ? 'font-urdu text-sm md:text-base leading-loose text-[#2A1E17] text-right'
-                          : 'text-xs md:text-sm text-[#2A1E17] text-left'
+                          ? 'font-urdu text-sm md:text-base leading-loose text-black text-right'
+                          : 'text-xs md:text-sm text-neutral-900 text-left'
                       }`}
                     >
                       {takeaway}
@@ -650,35 +637,35 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             {/* Famous Quotes Section */}
             {displayQuotes?.length > 0 && (
               <section className="space-y-4">
-                <h3 className="font-serif-display font-bold text-xl text-[#2A1E17]">
+                <h3 className="font-bold text-xl text-black">
                   Direct Verbatim Textual Citations
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {displayQuotes.map((q, idx) => (
                     <div
                       key={idx}
-                      className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-xl p-5 flex flex-col justify-between space-y-3 shadow-sm relative group"
+                      className="bg-neutral-50 border border-neutral-200 rounded-xl p-5 flex flex-col justify-between space-y-3 relative group"
                     >
-                      <Quote className="w-6 h-6 text-[#8C5A2B]/30 absolute top-4 right-4" />
+                      <Quote className="w-6 h-6 text-neutral-300 absolute top-4 right-4" />
                       <p
                         dir={isUrdu ? 'rtl' : 'ltr'}
-                        className={`font-serif-body italic leading-relaxed pr-6 ${
+                        className={`leading-relaxed pr-6 ${
                           isUrdu
-                            ? 'font-urdu text-sm text-[#2A1E17] text-right leading-loose'
-                            : 'text-xs md:text-sm text-[#2A1E17] text-left'
+                            ? 'font-urdu text-sm text-black text-right leading-loose'
+                            : 'text-xs md:text-sm text-black text-left'
                         }`}
                       >
                         "{q.quote}"
                       </p>
-                      <div className="flex items-center justify-between text-[11px] font-sans-ui text-[#7A6B5D] pt-2 border-t border-[#E8DDCB]">
+                      <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-2 border-t border-neutral-200">
                         <span>{q.context}</span>
                         <button
                           onClick={() => copyToClipboard(q.quote, idx)}
-                          className="p-1 hover:text-[#2A1E17] transition-colors"
+                          className="p-1 hover:text-black transition-colors"
                           title="Copy Quote"
                         >
                           {copiedQuoteIndex === idx ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                            <Check className="w-3.5 h-3.5 text-black" />
                           ) : (
                             <Share2 className="w-3.5 h-3.5" />
                           )}
@@ -699,19 +686,19 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
         <div className="space-y-6">
           
           {/* Search & Actions Header */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-[#F4EDE2] p-4 rounded-xl border border-[#E2D4C3]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-neutral-50 p-4 rounded-xl border border-neutral-200">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[#8C7A6B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={chapterSearch}
                 onChange={e => setChapterSearch(e.target.value)}
                 placeholder={t.searchChaptersPlaceholder}
-                className="w-full bg-[#FBF7EE] border border-[#D8C8B4] rounded-lg pl-9 pr-3 py-2 text-xs font-sans-ui text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
+                className="w-full bg-white border border-neutral-300 rounded-lg pl-9 pr-3 py-2 text-xs text-black focus:outline-none focus:border-black"
               />
             </div>
             <div className="flex items-center gap-2 justify-between sm:justify-end">
-              <span className="text-xs font-sans-ui text-[#7A6B5D] hidden md:block">
+              <span className="text-xs text-neutral-500 hidden md:block">
                 Showing {filteredChapters.length} of {currentBook.chapters.length} chapters
               </span>
 
@@ -720,10 +707,10 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                   setExportChapterNum(1);
                   setIsPngExportOpen(true);
                 }}
-                className="px-3 py-2 bg-[#FBF7EE] hover:bg-[#E8DDCB] text-[#2A1E17] border border-[#D8C8B4] text-xs font-sans-ui font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-3 py-2 bg-white hover:bg-neutral-100 text-black border border-neutral-300 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                 title="Export chapter breakdowns as high-quality 3:4 PNG image cards"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-[#8C5A2B]" />
+                <ImageIcon className="w-3.5 h-3.5 text-black" />
                 <span className="hidden sm:inline">Export 3:4 PNG Cards</span>
                 <span className="sm:hidden">3:4 PNG</span>
               </button>
@@ -731,17 +718,17 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
               <button
                 onClick={handleDeepenAllChapters}
                 disabled={isDeepeningAll || deepeningChapterNum !== null}
-                className="px-3.5 py-2 bg-[#2A1E17] hover:bg-[#3D2F24] disabled:opacity-50 text-[#FBF7EE] text-xs font-sans-ui font-medium rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                className="px-3.5 py-2 bg-black hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                 title="Run multi-step iterative analysis across all chapters to maximize granularity"
               >
                 {isDeepeningAll ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4A373]" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                     <span>Iterating All...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-[#D4A373]" />
+                    <Sparkles className="w-3.5 h-3.5 text-white" />
                     <span>{t.deepenAll}</span>
                   </>
                 )}
@@ -750,12 +737,12 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
           </div>
 
           {/* Multi-Step Iterative Analysis Note */}
-          <div className="border-b border-[#E2D4C3] pb-3 flex flex-col md:flex-row md:items-center justify-between gap-1.5 text-xs font-sans-ui text-[#6B5B4D]">
+          <div className="border-b border-neutral-200 pb-3 flex flex-col md:flex-row md:items-center justify-between gap-1.5 text-xs text-neutral-600">
             <p>
-              <span className="font-semibold text-[#2A1E17]">Iterative Analysis: </span>
+              <span className="font-semibold text-black">Iterative Analysis: </span>
               Close Reading · Premise Deconstruction · 3–5 Paragraph Synthesis · Citations
             </p>
-            <span className="text-[11px] text-[#8C5A2B] font-medium shrink-0">
+            <span className="text-[11px] text-neutral-500 font-medium shrink-0">
               Granular Exegesis
             </span>
           </div>
@@ -780,7 +767,7 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
               return (
                 <div
                   key={ch.number}
-                  className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl overflow-hidden shadow-sm transition-all"
+                  className="bg-white border border-neutral-200 rounded-2xl overflow-hidden transition-all"
                 >
                   <div
                     role="button"
@@ -792,27 +779,27 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                         setExpandedChapter(isExpanded ? null : ch.number);
                       }
                     }}
-                    className="w-full p-4 sm:p-5 md:p-6 text-left flex items-start sm:items-center justify-between gap-2.5 sm:gap-4 hover:bg-[#F4EDE2] transition-colors cursor-pointer select-none"
+                    className="w-full p-4 sm:p-5 md:p-6 text-left flex items-start sm:items-center justify-between gap-2.5 sm:gap-4 hover:bg-neutral-50 transition-colors cursor-pointer select-none"
                   >
                     <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                      <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#2A1E17] text-[#D4A373] font-sans-ui font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
+                      <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
                         {ch.number}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                          <h3 className="font-serif-display font-bold text-sm sm:text-base md:text-lg text-[#2A1E17] line-clamp-2 sm:truncate">
+                          <h3 className="font-bold text-sm sm:text-base md:text-lg text-black line-clamp-2 sm:truncate">
                             Chapter {ch.number}: <span className={isUrdu ? 'font-urdu' : ''}>{chTitle}</span>
                           </h3>
-                          <span className="text-[10px] font-sans-ui font-semibold text-[#8C5A2B] bg-[#E8DDCB] px-2 py-0.5 rounded shrink-0">
+                          <span className="text-[10px] font-semibold text-neutral-700 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded shrink-0">
                             {summaryParagraphs.length} Paragraphs
                           </span>
                           {ch.keyQuotes?.length > 0 && (
-                            <span className="hidden xs:inline-block text-[10px] font-sans-ui font-semibold text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
+                            <span className="hidden xs:inline-block text-[10px] font-semibold text-black bg-neutral-100 border border-neutral-300 px-2 py-0.5 rounded shrink-0">
                               {ch.keyQuotes.length} Citations
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] sm:text-xs font-sans-ui text-[#7A6B5D] mt-0.5">
+                        <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5">
                           Est. {ch.readTimeMinutes} min study
                         </p>
                       </div>
@@ -825,10 +812,10 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                           setExportChapterNum(ch.number);
                           setIsPngExportOpen(true);
                         }}
-                        className="min-h-[34px] px-2 sm:px-2.5 py-1 text-xs font-sans-ui font-medium bg-[#2A1E17] hover:bg-[#3D2C22] text-[#D4A373] rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="min-h-[34px] px-2 sm:px-2.5 py-1 text-xs font-medium bg-black hover:bg-neutral-800 text-white rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                         title="Extract Chapter as 3:4 High Quality PNG Image"
                       >
-                        <ImageIcon className="w-3.5 h-3.5 text-[#D4A373]" />
+                        <ImageIcon className="w-3.5 h-3.5 text-white" />
                         <span className="hidden sm:inline text-[11px]">3:4 PNG</span>
                       </button>
 
@@ -838,24 +825,24 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                           handleDeepenChapter(ch.number);
                         }}
                         disabled={deepeningChapterNum === ch.number}
-                        className="min-h-[34px] px-2 sm:px-2.5 py-1 text-xs font-sans-ui font-medium bg-[#E8DDCB] hover:bg-[#D4A373]/30 disabled:opacity-50 text-[#8C5A2B] border border-[#D8C8B4] rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-[34px] px-2 sm:px-2.5 py-1 text-xs font-medium bg-white hover:bg-neutral-100 disabled:opacity-50 text-black border border-neutral-300 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                         title="Execute multi-step iterative analysis on this chapter"
                       >
                         {deepeningChapterNum === ch.number ? (
                           <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8C5A2B]" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />
                             <span className="hidden sm:inline text-[11px]">{t.iterating}</span>
                           </>
                         ) : (
                           <>
-                            <Sparkles className="w-3.5 h-3.5 text-[#8C5A2B]" />
+                            <Sparkles className="w-3.5 h-3.5 text-black" />
                             <span className="hidden sm:inline text-[11px]">{t.deepenSection}</span>
                           </>
                         )}
                       </button>
 
                       <ChevronRight
-                        className={`w-5 h-5 text-[#8C5A2B] transition-transform duration-200 shrink-0 ${
+                        className={`w-5 h-5 text-black transition-transform duration-200 shrink-0 ${
                           isExpanded ? 'rotate-90' : ''
                         }`}
                       />
@@ -863,35 +850,35 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                   </div>
 
                   {isExpanded && (
-                    <div className="p-4 sm:p-6 md:p-8 pt-0 border-t border-[#E8DDCB] bg-[#F9F4EB]/50 space-y-5 sm:space-y-6">
+                    <div className="p-4 sm:p-6 md:p-8 pt-0 border-t border-neutral-200 bg-neutral-50/60 space-y-5 sm:space-y-6">
                       
                       {/* Multi-Step Iterative Analysis Pipeline Card */}
                       {ch.sectionAnalysisSteps && (
-                        <div className="bg-[#EFE7D8]/90 border border-[#D8C8B4] rounded-xl p-4 space-y-3 mt-4">
-                          <div className="flex items-center justify-between text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider">
+                        <div className="bg-neutral-100 border border-neutral-200 rounded-xl p-4 space-y-3 mt-4">
+                          <div className="flex items-center justify-between text-xs font-semibold text-black uppercase tracking-wider">
                             <span className="flex items-center gap-1.5">
                               <Target className="w-3.5 h-3.5" /> {t.multiStepPipeline}
                             </span>
-                            <span className="text-[11px] text-[#5E5043] font-normal normal-case">
+                            <span className="text-[11px] text-neutral-600 font-normal normal-case">
                               Pre-output analytical progression
                             </span>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-lg p-3 space-y-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C5A2B] block">{t.step1Label}</span>
-                              <p className="text-xs font-serif-body text-[#3D2F24] leading-snug">
+                            <div className="bg-white border border-neutral-200 rounded-lg p-3 space-y-1">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-600 block">{t.step1Label}</span>
+                              <p className="text-xs text-neutral-800 leading-snug">
                                 {ch.sectionAnalysisSteps.step1CloseReading}
                               </p>
                             </div>
-                            <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-lg p-3 space-y-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C5A2B] block">{t.step2Label}</span>
-                              <p className="text-xs font-serif-body text-[#3D2F24] leading-snug">
+                            <div className="bg-white border border-neutral-200 rounded-lg p-3 space-y-1">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-600 block">{t.step2Label}</span>
+                              <p className="text-xs text-neutral-800 leading-snug">
                                 {ch.sectionAnalysisSteps.step2PremiseDeconstruction}
                               </p>
                             </div>
-                            <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-lg p-3 space-y-1">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C5A2B] block">{t.step3Label}</span>
-                              <p className="text-xs font-serif-body text-[#3D2F24] leading-snug">
+                            <div className="bg-white border border-neutral-200 rounded-lg p-3 space-y-1">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-600 block">{t.step3Label}</span>
+                              <p className="text-xs text-neutral-800 leading-snug">
                                 {ch.sectionAnalysisSteps.step3Synthesis}
                               </p>
                             </div>
@@ -902,11 +889,11 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                       {/* 3-5 Paragraph Comprehensive Summary */}
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider flex items-center gap-1.5">
+                          <h4 className="text-xs font-semibold text-black uppercase tracking-wider flex items-center gap-1.5">
                             <ScrollText className="w-3.5 h-3.5" />
                             <span>Granular Chapter Exposition ({summaryParagraphs.length} Paragraphs)</span>
                           </h4>
-                          <span className="text-[11px] text-[#7A6B5D] font-sans-ui">
+                          <span className="text-[11px] text-neutral-500">
                             3-5 Paragraph Analytical Synthesis
                           </span>
                         </div>
@@ -915,17 +902,17 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                           {summaryParagraphs.map((para, pIdx) => (
                             <div
                               key={pIdx}
-                              className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-xl p-4 md:p-5 space-y-2 transition-colors"
+                              className="bg-white border border-neutral-200 rounded-xl p-4 md:p-5 space-y-2 transition-colors"
                             >
-                              <span className="text-[11px] font-sans-ui font-semibold uppercase tracking-wider text-[#8C5A2B] block">
+                              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
                                 {paragraphLabels[pIdx] || `Paragraph ${pIdx + 1} · Detailed Exposition`}
                               </span>
                               <p
                                 dir={isUrdu ? 'rtl' : 'ltr'}
-                                className={`font-serif-body leading-relaxed ${
+                                className={`leading-relaxed ${
                                   isUrdu
-                                    ? 'font-urdu text-base leading-loose text-[#2A1E17] text-right'
-                                    : 'text-sm md:text-base text-[#2A1E17] text-left'
+                                    ? 'font-urdu text-base leading-loose text-black text-right'
+                                    : 'text-sm md:text-base text-black text-left'
                                 }`}
                               >
                                 {para}
@@ -937,13 +924,13 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
                       {/* Direct Verbatim Textual Citations from User-Provided Book Text */}
                       {ch.keyQuotes?.length > 0 && (
-                        <div className="space-y-3 pt-3 border-t border-[#E8DDCB]">
+                        <div className="space-y-3 pt-3 border-t border-neutral-200">
                           <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider flex items-center gap-1.5">
+                            <h4 className="text-xs font-semibold text-black uppercase tracking-wider flex items-center gap-1.5">
                               <Quote className="w-3.5 h-3.5" />
                               <span>{t.directSourceCitations} ({ch.keyQuotes.length})</span>
                             </h4>
-                            <span className="text-[11px] text-[#7A6B5D] font-sans-ui">
+                            <span className="text-[11px] text-neutral-500">
                               Extracted verbatim from provided manuscript
                             </span>
                           </div>
@@ -952,25 +939,25 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                             {ch.keyQuotes.map((q, qIdx) => (
                               <div
                                 key={qIdx}
-                                className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-4 flex flex-col justify-between space-y-2.5 relative group hover:border-[#8C5A2B]/40 transition-colors shadow-xs"
+                                className="bg-white border border-neutral-200 rounded-xl p-4 flex flex-col justify-between space-y-2.5 relative group hover:border-black transition-colors"
                               >
                                 <div className="flex items-start justify-between gap-2">
-                                  <span className="text-[10px] font-sans-ui font-bold text-[#8C5A2B] uppercase tracking-wider bg-[#E8DDCB] px-2 py-0.5 rounded">
+                                  <span className="text-[10px] font-bold text-black uppercase tracking-wider bg-neutral-100 px-2 py-0.5 rounded">
                                     Citation {qIdx + 1}
                                   </span>
                                   <button
                                     onClick={() => copyChapterQuote(q)}
-                                    className="p-1 hover:text-[#2A1E17] text-[#8C7A6B] transition-colors"
+                                    className="p-1 hover:text-black text-neutral-500 transition-colors"
                                     title="Copy verbatim citation"
                                   >
                                     {copiedChapterQuote === q ? (
-                                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                      <Check className="w-3.5 h-3.5 text-black" />
                                     ) : (
                                       <Share2 className="w-3.5 h-3.5" />
                                     )}
                                   </button>
                                 </div>
-                                <blockquote className="font-serif-body italic text-xs md:text-sm text-[#2A1E17] leading-relaxed">
+                                <blockquote className="text-xs md:text-sm text-black leading-relaxed">
                                   "{q.replace(/^["']|["']$/g, '')}"
                                 </blockquote>
                               </div>
@@ -981,11 +968,11 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
                       {/* Detailed Scholarly Analysis */}
                       {ch.detailedAnalysis && (
-                        <div className="space-y-2 bg-[#F4EDE2]/80 border border-[#E2D4C3] rounded-xl p-4">
-                          <h4 className="text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider">
+                        <div className="space-y-2 bg-white border border-neutral-200 rounded-xl p-4">
+                          <h4 className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">
                             Detailed Scholarly Commentary & Logical Architecture
                           </h4>
-                          <p className="font-serif-body text-xs md:text-sm text-[#2A1E17] leading-relaxed whitespace-pre-line">
+                          <p className="text-xs md:text-sm text-black leading-relaxed whitespace-pre-line">
                             {ch.detailedAnalysis}
                           </p>
                         </div>
@@ -993,11 +980,11 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
                       {/* Historical Context */}
                       {ch.historicalContext && (
-                        <div className="space-y-2 bg-[#FBF7EE] border border-[#E2D4C3] rounded-xl p-4">
-                          <h4 className="text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider">
+                        <div className="space-y-2 bg-white border border-neutral-200 rounded-xl p-4">
+                          <h4 className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">
                             Historical & Philosophical Context
                           </h4>
-                          <p className="font-serif-body text-xs text-[#5E5043] leading-relaxed">
+                          <p className="text-xs text-neutral-700 leading-relaxed">
                             {ch.historicalContext}
                           </p>
                         </div>
@@ -1006,13 +993,13 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                       {/* Key Events / Arguments */}
                       {ch.keyEvents?.length > 0 && (
                         <div className="space-y-2">
-                          <h4 className="text-xs font-sans-ui font-semibold text-[#8C5A2B] uppercase tracking-wider">
+                          <h4 className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">
                             Key Arguments & Critical Events ({ch.keyEvents.length})
                           </h4>
                           <ul className="space-y-2">
                             {ch.keyEvents.map((ev, idx) => (
-                              <li key={idx} className="flex items-start gap-2 text-xs font-serif-body text-[#2A1E17]">
-                                <span className="text-[#8C5A2B] font-bold mt-0.5">•</span>
+                              <li key={idx} className="flex items-start gap-2 text-xs text-black">
+                                <span className="text-black font-bold mt-0.5">•</span>
                                 <span>{ev}</span>
                               </li>
                             ))}
@@ -1037,29 +1024,29 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
             {currentBook.charactersOrEntities.map((item, idx) => (
               <div
                 key={idx}
-                className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-6 space-y-4 shadow-sm"
+                className="bg-white border border-neutral-200 rounded-2xl p-6 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-serif-display font-bold text-lg text-[#2A1E17]">
+                    <h3 className="font-bold text-lg text-black">
                       {item.name}
                     </h3>
-                    <span className="inline-block px-2 py-0.5 text-[10px] font-sans-ui font-medium uppercase tracking-wider text-[#8C5A2B] bg-[#F4EDE2] border border-[#E2D4C3] rounded mt-1">
+                    <span className="inline-block px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-neutral-700 bg-neutral-100 border border-neutral-200 rounded mt-1">
                       {item.role}
                     </span>
                   </div>
                 </div>
 
-                <p className="font-serif-body text-xs md:text-sm text-[#3D2F24] leading-relaxed">
+                <p className="text-xs md:text-sm text-neutral-800 leading-relaxed">
                   {item.description}
                 </p>
 
                 {item.keyQuotesOrPassages?.length > 0 && (
-                  <div className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-3.5 space-y-1">
-                    <span className="text-[10px] font-sans-ui font-semibold text-[#8C5A2B] uppercase">
+                  <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-3.5 space-y-1">
+                    <span className="text-[10px] font-semibold text-neutral-600 uppercase">
                       Passage Reference
                     </span>
-                    <p className="font-serif-body italic text-xs text-[#2A1E17]">
+                    <p className="text-xs text-black">
                       "{item.keyQuotesOrPassages[0]}"
                     </p>
                   </div>
@@ -1070,20 +1057,20 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
           {/* Themes Section */}
           {currentBook.themes?.length > 0 && (
-            <div className="pt-6 border-t border-[#E8DDCB] space-y-4">
-              <h3 className="font-serif-display font-bold text-xl text-[#2A1E17]">
+            <div className="pt-6 border-t border-neutral-200 space-y-4">
+              <h3 className="font-bold text-xl text-black">
                 Central Themes & Spiritual Motifs
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {currentBook.themes.map((t, idx) => (
                   <div
                     key={idx}
-                    className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-2xl p-6 space-y-3 shadow-sm"
+                    className="bg-neutral-50 border border-neutral-200 rounded-2xl p-6 space-y-3"
                   >
-                    <h4 className="font-serif-display font-bold text-base text-[#2A1E17]">
+                    <h4 className="font-bold text-base text-black">
                       {t.title}
                     </h4>
-                    <p className="font-serif-body text-xs text-[#3D2F24] leading-relaxed">
+                    <p className="text-xs text-neutral-700 leading-relaxed">
                       {t.explanation}
                     </p>
                   </div>
@@ -1099,33 +1086,32 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
         <div className="space-y-6 animate-fade-in">
           
           {/* Comparative Synthesis Banner */}
-          <div className="bg-[#2A1E17] text-[#FBF7EE] rounded-2xl p-4 sm:p-6 md:p-8 shadow-md border border-[#423126] space-y-3 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-[#8C5A2B]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="bg-black text-white rounded-2xl p-4 sm:p-6 md:p-8 border border-black space-y-3 relative overflow-hidden">
             <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-[#8C5A2B]/30 border border-[#8C5A2B]/40 text-[11px] font-sans-ui text-[#D4A373]">
+                <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-neutral-900 border border-neutral-700 text-[11px] text-neutral-200">
                   <Layers className="w-3.5 h-3.5" />
                   <span>{t.comparativeBannerTag}</span>
                 </div>
-                <h3 className="font-serif-display font-bold text-xl sm:text-2xl text-[#FAF5EC]">
+                <h3 className="font-bold text-xl sm:text-2xl text-white">
                   {t.comparativeBannerTitle}: {currentBook.title}
                 </h3>
-                <p className="font-serif-body text-xs md:text-sm text-[#D8C8B4] max-w-3xl leading-relaxed">
+                <p className="text-xs md:text-sm text-neutral-300 max-w-3xl leading-relaxed">
                   {t.comparativeBannerDesc}
                 </p>
               </div>
 
               {/* Document Pills */}
               {currentBook.sourceDocuments && (
-                <div className="flex flex-col gap-1.5 w-full md:w-auto md:shrink-0 bg-[#3D2C22]/80 border border-[#523D30] p-3 rounded-xl">
-                  <span className="text-[10px] uppercase font-bold text-[#D4A373] tracking-wider">
+                <div className="flex flex-col gap-1.5 w-full md:w-auto md:shrink-0 bg-neutral-900 border border-neutral-700 p-3 rounded-xl">
+                  <span className="text-[10px] uppercase font-bold text-neutral-300 tracking-wider">
                     {t.contributingTexts} ({currentBook.sourceDocuments.length})
                   </span>
                   <div className="flex flex-wrap gap-1 max-w-xs">
                     {currentBook.sourceDocuments.map((s, idx) => (
                       <span
                         key={idx}
-                        className="text-[10px] bg-[#2A1E17] text-[#E8DDCB] px-2 py-0.5 rounded border border-[#6E5341]"
+                        className="text-[10px] bg-black text-neutral-200 px-2 py-0.5 rounded border border-neutral-700"
                       >
                         {s.title} ({(s.wordCount / 1000).toFixed(0)}k {t.wordsLabel})
                       </span>
@@ -1137,14 +1123,14 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
           </div>
 
           {/* 1. Cross-Document Comparative Matrix */}
-          <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-4 sm:p-6 shadow-sm space-y-5">
-            <div className="flex items-center justify-between border-b border-[#E8DDCB] pb-3">
+          <div className="bg-white border border-neutral-200 rounded-2xl p-4 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
-                <h4 className="font-serif-display font-bold text-lg text-[#2A1E17] flex items-center gap-2">
-                  <Target className="w-4 h-4 text-[#8C5A2B]" />
+                <h4 className="font-bold text-lg text-black flex items-center gap-2">
+                  <Target className="w-4 h-4 text-black" />
                   <span>{t.thematicComparisonMatrix}</span>
                 </h4>
-                <p className="text-xs font-sans-ui text-[#7A6B5D] mt-0.5">
+                <p className="text-xs text-neutral-600 mt-0.5">
                   {t.thematicComparisonDesc}
                 </p>
               </div>
@@ -1184,21 +1170,21 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
                 const badgeColor = 
                   row.consensusOrDivergence === 'Consensus'
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    ? 'bg-black text-white border-black'
                     : row.consensusOrDivergence === 'Divergence'
-                    ? 'bg-amber-100 text-amber-800 border-amber-300'
-                    : 'bg-indigo-100 text-indigo-800 border-indigo-300';
+                    ? 'bg-white text-black border-black'
+                    : 'bg-neutral-100 text-black border-neutral-300';
 
                 return (
                   <div
                     key={rIdx}
-                    className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-5 space-y-4 shadow-xs"
+                    className="bg-neutral-50 border border-neutral-200 rounded-xl p-5 space-y-4"
                   >
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                      <h5 className={`font-serif-display font-bold text-base text-[#2A1E17] ${isUrdu ? 'font-urdu' : ''}`}>
+                      <h5 className={`font-bold text-base text-black ${isUrdu ? 'font-urdu' : ''}`}>
                         {row.topic}
                       </h5>
-                      <span className={`text-[10px] font-sans-ui font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${badgeColor}`}>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${badgeColor}`}>
                         {badgeLabel}
                       </span>
                     </div>
@@ -1208,14 +1194,14 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                       {row.docPositions?.map((dp, pIdx) => (
                         <div
                           key={pIdx}
-                          className="bg-[#FBF7EE] border border-[#D8C8B4] rounded-lg p-3 space-y-1.5"
+                          className="bg-white border border-neutral-200 rounded-lg p-3 space-y-1.5"
                         >
-                          <span className="text-[10px] font-sans-ui font-bold uppercase tracking-wider text-[#8C5A2B] bg-[#E8DDCB] px-2 py-0.5 rounded inline-block">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-black bg-neutral-100 px-2 py-0.5 rounded inline-block">
                             {dp.docTitle}
                           </span>
                           <p
                             dir={isUrdu ? 'rtl' : 'ltr'}
-                            className={`font-serif-body text-xs text-[#2A1E17] leading-relaxed ${isUrdu ? 'font-urdu text-right text-sm leading-loose' : ''}`}
+                            className={`text-xs text-black leading-relaxed ${isUrdu ? 'font-urdu text-right text-sm leading-loose' : ''}`}
                           >
                             {dp.position}
                           </p>
@@ -1224,8 +1210,8 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                     </div>
 
                     {/* Synergistic Synthesis Note */}
-                    <div className="bg-[#EFE7D8]/70 border border-[#D8C8B4] rounded-lg p-3.5 text-xs font-serif-body text-[#3D2F24] leading-relaxed">
-                      <strong className="font-sans-ui text-[#8C5A2B] block text-[11px] uppercase tracking-wider mb-0.5">
+                    <div className="bg-neutral-100 border border-neutral-200 rounded-lg p-3.5 text-xs text-neutral-800 leading-relaxed">
+                      <strong className="text-black block text-[11px] uppercase tracking-wider mb-0.5">
                         {t.synergisticInsight}
                       </strong>
                       <p
@@ -1242,14 +1228,14 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
           </div>
 
           {/* 2. Dialectical Tensions & Debate Points */}
-          <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-6 shadow-sm space-y-5">
-            <div className="flex items-center justify-between border-b border-[#E8DDCB] pb-3">
+          <div className="bg-white border border-neutral-200 rounded-2xl p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
               <div>
-                <h4 className="font-serif-display font-bold text-lg text-[#2A1E17] flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#8C5A2B]" />
+                <h4 className="font-bold text-lg text-black flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-black" />
                   <span>{t.dialecticalTensionsTitle}</span>
                 </h4>
-                <p className="text-xs font-sans-ui text-[#7A6B5D] mt-0.5">
+                <p className="text-xs text-neutral-600 mt-0.5">
                   {t.dialecticalTensionsDesc}
                 </p>
               </div>
@@ -1270,9 +1256,9 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
               ]).map((tension, tIdx) => (
                 <div
                   key={tIdx}
-                  className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-5 space-y-4 shadow-xs"
+                  className="bg-neutral-50 border border-neutral-200 rounded-xl p-5 space-y-4"
                 >
-                  <h5 className={`font-serif-display font-bold text-base text-[#2A1E17] ${isUrdu ? 'font-urdu' : ''}`}>
+                  <h5 className={`font-bold text-base text-black ${isUrdu ? 'font-urdu' : ''}`}>
                     Tension {tIdx + 1}: {tension.issue}
                   </h5>
 
@@ -1280,14 +1266,14 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                     {tension.opposingViews?.map((ov, vIdx) => (
                       <div
                         key={vIdx}
-                        className="bg-[#FBF7EE] border border-[#D8C8B4] rounded-lg p-3 space-y-1.5"
+                        className="bg-white border border-neutral-200 rounded-lg p-3 space-y-1.5"
                       >
-                        <span className="text-[10px] font-sans-ui font-bold text-[#8C5A2B] uppercase tracking-wider block">
+                        <span className="text-[10px] font-bold text-neutral-600 uppercase tracking-wider block">
                           Perspective: {ov.docTitle}
                         </span>
                         <p
                           dir={isUrdu ? 'rtl' : 'ltr'}
-                          className={`font-serif-body text-xs text-[#2A1E17] leading-relaxed ${isUrdu ? 'font-urdu text-right text-sm leading-loose' : ''}`}
+                          className={`text-xs text-black leading-relaxed ${isUrdu ? 'font-urdu text-right text-sm leading-loose' : ''}`}
                         >
                           {ov.stance}
                         </p>
@@ -1295,13 +1281,13 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                     ))}
                   </div>
 
-                  <div className="bg-[#EFE7D8] border border-[#D8C8B4] rounded-lg p-3.5 space-y-1">
-                    <span className="text-[10px] font-sans-ui font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100/70 border border-emerald-200 px-2 py-0.5 rounded inline-block">
+                  <div className="bg-neutral-100 border border-neutral-200 rounded-lg p-3.5 space-y-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-black px-2 py-0.5 rounded inline-block">
                       {t.philosophicalResolution}
                     </span>
                     <p
                       dir={isUrdu ? 'rtl' : 'ltr'}
-                      className={`font-serif-body text-xs md:text-sm text-[#2A1E17] leading-relaxed ${isUrdu ? 'font-urdu text-right leading-loose' : ''}`}
+                      className={`text-xs md:text-sm text-black leading-relaxed ${isUrdu ? 'font-urdu text-right leading-loose' : ''}`}
                     >
                       {tension.resolutionOrInsight}
                     </p>
@@ -1313,20 +1299,20 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
           {/* 3. Cross-Document Thematic Bridges */}
           {currentBook.comparativeSynthesis?.crossDocumentThemes && currentBook.comparativeSynthesis.crossDocumentThemes.length > 0 && (
-            <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-6 shadow-sm space-y-4">
-              <h4 className="font-serif-display font-bold text-lg text-[#2A1E17] border-b border-[#E8DDCB] pb-3">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-6 space-y-4">
+              <h4 className="font-bold text-lg text-black border-b border-neutral-200 pb-3">
                 {t.thematicBridgesTitle}
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {currentBook.comparativeSynthesis.crossDocumentThemes.map((thm, idx) => (
                   <div
                     key={idx}
-                    className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-4 space-y-2"
+                    className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 space-y-2"
                   >
-                    <h5 className="font-serif-display font-bold text-sm text-[#2A1E17]">
+                    <h5 className="font-bold text-sm text-black">
                       {thm.theme}
                     </h5>
-                    <p className="font-serif-body text-xs text-[#3D2F24] leading-relaxed">
+                    <p className="text-xs text-neutral-800 leading-relaxed">
                       {thm.synthesis}
                     </p>
                   </div>
@@ -1337,13 +1323,13 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
           {/* 4. Contributing Source Documents Roster */}
           {currentBook.sourceDocuments && currentBook.sourceDocuments.length > 0 && (
-            <div className="bg-[#FBF7EE] border border-[#E2D4C3] rounded-2xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E8DDCB] pb-3">
+            <div className="bg-white border border-neutral-200 rounded-2xl p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
                 <div>
-                  <h4 className="font-serif-display font-bold text-lg text-[#2A1E17]">
+                  <h4 className="font-bold text-lg text-black">
                     {t.contributingSourceManuscripts} ({currentBook.sourceDocuments.length})
                   </h4>
-                  <p className="text-xs font-sans-ui text-[#7A6B5D] mt-0.5">
+                  <p className="text-xs text-neutral-600 mt-0.5">
                     Original texts uploaded and incorporated into this combined analysis corpus
                   </p>
                 </div>
@@ -1353,35 +1339,35 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
                 {currentBook.sourceDocuments.map((sDoc, sIdx) => (
                   <div
                     key={sIdx}
-                    className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-4 space-y-2 flex flex-col justify-between"
+                    className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 space-y-2 flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between text-xs font-sans-ui text-[#7A6B5D] mb-1">
-                        <span className="font-bold text-[#8C5A2B]">
+                      <div className="flex items-center justify-between text-xs text-neutral-500 mb-1">
+                        <span className="font-bold text-black">
                           Document {sIdx + 1}
                         </span>
                         <span>{sDoc.wordCount.toLocaleString()} words</span>
                       </div>
-                      <h5 className="font-serif-display font-bold text-base text-[#2A1E17]">
+                      <h5 className="font-bold text-base text-black">
                         {sDoc.title}
                       </h5>
                       {sDoc.author && (
-                        <p className="font-serif-body italic text-xs text-[#6B5B4D] mb-2">
+                        <p className="text-xs text-neutral-600 mb-2">
                           by {sDoc.author}
                         </p>
                       )}
                       {sDoc.previewText && (
-                        <p className="font-serif-body text-xs text-[#4A3B2E] line-clamp-3 bg-[#FBF7EE] border border-[#E2D4C3] p-2.5 rounded-lg">
+                        <p className="text-xs text-neutral-700 line-clamp-3 bg-white border border-neutral-200 p-2.5 rounded-lg">
                           "{sDoc.previewText}..."
                         </p>
                       )}
                     </div>
 
-                    <div className="pt-2 text-[11px] font-sans-ui text-[#8C7A6B] flex items-center justify-between">
+                    <div className="pt-2 text-[11px] text-neutral-500 flex items-center justify-between">
                       <span>Source: {sDoc.fileName || 'Uploaded text'}</span>
                       <button
                         onClick={() => setActiveTab('chapters')}
-                        className="text-[#8C5A2B] hover:underline font-medium"
+                        className="text-black hover:underline font-medium"
                       >
                         View Chapter Outlines →
                       </button>
@@ -1405,17 +1391,17 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
         <div className="space-y-4">
           
           {/* Reader Toolbar */}
-          <div className="bg-[#F4EDE2] border border-[#E2D4C3] p-3 rounded-xl flex flex-wrap items-center justify-between gap-4 text-xs font-sans-ui text-[#5E5043]">
+          <div className="bg-neutral-50 border border-neutral-200 p-3 rounded-xl flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-600">
             
             {/* Font Size Selector */}
             <div className="flex items-center gap-2">
-              <span className="font-medium text-[#2A1E17]">Font Size:</span>
+              <span className="font-medium text-black">Font Size:</span>
               {(['sm', 'base', 'lg', 'xl'] as const).map(size => (
                 <button
                   key={size}
                   onClick={() => setReaderFontSize(size)}
                   className={`px-2 py-1 rounded text-xs uppercase ${
-                    readerFontSize === size ? 'bg-[#2A1E17] text-[#FBF7EE] font-bold' : 'hover:bg-[#E8DDCB]'
+                    readerFontSize === size ? 'bg-black text-white font-bold' : 'hover:bg-neutral-200'
                   }`}
                 >
                   {size}
@@ -1425,30 +1411,30 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
             {/* Paper Tint Selector */}
             <div className="flex items-center gap-2">
-              <span className="font-medium text-[#2A1E17]">Background:</span>
+              <span className="font-medium text-black">Background:</span>
+              <button
+                onClick={() => setReaderBg('light')}
+                className={`px-2.5 py-1 rounded text-xs ${
+                  readerBg === 'light' ? 'bg-black text-white font-bold' : 'bg-white text-black border border-neutral-300'
+                }`}
+              >
+                Pure White
+              </button>
               <button
                 onClick={() => setReaderBg('sand')}
                 className={`px-2.5 py-1 rounded text-xs ${
-                  readerBg === 'sand' ? 'bg-[#2A1E17] text-[#FBF7EE] font-bold' : 'bg-[#FBF7EE] text-[#2A1E17] border border-[#D8C8B4]'
+                  readerBg === 'sand' ? 'bg-black text-white font-bold' : 'bg-neutral-50 text-black border border-neutral-300'
                 }`}
               >
-                Warm Sand
+                Soft Gray
               </button>
               <button
                 onClick={() => setReaderBg('sepia')}
                 className={`px-2.5 py-1 rounded text-xs ${
-                  readerBg === 'sepia' ? 'bg-[#2A1E17] text-[#FBF7EE] font-bold' : 'bg-[#F2E3C6] text-[#3D2A1C] border border-[#D8C8B4]'
+                  readerBg === 'sepia' ? 'bg-black text-white font-bold' : 'bg-neutral-900 text-white border border-neutral-800'
                 }`}
               >
-                Sepia
-              </button>
-              <button
-                onClick={() => setReaderBg('light')}
-                className={`px-2.5 py-1 rounded text-xs ${
-                  readerBg === 'light' ? 'bg-[#2A1E17] text-[#FBF7EE] font-bold' : 'bg-[#FFFFFF] text-[#2A1E17] border border-[#D8C8B4]'
-                }`}
-              >
-                Pure Light
+                High Contrast Dark
               </button>
             </div>
 
@@ -1456,26 +1442,26 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
 
           {/* Reader Manuscript Body */}
           <div
-            className={`p-4 sm:p-8 md:p-12 rounded-2xl border border-[#E2D4C3] shadow-sm max-w-4xl mx-auto space-y-5 sm:space-y-6 transition-colors ${
+            className={`p-4 sm:p-8 md:p-12 rounded-2xl border max-w-4xl mx-auto space-y-5 sm:space-y-6 transition-colors ${
               readerBg === 'sand'
-                ? 'bg-[#FBF7EE] text-[#2A1E17]'
+                ? 'bg-neutral-50 text-black border-neutral-200'
                 : readerBg === 'sepia'
-                ? 'bg-[#F2E3C6] text-[#3D2A1C]'
-                : 'bg-[#FFFFFF] text-[#1F1914]'
+                ? 'bg-black text-white border-neutral-800'
+                : 'bg-white text-black border-neutral-200'
             }`}
           >
-            <div className="border-b border-[#E8DDCB] pb-4 sm:pb-6 text-center space-y-2">
-              <h2 className="font-serif-display font-bold text-xl sm:text-2xl md:text-3xl">
+            <div className={`border-b pb-4 sm:pb-6 text-center space-y-2 ${readerBg === 'sepia' ? 'border-neutral-800' : 'border-neutral-200'}`}>
+              <h2 className="font-bold text-xl sm:text-2xl md:text-3xl">
                 {currentBook.title}
               </h2>
-              <p className="font-serif-body italic text-sm text-[#7A6B5D]">
+              <p className={`text-sm ${readerBg === 'sepia' ? 'text-neutral-400' : 'text-neutral-600'}`}>
                 by {currentBook.author}
               </p>
             </div>
 
             <div
               dir="auto"
-              className={`font-serif-body leading-relaxed whitespace-pre-line ${
+              className={`leading-relaxed whitespace-pre-line ${
                 readerFontSize === 'sm'
                   ? 'text-xs'
                   : readerFontSize === 'base'

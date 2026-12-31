@@ -12,6 +12,8 @@ interface LanguageContextType {
   t: typeof translations['en'];
   isTranslating: boolean;
   translateBook: (book: BookAnalysis) => Promise<TranslatedContent>;
+  reducedMotion: boolean;
+  toggleReducedMotion: () => void;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -21,10 +23,21 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       const saved = localStorage.getItem('wisdom_reader_content_lang');
       if (saved === 'ur' || saved === 'en') return saved;
-    } catch (e) {
+    } catch {
       // ignore
     }
     return 'en';
+  });
+
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('wisdom_reader_reduced_motion');
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+    } catch {
+      return false;
+    }
   });
 
   const [isTranslating, setIsTranslating] = useState(false);
@@ -33,7 +46,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLanguageState(lang);
     try {
       localStorage.setItem('wisdom_reader_content_lang', lang);
-    } catch (e) {
+    } catch {
       // ignore
     }
   };
@@ -42,13 +55,40 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLanguage(language === 'en' ? 'ur' : 'en');
   };
 
-  // Keep entire app shell and UI chrome in English / LTR
+  const toggleReducedMotion = () => {
+    setReducedMotion(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('wisdom_reader_reduced_motion', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // Switch document direction & typography cleanly when toggling Urdu / English
   useEffect(() => {
-    document.documentElement.dir = 'ltr';
-    document.documentElement.lang = 'en';
-    document.body.classList.remove('font-urdu');
+    const isUr = language === 'ur';
+    document.documentElement.dir = isUr ? 'rtl' : 'ltr';
+    document.documentElement.lang = isUr ? 'ur' : 'en';
+    document.body.dir = isUr ? 'rtl' : 'ltr';
     document.body.classList.add('font-sans-ui');
-  }, []);
+    if (isUr) {
+      document.body.classList.add('rtl-active');
+    } else {
+      document.body.classList.remove('rtl-active');
+    }
+  }, [language]);
+
+  // Apply explicit reduced-motion class to root element
+  useEffect(() => {
+    if (reducedMotion) {
+      document.documentElement.classList.add('reduce-motion');
+    } else {
+      document.documentElement.classList.remove('reduce-motion');
+    }
+  }, [reducedMotion]);
 
   const translateBook = async (book: BookAnalysis): Promise<TranslatedContent> => {
     const cached = getCachedUrduContent(book);
@@ -71,10 +111,11 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLanguage,
     toggleLanguage,
     isUrdu: language === 'ur',
-    // UI chrome always stays in English so no unnecessary app UI is translated
-    t: translations['en'],
+    t: translations[language],
     isTranslating,
-    translateBook
+    translateBook,
+    reducedMotion,
+    toggleReducedMotion,
   };
 
   return (

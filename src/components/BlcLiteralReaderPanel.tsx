@@ -85,67 +85,67 @@ interface CardThemePalette {
 
 const THEMES: Record<PngCardTheme, CardThemePalette> = {
   parchment: {
-    label: 'Fine Laid Parchment',
-    bg: '#F8F3E8',
-    innerFrame: '#D5C3AA',
-    quoteBg: '#EFE7D6',
-    textPrimary: '#241912',
-    textSecondary: '#5B4C3E',
-    accent: '#824F22',
-    subheadingColor: '#9A3412',
+    label: 'Pure White & Ink',
+    bg: '#FFFFFF',
+    innerFrame: '#D4D4D4',
+    quoteBg: '#F5F5F5',
+    textPrimary: '#000000',
+    textSecondary: '#525252',
+    accent: '#000000',
+    subheadingColor: '#000000',
     highlightBg: 'transparent',
-    highlightText: '#9A3412',
-    underlineColor: '#15803D',
-    border: '#D8C8B2',
-    grainAlpha: 16,
+    highlightText: '#000000',
+    underlineColor: '#000000',
+    border: '#E5E5E5',
+    grainAlpha: 0,
     isDark: false,
   },
   ivory: {
-    label: 'Classic Book Ivory',
-    bg: '#FCFBF7',
-    innerFrame: '#DCD3C4',
-    quoteBg: '#F4F0E6',
-    textPrimary: '#1A1613',
-    textSecondary: '#585049',
-    accent: '#7A4E24',
-    subheadingColor: '#9A3412',
+    label: 'Soft Neutral & Ink',
+    bg: '#FAFAFA',
+    innerFrame: '#E5E5E5',
+    quoteBg: '#F5F5F5',
+    textPrimary: '#171717',
+    textSecondary: '#525252',
+    accent: '#000000',
+    subheadingColor: '#000000',
     highlightBg: 'transparent',
-    highlightText: '#9A3412',
-    underlineColor: '#15803D',
-    border: '#DFD8CA',
-    grainAlpha: 12,
+    highlightText: '#000000',
+    underlineColor: '#000000',
+    border: '#D4D4D4',
+    grainAlpha: 0,
     isDark: false,
   },
   espresso: {
-    label: 'Gilded Folio Dark',
-    bg: '#19120D',
-    innerFrame: '#4A3628',
-    quoteBg: '#241A13',
-    textPrimary: '#F7F1E5',
-    textSecondary: '#CBB9A3',
-    accent: '#D4A373',
-    subheadingColor: '#F0B46E',
+    label: 'Pure Black & White',
+    bg: '#000000',
+    innerFrame: '#404040',
+    quoteBg: '#171717',
+    textPrimary: '#FFFFFF',
+    textSecondary: '#D4D4D4',
+    accent: '#FFFFFF',
+    subheadingColor: '#FFFFFF',
     highlightBg: 'transparent',
-    highlightText: '#FBBF24',
-    underlineColor: '#4ADE80',
-    border: '#3C2D22',
-    grainAlpha: 18,
+    highlightText: '#FFFFFF',
+    underlineColor: '#FFFFFF',
+    border: '#262626',
+    grainAlpha: 0,
     isDark: true,
   },
   slate: {
-    label: 'Archival Indigo Ink',
-    bg: '#111827',
-    innerFrame: '#334155',
-    quoteBg: '#1E293B',
-    textPrimary: '#F8FAFC',
-    textSecondary: '#CBD5E1',
-    accent: '#93C5FD',
-    subheadingColor: '#7DD3FC',
+    label: 'Charcoal Print',
+    bg: '#171717',
+    innerFrame: '#404040',
+    quoteBg: '#262626',
+    textPrimary: '#FAFAFA',
+    textSecondary: '#D4D4D4',
+    accent: '#FFFFFF',
+    subheadingColor: '#FFFFFF',
     highlightBg: 'transparent',
-    highlightText: '#7DD3FC',
-    underlineColor: '#4ADE80',
-    border: '#334155',
-    grainAlpha: 16,
+    highlightText: '#FFFFFF',
+    underlineColor: '#FFFFFF',
+    border: '#404040',
+    grainAlpha: 0,
     isDark: true,
   },
 };
@@ -178,17 +178,10 @@ function getRasterPaperGrainUrl(isDark: boolean, alpha: number): string {
 
   for (let i = 0; i < data.length; i += 4) {
     const r = nextRand();
-    if (isDark) {
-      data[i] = 245;
-      data[i + 1] = 235;
-      data[i + 2] = 220;
-      data[i + 3] = r > 0.5 ? Math.round(r * alpha) : 0;
-    } else {
-      data[i] = 74;
-      data[i + 1] = 52;
-      data[i + 2] = 34;
-      data[i + 3] = r > 0.45 ? Math.round(r * alpha) : 0;
-    }
+    data[i] = 128;
+    data[i + 1] = 128;
+    data[i + 2] = 128;
+    data[i + 3] = r > 0.5 ? Math.round(r * alpha) : 0;
   }
 
   ctx.putImageData(imgData, 0, 0);
@@ -2376,9 +2369,9 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
 
   if (isLoadingPages) {
     return (
-      <div className="bg-[#FBF7EE] bg-paper-grain border border-[#E2D4C3] rounded-xl p-10 text-center space-y-3">
-        <Loader2 className="w-7 h-7 text-[#8C5A2B] animate-spin mx-auto" />
-        <p className="text-sm font-serif-body text-[#2A1E17]">
+      <div className="bg-white border border-neutral-200 rounded-xl p-10 text-center space-y-3">
+        <Loader2 className="w-7 h-7 text-black animate-spin mx-auto" />
+        <p className="text-sm text-black">
           Loading literal reading text for Pages {session.startPage}–{session.endPage}...
         </p>
       </div>
@@ -2387,15 +2380,15 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
 
   if (!pages || pages.length === 0) {
     return (
-      <div className="bg-[#FBF7EE] bg-paper-grain border border-[#E2D4C3] rounded-xl p-8 text-center space-y-4">
-        <div className="w-11 h-11 rounded-xl bg-[#F4EDE2] border border-[#E2D4C3] text-[#8C5A2B] flex items-center justify-center mx-auto">
+      <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center space-y-4">
+        <div className="w-11 h-11 rounded-xl bg-neutral-100 border border-neutral-200 text-black flex items-center justify-center mx-auto">
           <BookOpen className="w-5 h-5" />
         </div>
         <div className="max-w-lg mx-auto space-y-1.5">
-          <h4 className="text-lg font-serif-display font-bold text-[#2A1E17]">
+          <h4 className="text-lg font-bold text-black">
             Attach Book File to Load Literal Reading Text
           </h4>
-          <p className="text-xs text-[#5E5043] leading-relaxed">
+          <p className="text-xs text-neutral-600 leading-relaxed">
             This saved BLC circle does not have its literal book pages stored in the database yet. Select the PDF/TXT file once to typeset and save Pages {session.startPage}–{session.endPage} into book-formatted reading folios and PNG cards.
           </p>
         </div>
@@ -2412,30 +2405,30 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
             type="button"
             disabled={isAttachingFile}
             onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 text-xs font-semibold text-[#FBF7EE] bg-[#2A1E17] hover:bg-[#3D2C22] disabled:opacity-50 rounded-lg inline-flex items-center gap-2 transition-colors"
+            className="px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg inline-flex items-center gap-2 transition-colors"
           >
             {isAttachingFile ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4A373]" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                 <span>Indexing book pages...</span>
               </>
             ) : (
               <>
-                <Upload className="w-3.5 h-3.5 text-[#D4A373]" />
+                <Upload className="w-3.5 h-3.5 text-white" />
                 <span>Attach Book File ({plan.fileName})</span>
               </>
             )}
           </button>
         </div>
 
-        {attachError && <p className="text-xs text-red-700">{attachError}</p>}
+        {attachError && <p className="text-xs text-black bg-neutral-100 border border-neutral-300 rounded px-3 py-1.5 inline-block">{attachError}</p>}
       </div>
     );
   }
 
   if (parts.length === 0) {
     return (
-      <div className="bg-[#FBF7EE] bg-paper-grain border border-[#E2D4C3] rounded-xl p-8 text-center text-sm font-serif-body text-[#5E5043]">
+      <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center text-sm text-neutral-600">
         No extractable literal text was found inside Pages {session.startPage}–{session.endPage}.
       </div>
     );
@@ -2479,13 +2472,10 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
   return (
     <div className="space-y-5">
       {/* Control Strip */}
-      <section className="bg-[#FBF7EE]/90 border border-[#E2D4C3] rounded-xl p-3.5 sm:p-5 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-[#E8DDCB]">
+      <section className="bg-white border border-neutral-200 rounded-xl p-3.5 sm:p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-neutral-200">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-[#8C5A2B]">
-              Book Folio Edition · Literal Session Reading
-            </p>
-            <h4 className="text-lg sm:text-xl font-serif-display font-bold text-[#2A1E17] mt-0.5 tabular-nums">
+            <h4 className="text-lg sm:text-xl font-bold text-black tabular-nums">
               Pages {session.startPage}–{session.endPage} ·{' '}
               {ratio !== 'auto'
                 ? `${parts.length} Adaptive Folios (${ratio})`
@@ -2493,14 +2483,14 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
             </h4>
           </div>
 
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 bg-[#F4EDE2] border border-[#D8C8B4] rounded-lg self-start">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 bg-neutral-100 border border-neutral-200 rounded-lg self-start">
             <button
               type="button"
               onClick={() => setViewMode('card_deck')}
               className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 viewMode === 'card_deck'
-                  ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                  : 'text-[#5E5043] hover:text-[#2A1E17]'
+                  ? 'bg-black text-white'
+                  : 'text-neutral-600 hover:text-black'
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5" />
@@ -2511,8 +2501,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               onClick={() => setViewMode('all_parts')}
               className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 viewMode === 'all_parts'
-                  ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                  : 'text-[#5E5043] hover:text-[#2A1E17]'
+                  ? 'bg-black text-white'
+                  : 'text-neutral-600 hover:text-black'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -2522,50 +2512,50 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         </div>
 
         {/* Contextual Organization Toolbar */}
-        <div className="bg-[#F4EDE2]/70 border border-[#E2D4C3] rounded-lg p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[#2A1E17]">
+            <p className="text-xs font-semibold text-black">
               {aiParts && useAiFormatting
-                ? 'Book-Typeset Contextual AI Active (Jameel Noori Nastaliq / Serif · Dedicated Chapter Pages)'
-                : 'Book-Typeset Local Structuring Active (Jameel Noori Nastaliq & Serif)'}
+                ? 'Book-Typeset Contextual AI Active (Jameel Noori Nastaliq / Inter · Dedicated Chapter Pages)'
+                : 'Book-Typeset Local Structuring Active (Jameel Noori Nastaliq & Inter)'}
             </p>
-            <p className="text-[11px] text-[#5E5043]">
+            <p className="text-[11px] text-neutral-600">
               {isOrganizingAi && aiProgress
                 ? aiProgress
                 : hasLegacyEnglishTitlesOnUrdu
                 ? 'Click "Re-organize Like a Book" to refresh earlier saved page titles into Urdu script.'
-                : 'Structures literal passages into book folios with dedicated full chapter title pages, language-matched titles, and Nastaliq / Serif typography.'}
+                : 'Structures literal passages into book folios with dedicated full chapter title pages, language-matched titles, and Nastaliq / Inter typography.'}
             </p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-0.5">
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-[#2A1E17]">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-black">
                 <input
                   type="checkbox"
                   checked={fixGrammar}
                   disabled={isOrganizingAi || isExporting}
                   onChange={e => setFixGrammar(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#8C5A2B] rounded"
+                  className="w-3.5 h-3.5 accent-black rounded"
                 />
                 <span>Fix transcription, OCR &amp; grammar errors</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-[#2A1E17]">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-black">
                 <input
                   type="checkbox"
                   checked={writeContentInUrdu}
                   disabled={isOrganizingAi || isExporting}
                   onChange={e => setWriteContentInUrdu(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#8C5A2B] rounded"
+                  className="w-3.5 h-3.5 accent-black rounded"
                 />
                 <span>Write content in Urdu (اردو)</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-[#2A1E17]">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[11px] font-medium text-black">
                 <input
                   type="checkbox"
                   checked={injectPrompts}
                   disabled={isExporting}
                   onChange={e => setInjectPrompts(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#8C5A2B] rounded"
+                  className="w-3.5 h-3.5 accent-black rounded"
                 />
                 <span>Inject discussion prompts in reading</span>
               </label>
@@ -2574,15 +2564,15 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {aiParts && aiParts.length > 0 && (
-              <div className="inline-flex p-0.5 bg-[#E8DDCB] border border-[#D8C8B4] rounded-md text-[11px]">
+              <div className="inline-flex p-0.5 bg-neutral-200 border border-neutral-300 rounded-md text-[11px]">
                 <button
                   type="button"
                   disabled={isOrganizingAi || isExporting}
                   onClick={() => setUseAiFormatting(true)}
                   className={`px-2.5 py-1 rounded font-semibold transition-colors ${
                     useAiFormatting
-                      ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                      : 'text-[#5E5043] hover:text-[#2A1E17]'
+                      ? 'bg-black text-white'
+                      : 'text-neutral-700 hover:text-black'
                   }`}
                 >
                   Contextual AI
@@ -2593,8 +2583,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   onClick={() => setUseAiFormatting(false)}
                   className={`px-2.5 py-1 rounded font-semibold transition-colors ${
                     !useAiFormatting
-                      ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                      : 'text-[#5E5043] hover:text-[#2A1E17]'
+                      ? 'bg-black text-white'
+                      : 'text-neutral-700 hover:text-black'
                   }`}
                 >
                   Local Smart
@@ -2606,7 +2596,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               type="button"
               disabled={isOrganizingAi || isExporting}
               onClick={handleOrganizeContextually}
-              className="px-3 py-1.5 text-xs font-semibold text-[#FBF7EE] bg-[#8C5A2B] hover:bg-[#74481F] disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
             >
               {isOrganizingAi ? (
                 <>
@@ -2624,8 +2614,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         </div>
 
         {aiError && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+          <div className="p-3 rounded-lg bg-neutral-100 border border-black text-black text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-black mt-0.5" />
             <span>{aiError}</span>
           </div>
         )}
@@ -2633,14 +2623,14 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         {/* Configuration Controls */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
           <div>
-            <label className="block font-semibold text-[#2A1E17] mb-1">
+            <label className="block font-semibold text-black mb-1">
               Folio Length (Words / Page)
             </label>
             <select
               value={partSize}
               disabled={isExporting || isOrganizingAi}
               onChange={e => handleSizeChange(e.target.value as BlcLiteralPartSize)}
-              className="w-full min-h-[42px] px-3 py-2 bg-white border border-[#D8C8B4] rounded-lg text-[#2A1E17] font-medium text-xs sm:text-sm"
+              className="w-full min-h-[42px] px-3 py-2 bg-white border border-neutral-300 rounded-lg text-black font-medium text-xs sm:text-sm"
             >
               <option value="compact">Pocket Folio (~145 words · Mobile PNG)</option>
               <option value="standard">Octavo Page (~230 words · Balanced)</option>
@@ -2649,14 +2639,14 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-[#2A1E17] mb-1">
+            <label className="block font-semibold text-black mb-1">
               Paper &amp; Ink Palette
             </label>
             <select
               value={themeKey}
               disabled={isExporting}
               onChange={e => setThemeKey(e.target.value as PngCardTheme)}
-              className="w-full min-h-[42px] px-3 py-2 bg-white border border-[#D8C8B4] rounded-lg text-[#2A1E17] font-medium text-xs sm:text-sm"
+              className="w-full min-h-[42px] px-3 py-2 bg-white border border-neutral-300 rounded-lg text-black font-medium text-xs sm:text-sm"
             >
               {Object.entries(THEMES).map(([k, val]) => (
                 <option key={k} value={k}>
@@ -2667,7 +2657,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-[#2A1E17] mb-1">
+            <label className="block font-semibold text-black mb-1">
               PNG Frame Sizing &amp; Aspect Ratio
             </label>
             <select
@@ -2677,7 +2667,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 setRatio(e.target.value as PngRatio);
                 setIsMobileZoomed(false);
               }}
-              className="w-full min-h-[42px] px-3 py-2 bg-white border border-[#D8C8B4] rounded-lg text-[#2A1E17] font-medium text-xs sm:text-sm"
+              className="w-full min-h-[42px] px-3 py-2 bg-white border border-neutral-300 rounded-lg text-black font-medium text-xs sm:text-sm"
             >
               <option value="auto">Auto-Fit Book Page (Zero Cutoff)</option>
               <option value="4:5">4:5 Tall Folio (Instagram / Feed)</option>
@@ -2688,22 +2678,22 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         </div>
 
         {/* Batch & Session Export Buttons */}
-        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-[#E8DDCB]">
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-neutral-200">
           <div className="grid grid-cols-1 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               disabled={isExporting || isOrganizingAi}
               onClick={handleDownloadAllPngs}
-              className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#FBF7EE] bg-[#2A1E17] hover:bg-[#3D2C22] disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-1.5 active:bg-[#1A120E]"
+              className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-1.5"
             >
               {isExporting && exportProgress ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4A373]" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
                   <span>{exportProgress}</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5 text-[#D4A373]" />
+                  <Download className="w-3.5 h-3.5 text-white" />
                   <span>Download All {parts.length} Folios as PNGs</span>
                 </>
               )}
@@ -2713,16 +2703,16 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               type="button"
               disabled={isExporting || isOrganizingAi}
               onClick={handleDownloadSessionTxt}
-              className="min-h-[40px] px-3 py-2 text-xs font-semibold text-[#2A1E17] bg-[#F4EDE2] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-lg transition-colors flex items-center justify-center gap-1.5 active:bg-[#E8DDCB]"
+              className="min-h-[40px] px-3 py-2 text-xs font-semibold text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5"
             >
-              <FileText className="w-3.5 h-3.5 text-[#8C5A2B]" />
+              <FileText className="w-3.5 h-3.5 text-black" />
               <span>Download Text (.txt)</span>
             </button>
           </div>
 
           {statusFeedback && (
-            <span className="text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 self-start sm:self-auto">
-              <Check className="w-3.5 h-3.5" />
+            <span className="text-xs font-semibold text-black bg-neutral-100 border border-neutral-300 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 self-start sm:self-auto">
+              <Check className="w-3.5 h-3.5 text-black" />
               {statusFeedback}
             </span>
           )}
@@ -2733,20 +2723,20 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
       {viewMode === 'card_deck' && activePart && (
         <div className="space-y-4">
           {/* Part Jumper & Single-Part Actions */}
-          <div className="bg-[#F4EDE2] border border-[#E2D4C3] rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 disabled={isExporting || activePartIdx === 0}
                 onClick={() => setActivePartIdx(prev => Math.max(0, prev - 1))}
-                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-[#FBF7EE] border border-[#D8C8B4] text-[#2A1E17] disabled:opacity-40 hover:bg-[#E8DDCB] shrink-0 flex items-center justify-center active:bg-[#E8DDCB]"
+                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-white border border-neutral-300 text-black disabled:opacity-40 hover:bg-neutral-100 shrink-0 flex items-center justify-center"
                 aria-label="Previous reading folio"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
               <div className="min-w-0 flex-1">
-                <span className="text-xs sm:text-sm font-serif-display font-bold text-[#2A1E17] tabular-nums block truncate">
+                <span className="text-xs sm:text-sm font-bold text-black tabular-nums block truncate">
                   Folio {toRomanNumeral(activePart.partNumber)} of {toRomanNumeral(activePart.totalParts)}
                   {activePart.slideSplitTotal && activePart.slideSplitTotal > 1
                     ? ` · Part ${activePart.slideSplitIndex}/${activePart.slideSplitTotal}`
@@ -2762,7 +2752,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     : ''}
                   {activeDisplayTitle ? ` · ${activeDisplayTitle}` : ''}
                 </span>
-                <span className="text-[10.5px] sm:text-[11px] text-[#5E5043] tabular-nums block">
+                <span className="text-[10.5px] sm:text-[11px] text-neutral-600 tabular-nums block">
                   {activePart.startPage === activePart.endPage
                     ? `Page ${activePart.startPage}`
                     : `Pages ${activePart.startPage}–${activePart.endPage}`} · {activePart.wordCount} words
@@ -2774,7 +2764,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 type="button"
                 disabled={isExporting || activePartIdx >= parts.length - 1}
                 onClick={() => setActivePartIdx(prev => Math.min(parts.length - 1, prev + 1))}
-                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-[#FBF7EE] border border-[#D8C8B4] text-[#2A1E17] disabled:opacity-40 hover:bg-[#E8DDCB] shrink-0 flex items-center justify-center active:bg-[#E8DDCB]"
+                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-white border border-neutral-300 text-black disabled:opacity-40 hover:bg-neutral-100 shrink-0 flex items-center justify-center"
                 aria-label="Next reading folio"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -2786,9 +2776,9 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={() => handleCopyPartText(activePartIdx)}
-                className="min-h-[38px] px-2 py-1.5 text-xs font-medium text-[#2A1E17] bg-[#FBF7EE] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-lg flex items-center justify-center gap-1.5 active:bg-[#E8DDCB]"
+                className="min-h-[38px] px-2 py-1.5 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <Copy className="w-3.5 h-3.5 text-[#8C5A2B] shrink-0" />
+                <Copy className="w-3.5 h-3.5 text-black shrink-0" />
                 <span className="truncate">Copy Text</span>
               </button>
 
@@ -2796,9 +2786,9 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={handleCopyCurrentPng}
-                className="min-h-[38px] px-2 py-1.5 text-xs font-medium text-[#2A1E17] bg-[#FBF7EE] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-lg flex items-center justify-center gap-1.5 active:bg-[#E8DDCB]"
+                className="min-h-[38px] px-2 py-1.5 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-[#8C5A2B] shrink-0" />
+                <ImageIcon className="w-3.5 h-3.5 text-black shrink-0" />
                 <span className="truncate">Copy PNG</span>
               </button>
 
@@ -2806,9 +2796,9 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={handleDownloadCurrentPng}
-                className="min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-[#FBF7EE] bg-[#2A1E17] hover:bg-[#3D2C22] disabled:opacity-50 rounded-lg flex items-center justify-center gap-1.5 active:bg-[#1A120E]"
+                className="min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-[#D4A373] shrink-0" />
+                <Download className="w-3.5 h-3.5 text-white shrink-0" />
                 <span className="truncate">Save PNG</span>
               </button>
             </div>
@@ -2831,8 +2821,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   onClick={() => setActivePartIdx(idx)}
                   className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums max-w-[200px] sm:max-w-[240px] truncate ${
                     isSelected
-                      ? 'bg-[#2A1E17] text-[#FBF7EE] border-[#2A1E17]'
-                      : 'bg-[#FBF7EE] text-[#5E5043] border-[#D8C8B4] hover:border-[#8C5A2B]'
+                      ? 'bg-black text-white border-black'
+                      : 'bg-white text-neutral-700 border-neutral-200 hover:border-black'
                   }`}
                   title={chipTitle || `Folio ${toRomanNumeral(part.partNumber)}`}
                 >
@@ -2858,18 +2848,18 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           {/* Book Folio Canvas & Capture Target */}
           <div
             ref={canvasOuterRef}
-            className="bg-[#E4D7C4]/55 bg-paper-grain border border-[#D8C8B2] rounded-xl p-2.5 sm:p-6 overflow-hidden"
+            className="bg-neutral-100 border border-neutral-200 rounded-xl p-2.5 sm:p-6 overflow-hidden"
           >
             <div
               ref={canvasMeasureRef}
               className="w-full flex flex-col items-center justify-start space-y-2.5"
             >
             {ratio !== 'auto' && CARD_SPECS[ratio] && (
-              <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs font-sans-ui text-[#7A6B5D] px-0.5">
-                <span className="font-semibold text-[#8C5A2B] uppercase tracking-wider flex items-center gap-1.5 text-[11px]">
+              <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600 px-0.5">
+                <span className="font-semibold text-black uppercase tracking-wider flex items-center gap-1.5 text-[11px]">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>{CARD_SPECS[ratio].label}</span>
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#FBF7EE] border border-[#D8C8B4] text-[#2A1E17]">
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white border border-neutral-300 text-black">
                     {CARD_SPECS[ratio].aspect}
                   </span>
                 </span>
@@ -2880,16 +2870,16 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsMobileZoomed(prev => !prev)}
-                      className="min-h-[32px] px-2.5 py-1 text-[11px] font-semibold text-[#2A1E17] bg-[#FBF7EE] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-md transition-colors flex items-center gap-1 active:bg-[#E8DDCB]"
+                      className="min-h-[32px] px-2.5 py-1 text-[11px] font-semibold text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-md transition-colors flex items-center gap-1"
                     >
                       {isMobileZoomed ? (
                         <>
-                          <Minimize2 className="w-3 h-3 text-[#8C5A2B]" />
+                          <Minimize2 className="w-3 h-3 text-black" />
                           <span>Fit Ratio</span>
                         </>
                       ) : (
                         <>
-                          <Maximize2 className="w-3 h-3 text-[#8C5A2B]" />
+                          <Maximize2 className="w-3 h-3 text-black" />
                           <span>Inspect 100%</span>
                         </>
                       )}
@@ -3208,15 +3198,11 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
             }}
             className="border rounded-[4px] book-folio-shadow p-4 sm:p-8 space-y-4"
           >
-            <div className="text-center border-b border-[#D8C8B2] pb-4 space-y-1">
-              <p className="text-[10px] font-serif-body uppercase tracking-[0.18em] text-[#824F22]">
-                {plan.bookTitle}
-                {plan.author ? ` · ${plan.author}` : ''}
-              </p>
-              <h5 className="text-2xl font-serif-display font-semibold text-[#241912]">
+            <div className="text-center border-b border-neutral-200 pb-4 space-y-1">
+              <h5 className="text-2xl font-semibold text-black">
                 Contents — Session {session.sessionNumber}
               </h5>
-              <p className="text-xs font-serif-body italic text-[#5B4C3E] tabular-nums">
+              <p className="text-xs text-neutral-600 tabular-nums">
                 {baseParts.length} Book Folios
               </p>
             </div>
@@ -3235,23 +3221,23 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   <li key={part.partNumber}>
                     <a
                       href={`#blc-book-folio-${part.partNumber}`}
-                      className="group flex items-baseline gap-2.5 text-sm hover:text-[#824F22] transition-colors"
+                      className="group flex items-baseline gap-2.5 text-sm hover:text-neutral-600 transition-colors"
                     >
-                      <span className="font-serif-display font-semibold text-[#824F22] w-8 shrink-0 tabular-nums">
+                      <span className="font-semibold text-black w-8 shrink-0 tabular-nums">
                         {toRomanNumeral(part.partNumber)}.
                       </span>
                       <span
                         dir={titleIsUrdu ? 'rtl' : 'ltr'}
-                        className={`text-[#241912] group-hover:text-[#824F22] ${
+                        className={`text-black group-hover:underline ${
                           titleIsUrdu
                             ? 'font-urdu text-[17px] leading-[1.8]'
-                            : 'font-serif-body font-medium'
+                            : 'font-medium'
                         }`}
                       >
                         {validTitle || `Folio ${toRomanNumeral(part.partNumber)}`}
                       </span>
-                      <span className="flex-1 border-b border-dotted border-[#CBBAA3] mx-1" />
-                      <span className="text-xs font-serif-body italic text-[#5B4C3E] tabular-nums shrink-0">
+                      <span className="flex-1 border-b border-dotted border-neutral-300 mx-1" />
+                      <span className="text-xs text-neutral-600 tabular-nums shrink-0">
                         {part.isSessionCoverPage
                           ? 'Session Cover'
                           : part.isBookIndexPage
@@ -3302,18 +3288,18 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopyPartText(idx, true)}
-                      className="px-2.5 py-1 text-xs font-medium text-[#2A1E17] bg-[#FBF7EE] hover:bg-[#E8DDCB] border border-[#D8C8B4] rounded-md flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-md flex items-center gap-1"
                     >
-                      <Copy className="w-3 h-3 text-[#8C5A2B]" />
+                      <Copy className="w-3 h-3 text-black" />
                       <span>Copy</span>
                     </button>
                     <button
                       type="button"
                       disabled={isExporting}
                       onClick={() => handleExportSingleFromList(idx)}
-                      className="px-2.5 py-1 text-xs font-semibold text-[#FBF7EE] bg-[#2A1E17] hover:bg-[#3D2C22] disabled:opacity-50 rounded-md flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-md flex items-center gap-1"
                     >
-                      <Download className="w-3 h-3 text-[#D4A373]" />
+                      <Download className="w-3 h-3 text-white" />
                       <span>Save PNG</span>
                     </button>
                   </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Calendar,
   Check,
   CheckCircle2,
@@ -17,7 +18,6 @@ import {
   Sparkles,
   Trash2,
   X,
-  AlertCircle,
 } from 'lucide-react';
 import { BookAnalysis } from '../types/book';
 import { BlcPlan } from '../types/blc';
@@ -144,12 +144,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   const [editParagraphsText, setEditParagraphsText] = useState<string>('');
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
 
-  // Minimized-by-default accordion & quick discovery controls
+  // Two-pane desktop + collapsed-by-default accordion state
   const [expandedPostIds, setExpandedPostIds] = useState<Set<string>>(() => new Set());
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [noteSearch, setNoteSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'planned' | 'posted'>('all');
 
-  // Sync local state when switching books or loading saved deck
   useEffect(() => {
     setDeck(savedDeck || null);
     setShowConfig(!savedDeck);
@@ -164,13 +164,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
     }
     setEditingPostId(null);
     setExpandedPostIds(new Set());
+    setSelectedPostId(null);
     setNoteSearch('');
     setStatusFilter('all');
     setConfirmDelete(false);
     setErrorMsg(null);
   }, [savedDeck, bookTitle, isUrdu]);
 
-  // Load BLC pages from Firestore when a BLC plan is linked
   useEffect(() => {
     let cancelled = false;
     if (!blcPlan?.id || !isBlcAuthorized) {
@@ -309,6 +309,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
       await persistDeck(generatedDeck);
       setExpandedPostIds(new Set());
+      setSelectedPostId(null);
       setShowConfig(false);
       setSubTab('posts');
     } catch (err: any) {
@@ -357,6 +358,8 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   };
 
   const handleStartEdit = (post: WisdomNotePost) => {
+    setSelectedPostId(post.id);
+    setExpandedPostIds(prev => new Set(prev).add(post.id));
     setEditingPostId(post.id);
     setEditTopic(post.topic);
     setEditParagraphsText(post.paragraphs.join('\n\n'));
@@ -394,29 +397,27 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   }, [deck]);
 
   const postedCount = deck?.schedule.filter(s => s.posted).length || 0;
-  const safeFileSlug = bookTitle
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40) || 'wisdom-notes';
+  const safeFileSlug =
+    bookTitle
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40) || 'wisdom-notes';
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#E2D4C3]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
         <div className="space-y-1 min-w-0">
-          <p className="text-[11px] font-sans-ui font-semibold uppercase tracking-[0.14em] text-[#8C5A2B]">
-            Wisdom Notes
-          </p>
-          <h1 className="font-serif-display font-bold text-2xl sm:text-3xl text-[#2A1E17] leading-tight">
+          <h1 className="font-bold text-2xl sm:text-3xl tracking-tight text-black leading-tight">
             {bookTitle}
           </h1>
-          <p className="text-xs font-sans-ui text-[#7A6B5D] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <p className="text-xs text-neutral-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
             <span>{author}</span>
             {deck && (
               <>
                 <span>·</span>
-                <span>{deck.posts.length} posts</span>
+                <span>{deck.posts.length} notes</span>
                 <span>·</span>
                 <span>{getCadenceLabel(deck.postingCadence)}</span>
                 <span>·</span>
@@ -439,12 +440,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     'all-posts'
                   )
                 }
-                className="min-h-[44px] px-3.5 rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] hover:bg-[#F4EDE2] text-xs font-medium text-[#2A1E17] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 {copiedId === 'all-posts' ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                  <Check className="w-3.5 h-3.5 text-black" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5 text-[#8C5A2B]" />
+                  <Copy className="w-3.5 h-3.5 text-black" />
                 )}
                 <span>{copiedId === 'all-posts' ? 'Copied All' : 'Copy All'}</span>
               </button>
@@ -452,9 +453,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleDownloadFile(exportWisdomNotesText(deck), `${safeFileSlug}-wisdom-notes.txt`)}
-                className="min-h-[44px] px-3.5 rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] hover:bg-[#F4EDE2] text-xs font-medium text-[#2A1E17] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-[#8C5A2B]" />
+                <Download className="w-3.5 h-3.5 text-black" />
                 <span>Export .txt</span>
               </button>
             </>
@@ -463,36 +464,35 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           <button
             type="button"
             onClick={() => setShowConfig(v => !v)}
-            className="min-h-[44px] px-4 rounded-lg bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FBF7EE] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#D4A373]" />
-            <span>{deck ? (showConfig ? 'Hide Generator' : 'New Deck') : 'Generate Deck'}</span>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{deck ? (showConfig ? 'Hide Generator' : 'New Deck') : 'New Note Deck'}</span>
           </button>
         </div>
       </div>
 
-      {/* Sync / Auth Notice (compact inline hairline note) */}
       {!isBlcAuthorized && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-[#E8DDCB] text-xs text-[#6B5B4D]">
-          <span>Sign in with an authorized Google account to save Wisdom Notes decks across devices.</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-neutral-200 text-xs text-neutral-600">
+          <span>Sign in with an authorized Google account to persist Wisdom Notes across devices.</span>
           <button
             type="button"
             onClick={signInWithGoogle}
-            className="min-h-[40px] px-3.5 rounded-lg border border-[#D8C8B4] bg-[#F4EDE2] hover:bg-[#E8DDCB] text-[#2A1E17] font-medium whitespace-nowrap w-fit cursor-pointer"
+            className="min-h-[44px] px-4 rounded-lg border border-neutral-300 bg-neutral-100 hover:border-black text-black font-semibold whitespace-nowrap w-fit cursor-pointer"
           >
-            Sign In
+            Sign In with Google
           </button>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-red-700 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-neutral-100 border border-black text-xs text-black flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-black shrink-0 mt-0.5" />
           <span className="flex-1">{errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg(null)}
-            className="text-red-700 hover:text-red-900 cursor-pointer"
+            className="text-neutral-600 hover:text-black cursor-pointer"
             aria-label="Dismiss error"
           >
             <X className="w-4 h-4" />
@@ -502,27 +502,26 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
       {/* Generator Panel */}
       {showConfig && (
-        <section className="border border-[#E2D4C3] bg-[#F4EDE2]/70 rounded-xl p-4 sm:p-6 space-y-5">
+        <section className="border border-neutral-200 bg-neutral-50 rounded-xl p-4 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="font-serif-display font-bold text-xl text-[#2A1E17]">
-                Generate Verbatim Wisdom Notes
+              <h2 className="font-bold text-xl text-black">
+                Curate Multi-Paragraph Wisdom Notes
               </h2>
-              <p className="text-xs font-sans-ui text-[#6B5B4D] mt-0.5">
-                Extracts ~97% original book wording into The Wisdom Lounge format with a complete sharing schedule.
+              <p className="text-xs text-neutral-600 mt-0.5">
+                Selects significant passages across the entire book (~97% original wording) in The Wisdom Lounge format with a cadence schedule.
               </p>
             </div>
             {isSaving && (
-              <span className="text-xs text-[#8C5A2B] inline-flex items-center gap-1.5">
+              <span className="text-xs text-black inline-flex items-center gap-1.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 Saving...
               </span>
             )}
           </div>
 
-          {/* Source Picker */}
           <div className="space-y-2">
-            <label className="block text-[11px] font-sans-ui font-semibold uppercase tracking-wider text-[#6B5B4D]">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-600">
               Text Source
             </label>
             <div className="flex flex-wrap gap-2">
@@ -530,10 +529,10 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSourceOption('auto_analysis')}
-                  className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                  className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                     sourceOption === 'auto_analysis'
-                      ? 'bg-[#2A1E17] text-[#FBF7EE] border-[#2A1E17]'
-                      : 'bg-[#FBF7EE] text-[#2A1E17] border-[#D8C8B4] hover:border-[#8C5A2B]'
+                      ? 'bg-black text-white border-black'
+                      : 'bg-white text-black border-neutral-300 hover:border-black'
                   }`}
                 >
                   Analysis Extract ({Math.round(analysisSource.text.length / 1000)}k chars)
@@ -544,10 +543,10 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSourceOption('blc_pages')}
-                  className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                  className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                     sourceOption === 'blc_pages'
-                      ? 'bg-[#2A1E17] text-[#FBF7EE] border-[#2A1E17]'
-                      : 'bg-[#FBF7EE] text-[#2A1E17] border-[#D8C8B4] hover:border-[#8C5A2B]'
+                      ? 'bg-black text-white border-black'
+                      : 'bg-white text-black border-neutral-300 hover:border-black'
                   }`}
                 >
                   {blcPagesLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -560,10 +559,10 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSourceOption('custom')}
-                className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                   sourceOption === 'custom'
-                    ? 'bg-[#2A1E17] text-[#FBF7EE] border-[#2A1E17]'
-                    : 'bg-[#FBF7EE] text-[#2A1E17] border-[#D8C8B4] hover:border-[#8C5A2B]'
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-black border-neutral-300 hover:border-black'
                 }`}
               >
                 Paste Excerpt
@@ -575,46 +574,45 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 value={customSourceText}
                 onChange={e => setCustomSourceText(e.target.value)}
                 rows={6}
-                placeholder="Paste chapters or passages from the book to preserve verbatim in Wisdom Notes..."
-                className="w-full mt-2 rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] p-3 text-sm font-serif-body text-[#2A1E17] placeholder-[#9A8B7C] focus:outline-none focus:border-[#8C5A2B]"
+                placeholder="Paste substantive passages from the book to curate verbatim Wisdom Notes..."
+                className="w-full mt-2 rounded-lg border border-neutral-300 bg-white p-3 text-sm text-black placeholder-neutral-400 focus:outline-none focus:border-black"
               />
             )}
 
             {sourceOption !== 'custom' && activeSource.text.length < 120 && !blcPagesLoading && (
-              <p className="text-xs text-[#8C5A2B] pt-1">
+              <p className="text-xs text-neutral-700 pt-1">
                 No extracted text found in this source yet. Choose &ldquo;Paste Excerpt&rdquo;
                 {onOpenImport ? ' or upload the manuscript.' : '.'}
               </p>
             )}
           </div>
 
-          {/* Controls Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-[#5E5043] uppercase tracking-wider text-[11px]">
-                Number of Posts
+              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+                Number of Notes
               </span>
               <select
                 value={postCount}
                 onChange={e => setPostCount(Number(e.target.value))}
-                className="w-full min-h-[44px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-sm text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
               >
                 {[5, 8, 10, 12, 15, 20].map(n => (
                   <option key={n} value={n}>
-                    {n} posts
+                    {n} notes
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-[#5E5043] uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
                 Posting Cadence
               </span>
               <select
                 value={cadence}
                 onChange={e => setCadence(e.target.value as WisdomNotesCadence)}
-                className="w-full min-h-[44px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-sm text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
               >
                 <option value="daily">Daily</option>
                 <option value="every_other_day">Every other day</option>
@@ -625,19 +623,19 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             </label>
 
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-[#5E5043] uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
                 Start Date
               </span>
               <input
                 type="date"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
-                className="w-full min-h-[44px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-sm text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
               />
             </label>
 
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-[#5E5043] uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
                 Preferred Time
               </span>
               <input
@@ -645,20 +643,20 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 value={preferredTime}
                 onChange={e => setPreferredTime(e.target.value)}
                 placeholder="08:30 AM"
-                className="w-full min-h-[44px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-sm text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-[#5E5043] uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
                 Language
               </span>
               <select
                 value={languageMode}
                 onChange={e => setLanguageMode(e.target.value as WisdomNotesLanguageMode)}
-                className="w-full min-h-[44px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-sm text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
               >
                 <option value="auto">Auto (match book)</option>
                 <option value="en">English</option>
@@ -667,38 +665,38 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             </label>
 
             <label className="sm:col-span-2 space-y-1.5 text-xs">
-              <span className="font-semibold text-[#5E5043] uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
                 Optional Focus
               </span>
               <input
                 type="text"
                 value={focusNotes}
                 onChange={e => setFocusNotes(e.target.value)}
-                placeholder="e.g., focus on passages about patience, community, and leadership"
-                className="w-full min-h-[44px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-sm text-[#2A1E17] placeholder-[#9A8B7C] focus:outline-none focus:border-[#8C5A2B]"
+                placeholder="e.g., passages on sincerity, stewardship, and community"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black placeholder-neutral-400 focus:outline-none focus:border-black"
               />
             </label>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-            <p className="text-[11px] font-sans-ui text-[#7A6B5D]">
-              Exact template applied: ✦ Wisdom Notes ✦ · ۞ Topic ۞ · ۞ Author ۞ · ✦ P1… · THE WISDOM LOUNGE
+            <p className="text-[11px] text-neutral-500">
+              Formatted strictly in The Wisdom Lounge structure · Multi-paragraph depth
             </p>
             <button
               type="button"
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="min-h-[44px] px-5 rounded-lg bg-[#2A1E17] hover:bg-[#3D2C22] disabled:opacity-60 text-[#FBF7EE] text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               {isGenerating ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-[#D4A373]" />
-                  <span>Crafting Wisdom Notes...</span>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Curating Notes...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-[#D4A373]" />
-                  <span>{deck ? 'Regenerate Wisdom Notes' : 'Generate Wisdom Notes'}</span>
+                  <Sparkles className="w-4 h-4" />
+                  <span>{deck ? 'Regenerate Notes' : 'Generate Wisdom Notes'}</span>
                 </>
               )}
             </button>
@@ -706,36 +704,48 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
         </section>
       )}
 
+      {/* Helpful non-empty placeholder when no deck exists yet */}
+      {!deck && !showConfig && (
+        <div className="border border-dashed border-neutral-300 bg-neutral-50 rounded-xl p-8 text-center space-y-3">
+          <p className="font-bold text-xl text-black">
+            No notes created yet — click New Note Deck to begin
+          </p>
+          <p className="text-sm text-neutral-600 max-w-md mx-auto">
+            Curate substantive multi-paragraph excerpts directly from “{bookTitle}” with a complete sharing schedule.
+          </p>
+        </div>
+      )}
+
       {/* Deck Tabs & Content */}
       {deck && (
         <div className="space-y-5">
-          {/* Clean underline segmented tabs */}
-          <div className="flex items-center justify-between gap-4 border-b border-[#E2D4C3]">
+          {/* Subviews: Notes vs Posting Schedule */}
+          <div className="flex items-center justify-between gap-4 border-b border-neutral-200">
             <div className="flex items-center gap-6">
               <button
                 type="button"
                 onClick={() => setSubTab('posts')}
-                className={`min-h-[44px] text-sm font-sans-ui inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer -mb-px ${
+                className={`min-h-[44px] text-sm inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer -mb-px ${
                   subTab === 'posts'
-                    ? 'border-[#8C5A2B] text-[#2A1E17] font-semibold'
-                    : 'border-transparent text-[#7A6B5D] hover:text-[#2A1E17]'
+                    ? 'border-black text-black font-semibold'
+                    : 'border-transparent text-neutral-500 hover:text-black'
                 }`}
               >
                 <FileText className="w-4 h-4" />
-                <span>Posts ({deck.posts.length})</span>
+                <span>Notes ({deck.posts.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setSubTab('schedule')}
-                className={`min-h-[44px] text-sm font-sans-ui inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer -mb-px ${
+                className={`min-h-[44px] text-sm inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer -mb-px ${
                   subTab === 'schedule'
-                    ? 'border-[#8C5A2B] text-[#2A1E17] font-semibold'
-                    : 'border-transparent text-[#7A6B5D] hover:text-[#2A1E17]'
+                    ? 'border-black text-black font-semibold'
+                    : 'border-transparent text-neutral-500 hover:text-black'
                 }`}
               >
                 <Calendar className="w-4 h-4" />
-                <span>Posting Plan ({postedCount}/{deck.posts.length})</span>
+                <span>Posting Schedule ({postedCount}/{deck.posts.length})</span>
               </button>
             </div>
 
@@ -748,14 +758,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                       setConfirmDelete(false);
                       void onDeleteDeck(deck.id);
                     }}
-                    className="min-h-[36px] px-2.5 rounded-lg bg-red-600 text-white font-medium cursor-pointer"
+                    className="min-h-[40px] px-3 rounded-lg bg-black text-white font-semibold cursor-pointer"
                   >
                     Delete
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="min-h-[36px] px-2 text-[#6B5B4D] hover:text-[#2A1E17] cursor-pointer"
+                    className="min-h-[40px] px-2.5 text-neutral-600 hover:text-black cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -764,7 +774,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-[44px] px-2 text-xs text-[#8C7A6B] hover:text-red-700 inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] px-2 text-xs text-neutral-500 hover:text-black inline-flex items-center gap-1 cursor-pointer"
                   title="Delete Wisdom Notes deck"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -775,12 +785,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           </div>
 
           {deck.strategySummary && (
-            <p className="font-serif-body text-sm text-[#5E5043] leading-relaxed max-w-3xl">
+            <p className="text-sm text-neutral-600 leading-relaxed max-w-3xl">
               {deck.strategySummary}
             </p>
           )}
 
-          {/* TAB 1: POSTS (minimized by default for fast scanning & lookup) */}
+          {/* TAB 1: TWO-PANE DESKTOP / COLLAPSED LIST MOBILE */}
           {subTab === 'posts' && (() => {
             const q = noteSearch.trim().toLowerCase();
             const filteredPosts = deck.posts.filter(post => {
@@ -801,10 +811,20 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               filteredPosts.every(p => expandedPostIds.has(p.id));
 
             const toggleExpand = (postId: string) => {
+              setSelectedPostId(postId);
               setExpandedPostIds(prev => {
                 const next = new Set(prev);
                 if (next.has(postId)) next.delete(postId);
                 else next.add(postId);
+                return next;
+              });
+            };
+
+            const selectForDesktopPane = (postId: string) => {
+              setSelectedPostId(postId);
+              setExpandedPostIds(prev => {
+                const next = new Set(prev);
+                next.add(postId);
                 return next;
               });
             };
@@ -814,28 +834,34 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 setExpandedPostIds(new Set());
               } else {
                 setExpandedPostIds(new Set(filteredPosts.map(p => p.id)));
+                if (filteredPosts[0]) setSelectedPostId(filteredPosts[0].id);
               }
             };
 
+            const activeDesktopPost =
+              filteredPosts.find(p => p.id === selectedPostId && expandedPostIds.has(p.id)) ||
+              filteredPosts.find(p => expandedPostIds.has(p.id)) ||
+              null;
+
             return (
-              <div className="space-y-3">
-                {/* Compact Search / Filter / Expand Toolbar */}
+              <div className="space-y-4">
+                {/* Search / Filter / Expand Toolbar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-[#8C7A6B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-neutral-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={noteSearch}
                       onChange={e => setNoteSearch(e.target.value)}
                       placeholder="Find a note by topic or phrase..."
-                      className="w-full min-h-[40px] pl-9 pr-8 rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] text-xs font-sans-ui text-[#2A1E17] placeholder-[#9A8B7C] focus:outline-none focus:border-[#8C5A2B]"
+                      className="w-full min-h-[44px] ps-9 pe-8 rounded-lg border border-neutral-300 bg-white text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
                     />
                     {noteSearch && (
                       <button
                         type="button"
                         onClick={() => setNoteSearch('')}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#8C7A6B] hover:text-[#2A1E17] cursor-pointer"
-                        aria-label="Clear search"
+                        className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-neutral-500 hover:text-black cursor-pointer"
+                        aria-label="Clear note search"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -843,16 +869,16 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-2">
-                    <div className="inline-flex items-center rounded-lg border border-[#D8C8B4] bg-[#F4EDE2]/70 p-0.5 text-xs">
+                    <div className="inline-flex items-center rounded-lg border border-neutral-300 bg-neutral-100 p-0.5 text-xs">
                       {(['all', 'planned', 'posted'] as const).map(mode => (
                         <button
                           key={mode}
                           type="button"
                           onClick={() => setStatusFilter(mode)}
-                          className={`min-h-[34px] px-2.5 rounded-md font-medium capitalize transition-colors cursor-pointer ${
+                          className={`min-h-[38px] px-3 rounded-md font-semibold capitalize transition-colors cursor-pointer ${
                             statusFilter === mode
-                              ? 'bg-[#2A1E17] text-[#FBF7EE]'
-                              : 'text-[#6B5B4D] hover:text-[#2A1E17]'
+                              ? 'bg-black text-white'
+                              : 'text-neutral-600 hover:text-black'
                           }`}
                         >
                           {mode}
@@ -863,238 +889,331 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     <button
                       type="button"
                       onClick={toggleExpandAll}
-                      className="min-h-[36px] px-2.5 text-xs font-medium text-[#8C5A2B] hover:text-[#2A1E17] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                      className="min-h-[44px] px-3 text-xs font-semibold text-black hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                     >
                       {allExpanded ? (
                         <>
-                          <ChevronUp className="w-3.5 h-3.5" />
-                          <span>Collapse all</span>
+                          <ChevronUp className="w-4 h-4" />
+                          <span>Collapse All</span>
                         </>
                       ) : (
                         <>
-                          <ChevronDown className="w-3.5 h-3.5" />
-                          <span>Expand all</span>
+                          <ChevronDown className="w-4 h-4" />
+                          <span>Expand All</span>
                         </>
                       )}
                     </button>
                   </div>
                 </div>
 
-                {/* Minimized-by-default hairline accordion list */}
                 {filteredPosts.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-[#7A6B5D] border-y border-[#E2D4C3]">
-                    No Wisdom Notes match your filter.
+                  <p className="py-12 text-center text-sm text-neutral-500 border-y border-neutral-200">
+                    No Wisdom Notes match your current search or filter.
                   </p>
                 ) : (
-                  <div className="border-y border-[#E2D4C3] divide-y divide-[#E2D4C3]">
-                    {filteredPosts.map(post => {
-                      const sch = scheduleByPostId.get(post.id);
-                      const isExpanded = expandedPostIds.has(post.id) || editingPostId === post.id;
-                      const isEditing = editingPostId === post.id;
-                      const isRtl =
-                        deck.language === 'ur' || /[\u0600-\u06FF]{8,}/.test(post.formattedPost);
-                      const wordCount = countWords(post.paragraphs);
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    {/* LEFT PANE: Collapsed List by Default */}
+                    <div className="lg:col-span-5 border border-neutral-200 rounded-xl overflow-hidden divide-y divide-neutral-200 bg-white">
+                      {filteredPosts.map(post => {
+                        const sch = scheduleByPostId.get(post.id);
+                        const isExpanded = expandedPostIds.has(post.id) || editingPostId === post.id;
+                        const isEditing = editingPostId === post.id;
+                        const isActiveDesktop = activeDesktopPost?.id === post.id;
+                        const isRtl =
+                          deck.language === 'ur' || /[\u0600-\u06FF]{8,}/.test(post.formattedPost);
+                        const wordCount = countWords(post.paragraphs);
 
-                      return (
-                        <article key={post.id} className="bg-[#FBF7EE]">
-                          {/* Compact Collapsed Header Row (tap anywhere to expand/collapse) */}
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            aria-expanded={isExpanded}
-                            onClick={() => toggleExpand(post.id)}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                toggleExpand(post.id);
-                              }
-                            }}
-                            className={`px-3 sm:px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                              isExpanded ? 'bg-[#F4EDE2]/80' : 'hover:bg-[#F4EDE2]/50'
-                            }`}
-                          >
-                            <div className="flex items-start gap-3 min-w-0 flex-1">
-                              <span className="font-sans-ui text-xs font-semibold text-[#8C5A2B] tabular-nums pt-1 shrink-0 w-6">
-                                {String(post.order).padStart(2, '0')}
-                              </span>
+                        return (
+                          <article key={post.id}>
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              aria-expanded={isExpanded}
+                              onClick={() => {
+                                if (window.innerWidth >= 1024) {
+                                  selectForDesktopPane(post.id);
+                                } else {
+                                  toggleExpand(post.id);
+                                }
+                              }}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  if (window.innerWidth >= 1024) selectForDesktopPane(post.id);
+                                  else toggleExpand(post.id);
+                                }
+                              }}
+                              className={`px-3.5 py-3 flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                                isActiveDesktop || isExpanded
+                                  ? 'bg-neutral-100'
+                                  : 'hover:bg-neutral-50'
+                              }`}
+                            >
+                              <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                                <span className="text-xs font-bold text-black tabular-nums pt-0.5 shrink-0 w-5">
+                                  {String(post.order).padStart(2, '0')}
+                                </span>
 
-                              <div className="min-w-0 flex-1 space-y-0.5">
-                                <h3
-                                  dir={isRtl ? 'rtl' : 'ltr'}
-                                  className={`font-serif-display font-bold text-base sm:text-lg text-[#2A1E17] leading-snug ${
-                                    sch?.posted ? 'line-through opacity-60' : ''
-                                  } ${isRtl ? 'font-urdu text-right' : 'truncate sm:whitespace-normal'}`}
-                                >
-                                  {post.topic}
-                                </h3>
-                                <p className="text-[11px] font-sans-ui text-[#7A6B5D] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                  {sch && (
-                                    <span>
-                                      {sch.scheduledDate} · {sch.dayOfWeek.slice(0, 3)}
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <h3
+                                    dir={isRtl ? 'rtl' : 'ltr'}
+                                    className={`font-semibold text-sm text-black leading-snug ${
+                                      sch?.posted ? 'line-through opacity-50' : ''
+                                    } ${isRtl ? 'font-urdu text-right' : 'truncate'}`}
+                                  >
+                                    {post.topic}
+                                  </h3>
+                                  <p className="text-[11px] text-neutral-500 flex flex-wrap items-center gap-x-1.5 tabular-nums">
+                                    {sch && <span>{sch.scheduledDate}</span>}
+                                    {sch && <span>·</span>}
+                                    <span>{wordCount} words</span>
+                                    <span>·</span>
+                                    <span className={sch?.posted ? 'text-black font-semibold' : ''}>
+                                      {sch?.posted ? 'Posted' : 'Planned'}
                                     </span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Inline actions */}
+                              <div
+                                className="flex items-center gap-0.5 shrink-0"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => handleTogglePosted(post.id)}
+                                  title={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
+                                  aria-label={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 cursor-pointer"
+                                >
+                                  {sch?.posted ? (
+                                    <CheckCircle2 className="w-4 h-4 text-black" />
+                                  ) : (
+                                    <Circle className="w-4 h-4 text-neutral-400" />
                                   )}
-                                  {sch && <span>·</span>}
-                                  <span>{post.paragraphs.length} paras</span>
-                                  <span>·</span>
-                                  <span>{wordCount} words</span>
-                                  {post.sourceRefs?.length > 0 && (
-                                    <>
-                                      <span className="hidden sm:inline">·</span>
-                                      <span className="hidden sm:inline truncate max-w-[200px]">
-                                        {post.sourceRefs[0]}
-                                      </span>
-                                    </>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEdit(post)}
+                                  title="Edit note"
+                                  aria-label="Edit note"
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 text-neutral-600 hover:text-black cursor-pointer"
+                                >
+                                  <Edit3 className="w-4 h-4" />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopy(post.formattedPost, post.id)}
+                                  title="Copy formatted note"
+                                  aria-label="Copy formatted note"
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 text-neutral-600 hover:text-black cursor-pointer"
+                                >
+                                  {copiedId === post.id ? (
+                                    <Check className="w-4 h-4 text-black" />
+                                  ) : (
+                                    <Copy className="w-4 h-4" />
                                   )}
-                                </p>
+                                </button>
                               </div>
                             </div>
 
-                            <div
-                              className="flex items-center gap-1 shrink-0"
-                              onClick={e => e.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => handleTogglePosted(post.id)}
-                                title={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
-                                aria-label={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
-                                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg hover:bg-[#E8DDCB] cursor-pointer"
-                              >
-                                {sch?.posted ? (
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                                ) : (
-                                  <Circle className="w-4 h-4 text-[#B8A692]" />
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(post.formattedPost, post.id)}
-                                title="Copy formatted post"
-                                aria-label="Copy formatted post"
-                                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg hover:bg-[#E8DDCB] text-[#5E5043] hover:text-[#2A1E17] cursor-pointer"
-                              >
-                                {copiedId === post.id ? (
-                                  <Check className="w-4 h-4 text-emerald-700" />
-                                ) : (
-                                  <Copy className="w-4 h-4" />
-                                )}
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => toggleExpand(post.id)}
-                                aria-label={isExpanded ? 'Collapse note' : 'Expand note'}
-                                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg hover:bg-[#E8DDCB] text-[#8C5A2B] cursor-pointer"
-                              >
-                                {isExpanded ? (
-                                  <ChevronUp className="w-4 h-4" />
-                                ) : (
-                                  <ChevronDown className="w-4 h-4" />
-                                )}
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Expanded Post Body */}
-                          {isExpanded && (
-                            <div className="border-t border-[#E8DDCB] bg-[#FBF7EE]">
-                              {isEditing ? (
-                                <div className="p-4 sm:p-6 space-y-3">
-                                  <label className="block space-y-1 text-xs">
-                                    <span className="font-semibold text-[#5E5043]">Topic</span>
-                                    <input
-                                      type="text"
-                                      value={editTopic}
-                                      onChange={e => setEditTopic(e.target.value)}
-                                      className="w-full min-h-[42px] rounded-lg border border-[#D8C8B4] bg-white px-3 text-sm text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B]"
-                                    />
-                                  </label>
-                                  <label className="block space-y-1 text-xs">
-                                    <span className="font-semibold text-[#5E5043]">
-                                      Paragraphs (separate each paragraph with a blank line — ✦ added automatically)
-                                    </span>
-                                    <textarea
-                                      value={editParagraphsText}
-                                      onChange={e => setEditParagraphsText(e.target.value)}
-                                      rows={12}
-                                      dir={isRtl ? 'rtl' : 'ltr'}
-                                      className={`w-full rounded-lg border border-[#D8C8B4] bg-white p-3 text-sm leading-relaxed text-[#2A1E17] focus:outline-none focus:border-[#8C5A2B] ${
-                                        isRtl ? 'font-urdu text-right' : 'font-serif-body'
-                                      }`}
-                                    />
-                                  </label>
-                                  <div className="flex justify-end gap-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingPostId(null)}
-                                      className="min-h-[42px] px-3 rounded-lg text-xs text-[#6B5B4D] hover:text-[#2A1E17] cursor-pointer"
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSaveEdit(post.id)}
-                                      className="min-h-[42px] px-4 rounded-lg bg-[#2A1E17] text-[#FBF7EE] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                                    >
-                                      <Save className="w-3.5 h-3.5 text-[#D4A373]" />
-                                      <span>Save Format</span>
-                                    </button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div className="px-4 sm:px-7 py-5 sm:py-6 space-y-4">
-                                  <div
-                                    dir={isRtl ? 'rtl' : 'ltr'}
-                                    className={`whitespace-pre-wrap text-[15px] sm:text-base leading-[1.8] text-[#2A1E17] ${
-                                      isRtl
-                                        ? 'font-urdu text-right leading-[2.15]'
-                                        : 'font-serif-body text-left'
-                                    }`}
-                                  >
-                                    {post.formattedPost}
-                                  </div>
-
-                                  <div className="pt-3 border-t border-[#E8DDCB] flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span className="text-[#7A6B5D]">
-                                      {deck.language === 'ur'
-                                        ? '~97% faithful Urdu'
-                                        : typeof post.originalityPct === 'number'
-                                        ? `~${post.originalityPct}% verbatim match`
-                                        : 'Verbatim excerpt'}
-                                      {sch ? ` · ${sch.timeSlot} · ${sch.channel}` : ''}
-                                    </span>
-
-                                    <div className="flex items-center gap-2">
+                            {/* Mobile Inline Accordion Body */}
+                            {isExpanded && (
+                              <div className="lg:hidden border-t border-neutral-200 bg-white">
+                                {isEditing ? (
+                                  <div className="p-4 space-y-3">
+                                    <label className="block space-y-1 text-xs">
+                                      <span className="font-semibold text-neutral-700">Topic</span>
+                                      <input
+                                        type="text"
+                                        value={editTopic}
+                                        onChange={e => setEditTopic(e.target.value)}
+                                        className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black"
+                                      />
+                                    </label>
+                                    <label className="block space-y-1 text-xs">
+                                      <span className="font-semibold text-neutral-700">
+                                        Paragraphs (blank line separates paragraphs)
+                                      </span>
+                                      <textarea
+                                        value={editParagraphsText}
+                                        onChange={e => setEditParagraphsText(e.target.value)}
+                                        rows={10}
+                                        dir={isRtl ? 'rtl' : 'ltr'}
+                                        className={`w-full rounded-lg border border-neutral-300 bg-white p-3 text-sm leading-relaxed text-black ${
+                                          isRtl ? 'font-urdu text-right' : ''
+                                        }`}
+                                      />
+                                    </label>
+                                    <div className="flex justify-end gap-2">
                                       <button
                                         type="button"
-                                        onClick={() => handleStartEdit(post)}
-                                        className="min-h-[38px] px-3 rounded-lg border border-[#D8C8B4] bg-[#F4EDE2] hover:bg-[#E8DDCB] text-[#2A1E17] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                                        onClick={() => setEditingPostId(null)}
+                                        className="min-h-[44px] px-3 text-xs text-neutral-600 cursor-pointer"
                                       >
-                                        <Edit3 className="w-3.5 h-3.5 text-[#8C5A2B]" />
-                                        <span>Edit</span>
+                                        Cancel
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() => handleCopy(post.formattedPost, post.id)}
-                                        className="min-h-[38px] px-3.5 rounded-lg bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FBF7EE] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                                        onClick={() => handleSaveEdit(post.id)}
+                                        className="min-h-[44px] px-4 rounded-lg bg-black text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                       >
-                                        {copiedId === post.id ? (
-                                          <Check className="w-3.5 h-3.5 text-[#D4A373]" />
-                                        ) : (
-                                          <Copy className="w-3.5 h-3.5 text-[#D4A373]" />
-                                        )}
-                                        <span>{copiedId === post.id ? 'Copied' : 'Copy Post'}</span>
+                                        <Save className="w-3.5 h-3.5" />
+                                        <span>Save</span>
                                       </button>
                                     </div>
                                   </div>
-                                </div>
-                              )}
+                                ) : (
+                                  <div className="p-5 space-y-3">
+                                    <div
+                                      dir={isRtl ? 'rtl' : 'ltr'}
+                                      className={`whitespace-pre-wrap text-[15px] leading-[1.75] text-black ${
+                                        isRtl
+                                          ? 'font-urdu text-right leading-[2.1]'
+                                          : 'text-left'
+                                      }`}
+                                    >
+                                      {post.formattedPost}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </article>
+                        );
+                      })}
+                    </div>
+
+                    {/* RIGHT PANE (Desktop): Active Note Reader & Editor Folio */}
+                    <div className="hidden lg:block lg:col-span-7 border border-neutral-200 rounded-xl bg-white min-h-[420px]">
+                      {!activeDesktopPost ? (
+                        <div className="p-12 text-center space-y-3 flex flex-col items-center justify-center min-h-[420px]">
+                          <FileText className="w-8 h-8 text-black" />
+                          <h3 className="font-bold text-2xl text-black">
+                            All {filteredPosts.length} Notes Minimized
+                          </h3>
+                          <p className="text-sm text-neutral-600 max-w-md">
+                            Select any topic from the list on the left to inspect its full multi-paragraph Wisdom Lounge format, or click &ldquo;Expand All&rdquo;.
+                          </p>
+                        </div>
+                      ) : (() => {
+                        const sch = scheduleByPostId.get(activeDesktopPost.id);
+                        const isEditing = editingPostId === activeDesktopPost.id;
+                        const isRtl =
+                          deck.language === 'ur' ||
+                          /[\u0600-\u06FF]{8,}/.test(activeDesktopPost.formattedPost);
+
+                        return (
+                          <div>
+                            <div className="px-6 py-3.5 border-b border-neutral-200 bg-neutral-50 flex items-center justify-between gap-3">
+                              <div className="text-xs text-neutral-600 flex flex-wrap items-center gap-x-2 tabular-nums">
+                                <span className="font-bold text-black">
+                                  Note {String(activeDesktopPost.order).padStart(2, '0')}
+                                </span>
+                                {sch && (
+                                  <>
+                                    <span>·</span>
+                                    <span>
+                                      {sch.scheduledDate} ({sch.dayOfWeek.slice(0, 3)}, {sch.timeSlot})
+                                    </span>
+                                  </>
+                                )}
+                                <span>·</span>
+                                <span>
+                                  {deck.language === 'ur'
+                                    ? '~97% faithful Urdu'
+                                    : typeof activeDesktopPost.originalityPct === 'number'
+                                    ? `~${activeDesktopPost.originalityPct}% original wording`
+                                    : 'Verbatim excerpt'}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    isEditing
+                                      ? setEditingPostId(null)
+                                      : handleStartEdit(activeDesktopPost)
+                                  }
+                                  className="min-h-[40px] px-3 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  {isEditing ? <X className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
+                                  <span>{isEditing ? 'Cancel' : 'Edit'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleCopy(activeDesktopPost.formattedPost, activeDesktopPost.id)
+                                  }
+                                  className="min-h-[40px] px-3.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  {copiedId === activeDesktopPost.id ? (
+                                    <Check className="w-3.5 h-3.5" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>{copiedId === activeDesktopPost.id ? 'Copied' : 'Copy Post'}</span>
+                                </button>
+                              </div>
                             </div>
-                          )}
-                        </article>
-                      );
-                    })}
+
+                            {isEditing ? (
+                              <div className="p-6 space-y-4">
+                                <label className="block space-y-1 text-xs">
+                                  <span className="font-semibold text-neutral-700">Topic</span>
+                                  <input
+                                    type="text"
+                                    value={editTopic}
+                                    onChange={e => setEditTopic(e.target.value)}
+                                    className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black"
+                                  />
+                                </label>
+                                <label className="block space-y-1 text-xs">
+                                  <span className="font-semibold text-neutral-700">
+                                    Paragraphs (separate with blank lines — ✦ added automatically)
+                                  </span>
+                                  <textarea
+                                    value={editParagraphsText}
+                                    onChange={e => setEditParagraphsText(e.target.value)}
+                                    rows={14}
+                                    dir={isRtl ? 'rtl' : 'ltr'}
+                                    className={`w-full rounded-lg border border-neutral-300 bg-white p-3.5 text-sm leading-relaxed text-black ${
+                                      isRtl ? 'font-urdu text-right' : ''
+                                    }`}
+                                  />
+                                </label>
+                                <div className="flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveEdit(activeDesktopPost.id)}
+                                    className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <Save className="w-3.5 h-3.5" />
+                                    <span>Save Format</span>
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div
+                                dir={isRtl ? 'rtl' : 'ltr'}
+                                className={`p-7 sm:p-8 whitespace-pre-wrap text-base leading-[1.8] text-black ${
+                                  isRtl
+                                    ? 'font-urdu text-right leading-[2.15]'
+                                    : 'text-left'
+                                }`}
+                              >
+                                {activeDesktopPost.formattedPost}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1104,15 +1223,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           {/* TAB 2: POSTING SCHEDULE */}
           {subTab === 'schedule' && (
             <div className="space-y-5">
-              {/* Schedule Recalculation Strip */}
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4 border-b border-[#E8DDCB]">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
                   <label className="space-y-1 text-xs">
-                    <span className="font-semibold text-[#5E5043]">Cadence</span>
+                    <span className="font-semibold text-neutral-700">Repeat Cadence</span>
                     <select
                       value={cadence}
                       onChange={e => setCadence(e.target.value as WisdomNotesCadence)}
-                      className="w-full min-h-[42px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-xs text-[#2A1E17]"
+                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black"
                     >
                       <option value="daily">Daily</option>
                       <option value="every_other_day">Every other day</option>
@@ -1122,21 +1240,21 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     </select>
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-semibold text-[#5E5043]">Start Date</span>
+                    <span className="font-semibold text-neutral-700">Start Date</span>
                     <input
                       type="date"
                       value={startDate}
                       onChange={e => setStartDate(e.target.value)}
-                      className="w-full min-h-[42px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-xs text-[#2A1E17]"
+                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black"
                     />
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-semibold text-[#5E5043]">Time</span>
+                    <span className="font-semibold text-neutral-700">Preferred Time</span>
                     <input
                       type="text"
                       value={preferredTime}
                       onChange={e => setPreferredTime(e.target.value)}
-                      className="w-full min-h-[42px] rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] px-3 text-xs text-[#2A1E17]"
+                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black"
                     />
                   </label>
                 </div>
@@ -1145,29 +1263,29 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   <button
                     type="button"
                     onClick={handleRecomputeSchedule}
-                    className="min-h-[42px] px-3.5 rounded-lg border border-[#D8C8B4] bg-[#F4EDE2] hover:bg-[#E8DDCB] text-xs font-medium text-[#2A1E17] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 text-[#8C5A2B]" />
+                    <RefreshCw className="w-3.5 h-3.5" />
                     <span>Reschedule</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => handleCopy(exportWisdomNotesScheduleOnly(deck), 'schedule')}
-                    className="min-h-[42px] px-3.5 rounded-lg bg-[#2A1E17] hover:bg-[#3D2C22] text-[#FBF7EE] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     {copiedId === 'schedule' ? (
-                      <Check className="w-3.5 h-3.5 text-[#D4A373]" />
+                      <Check className="w-3.5 h-3.5" />
                     ) : (
-                      <Copy className="w-3.5 h-3.5 text-[#D4A373]" />
+                      <Copy className="w-3.5 h-3.5" />
                     )}
                     <span>{copiedId === 'schedule' ? 'Copied' : 'Copy Plan'}</span>
                   </button>
                 </div>
               </div>
 
-              {/* Clean Hairline List */}
-              <div className="divide-y divide-[#E2D4C3] border-y border-[#E2D4C3]">
+              {/* Clean Tabular/List Schedule */}
+              <div className="divide-y divide-neutral-200 border-y border-neutral-200">
                 {deck.schedule.map(item => {
                   const post = deck.posts.find(p => p.id === item.postId);
                   return (
@@ -1179,32 +1297,32 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleTogglePosted(item.postId)}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-[#F4EDE2] shrink-0 cursor-pointer -mt-1"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 shrink-0 cursor-pointer -mt-1"
                           aria-label={item.posted ? 'Mark as planned' : 'Mark as posted'}
                         >
                           {item.posted ? (
-                            <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                            <CheckCircle2 className="w-5 h-5 text-black" />
                           ) : (
-                            <Circle className="w-5 h-5 text-[#B8A692]" />
+                            <Circle className="w-5 h-5 text-neutral-400" />
                           )}
                         </button>
 
                         <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-sans-ui text-[#8C5A2B] font-medium">
-                            <span className="tabular-nums">{item.scheduledDate}</span>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-black font-semibold tabular-nums">
+                            <span>{item.scheduledDate}</span>
                             <span>·</span>
                             <span>{item.dayOfWeek}</span>
                             <span>·</span>
                             <span>{item.timeSlot}</span>
                           </div>
                           <h3
-                            className={`font-serif-display font-bold text-lg text-[#2A1E17] leading-snug ${
-                              item.posted ? 'line-through opacity-60' : ''
+                            className={`font-bold text-lg text-black leading-snug ${
+                              item.posted ? 'line-through opacity-50' : ''
                             }`}
                           >
-                            {item.order}. {post?.topic || 'Untitled Post'}
+                            {item.order}. {post?.topic || 'Untitled Note'}
                           </h3>
-                          <p className="text-xs font-sans-ui text-[#6B5B4D] leading-relaxed">
+                          <p className="text-xs text-neutral-600 leading-relaxed">
                             {item.channel} — {item.rationale}
                           </p>
                         </div>
@@ -1214,12 +1332,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopy(post.formattedPost, `sch-${post.id}`)}
-                          className="min-h-[40px] px-3 rounded-lg border border-[#D8C8B4] bg-[#FBF7EE] hover:bg-[#F4EDE2] text-xs font-medium text-[#2A1E17] inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer"
                         >
                           {copiedId === `sch-${post.id}` ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                            <Check className="w-3.5 h-3.5" />
                           ) : (
-                            <Copy className="w-3.5 h-3.5 text-[#8C5A2B]" />
+                            <Copy className="w-3.5 h-3.5" />
                           )}
                           <span>{copiedId === `sch-${post.id}` ? 'Copied' : 'Copy Post'}</span>
                         </button>
