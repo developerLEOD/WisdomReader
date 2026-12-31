@@ -245,25 +245,6 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
     }
   };
 
-  const handleUpdateSessionNotes = (planId: string, sessionNumber: number, notes: string) => {
-    let updatedPlan: BlcPlan | null = null;
-    setPlans(prev =>
-      prev.map(plan => {
-        if (plan.id !== planId) return plan;
-        updatedPlan = {
-          ...plan,
-          updatedAt: Date.now(),
-          sessions: plan.sessions.map(s =>
-            s.sessionNumber === sessionNumber ? { ...s, facilitatorNotes: notes } : s
-          ),
-        };
-        return updatedPlan;
-      })
-    );
-    if (updatedPlan) {
-      void persistPlanToCloud(updatedPlan);
-    }
-  };
 
   const handleUpdatePartSize = (planId: string, literalPartSize: BlcLiteralPartSize) => {
     let updatedPlan: BlcPlan | null = null;
@@ -508,15 +489,38 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       {renderCloudErrorBanner()}
 
-      {/* Clean Organized Planner Workspace Header (hidden during print) */}
-      <section className="no-print flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
-        <div className="space-y-1">
-          <h1 className="font-bold text-3xl sm:text-4xl tracking-tight text-black leading-tight">
-            Planner
-          </h1>
-          <p className="text-sm text-neutral-600">
-            Organize reading circles, weekly session schedules, and facilitator notes.
-          </p>
+      {/* Minimal Planner Bar (Circles + Actions) */}
+      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none touch-pan-x min-w-0">
+          {plans.map(plan => {
+            const isSelected = plan.id === activePlan.id;
+            const done = plan.sessions.filter(s => s.completed).length;
+            return (
+              <button
+                key={plan.id}
+                type="button"
+                onClick={() => {
+                  setSelectedPlanId(plan.id);
+                  onSelectPlan?.(plan);
+                }}
+                className={`min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer ${
+                  isSelected
+                    ? 'bg-black text-white border-black'
+                    : 'bg-white text-black border-neutral-300 hover:border-black'
+                }`}
+              >
+                <BookMarked className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-neutral-500'}`} />
+                <span className="max-w-[160px] sm:max-w-[200px] truncate">{plan.bookTitle}</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    isSelected ? 'text-neutral-300' : 'text-neutral-500'
+                  }`}
+                >
+                  {done}/{plan.sessions.length}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -525,7 +529,7 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
             onClick={manualRefreshCloud}
             disabled={isSyncingCloud}
             title="Refresh saved circles"
-            className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin' : ''}`} />
             <span>Sync</span>
@@ -534,51 +538,17 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
           <button
             type="button"
             onClick={() => setIsCreatingNew(true)}
-            className="min-h-[44px] px-4 text-xs sm:text-sm font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[40px] px-3.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-white" />
+            <Plus className="w-3.5 h-3.5 text-white" />
             <span>New Circle</span>
           </button>
         </div>
-      </section>
-
-      {/* Clean Circles Switcher Bar */}
-      <div className="no-print flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none touch-pan-x">
-        {plans.map(plan => {
-          const isSelected = plan.id === activePlan.id;
-          const done = plan.sessions.filter(s => s.completed).length;
-          return (
-            <button
-              key={plan.id}
-              type="button"
-              onClick={() => {
-                setSelectedPlanId(plan.id);
-                onSelectPlan?.(plan);
-              }}
-              className={`min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer ${
-                isSelected
-                  ? 'bg-black text-white border-black'
-                  : 'bg-white text-black border-neutral-300 hover:border-black'
-              }`}
-            >
-              <BookMarked className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-neutral-500'}`} />
-              <span className="max-w-[160px] sm:max-w-[200px] truncate">{plan.bookTitle}</span>
-              <span
-                className={`text-[11px] tabular-nums ${
-                  isSelected ? 'text-neutral-300' : 'text-neutral-500'
-                }`}
-              >
-                {done}/{plan.sessions.length}
-              </span>
-            </button>
-          );
-        })}
       </div>
 
       <BlcSessionDashboard
         plan={activePlan}
         onToggleSessionComplete={handleToggleSessionComplete}
-        onUpdateSessionNotes={handleUpdateSessionNotes}
         onDeletePlan={handleDeletePlan}
         onUpdatePartSize={handleUpdatePartSize}
         onSyncSessionChapters={handleUpdateSessionChapters}

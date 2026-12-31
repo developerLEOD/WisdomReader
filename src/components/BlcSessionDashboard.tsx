@@ -1,21 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  BookOpen,
-  Calendar,
-  Check,
   CheckSquare,
-  ChevronDown,
-  Clock,
-  Copy,
-  Download,
-  FileText,
+  ChevronRight,
   Image as ImageIcon,
   ListChecks,
-  MessageSquare,
-  Printer,
-  Quote,
+  ListOrdered,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   BlcBookIndexEntry,
@@ -25,12 +17,6 @@ import {
   BlcSessionPlan,
   ParsedPage,
 } from '../types/blc';
-import {
-  formatBlcMarkdown,
-  formatCadenceLabel,
-  formatWhatsAppCircleInvite,
-  formatWhatsAppSessionReminder,
-} from '../utils/blcExporters';
 import { loadBlcBookPages, saveBlcBookPages } from '../utils/blcLiteralStorage';
 import {
   extractBookIndexFromBook,
@@ -38,12 +24,10 @@ import {
   parseBookPages,
 } from '../utils/blcBookParser';
 import { BlcLiteralReaderPanel } from './BlcLiteralReaderPanel';
-import { SESSION_BISMILLAH, SESSION_OPENING_DUAS } from '../utils/sessionInvocation';
 
 interface BlcSessionDashboardProps {
   plan: BlcPlan;
   onToggleSessionComplete: (planId: string, sessionNumber: number) => void;
-  onUpdateSessionNotes: (planId: string, sessionNumber: number, notes: string) => void;
   onDeletePlan: (planId: string) => void;
   onUpdatePartSize?: (planId: string, partSize: BlcLiteralPartSize) => void;
   onSyncSessionChapters?: (planId: string, sessionNumber: number, chapters: string[]) => void;
@@ -66,7 +50,6 @@ const isUrduText = (text?: string): boolean => {
 export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   plan,
   onToggleSessionComplete,
-  onUpdateSessionNotes,
   onDeletePlan,
   onUpdatePartSize,
   onSyncSessionChapters,
@@ -80,12 +63,16 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   const [sessionViewTab, setSessionViewTab] = useState<'curriculum' | 'literal_text'>('curriculum');
   const [literalPages, setLiteralPages] = useState<ParsedPage[] | null>(null);
   const [isLoadingPages, setIsLoadingPages] = useState<boolean>(true);
-  const [copiedState, setCopiedState] = useState<'invite' | 'reminder' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [mobileRoadmapOpen, setMobileRoadmapOpen] = useState(false);
+
+  // Frosted expandable roadmap state (supports mouse hover & click/tap pin)
+  const [isRoadmapHovered, setIsRoadmapHovered] = useState(false);
+  const [isRoadmapPinned, setIsRoadmapPinned] = useState(false);
+  const roadmapContainerRef = useRef<HTMLDivElement>(null);
   const upgradedBookIndexIdsRef = useRef<Set<string>>(new Set());
 
-  // Load literal book pages from Firestore database whenever plan changes
+  const isRoadmapExpanded = isRoadmapHovered || isRoadmapPinned;
+
   useEffect(() => {
     let cancelled = false;
     setIsLoadingPages(true);
@@ -122,7 +109,6 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
     };
   }, [plan.id]);
 
-  // Ensure selected session exists when switching between saved circles
   useEffect(() => {
     const exists = plan.sessions.some(s => s.sessionNumber === selectedSessionNum);
     if (!exists && plan.sessions.length > 0) {
@@ -133,6 +119,35 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
     }
     setConfirmDelete(false);
   }, [plan.id]);
+
+  // Close pinned side panel on outside click or Escape key
+  useEffect(() => {
+    if (!isRoadmapPinned && !isRoadmapHovered) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (
+        roadmapContainerRef.current &&
+        !roadmapContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsRoadmapPinned(false);
+        setIsRoadmapHovered(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsRoadmapPinned(false);
+        setIsRoadmapHovered(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isRoadmapPinned, isRoadmapHovered]);
 
   const handleAttachBookFile = async (file: File) => {
     const parsed = await parseBookPages(file);
@@ -162,711 +177,392 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   const totalSessions = plan.sessions.length;
   const progressPct = totalSessions > 0 ? Math.round((completedCount / totalSessions) * 100) : 0;
 
-  const avgReadingMins = Math.round(
-    plan.sessions.reduce((acc, s) => acc + s.estimatedReadingMinutes, 0) /
-      Math.max(1, totalSessions)
-  );
-  const avgPages = Math.round(plan.totalPages / Math.max(1, totalSessions));
-
-  const copyToClipboard = async (text: string, type: 'invite' | 'reminder') => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedState(type);
-      setTimeout(() => setCopiedState(prev => (prev === type ? null : prev)), 2200);
-    } catch {
-      // Clipboard blocked fallback
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopiedState(type);
-      setTimeout(() => setCopiedState(prev => (prev === type ? null : prev)), 2200);
-    }
-  };
-
-  const handleDownloadMarkdown = () => {
-    const md = formatBlcMarkdown(plan);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const safeName = plan.circleName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/(^-|-$)/g, '');
-    a.href = url;
-    a.download = `${safeName || 'blc-facilitator-guide'}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  const handlePrintGuide = () => {
-    window.print();
-  };
-
   if (!activeSession) {
     return null;
   }
 
-  const agendaTotalMinutes = activeSession.agenda.reduce(
-    (acc, seg) => acc + (Number(seg.durationMinutes) || 0),
-    0
-  );
-
   return (
-    <div>
-      {/* INTERACTIVE SCREEN DASHBOARD (hidden during print) */}
-      <div className="no-print space-y-6">
-        {/* Circle Summary & Export Bar */}
-        <section className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 sm:p-5 md:p-6 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-black tracking-tight">
-                {plan.circleName}
-              </h2>
-              <p className="text-sm text-neutral-700 font-medium">
-                {plan.bookTitle}
-                {plan.author ? ` · by ${plan.author}` : ''}
-              </p>
-              <p className="text-xs text-neutral-500 tabular-nums pt-0.5">
-                {totalSessions} Sessions · {formatCadenceLabel(plan)} · ~{avgReadingMins} min read (~{avgPages} pp.) per session · {plan.config.meetingDurationMinutes} min live agenda
-              </p>
-            </div>
+    <div className="relative space-y-5 pl-12 sm:pl-14 2xl:pl-0">
+      {/* Subtle touch backdrop when pinned open */}
+      <div
+        aria-hidden="true"
+        onClick={() => {
+          setIsRoadmapPinned(false);
+          setIsRoadmapHovered(false);
+        }}
+        className={`fixed inset-0 z-30 bg-black/10 backdrop-blur-[2px] lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isRoadmapExpanded ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
 
-            {/* Export & Share Toolbar */}
-            <div className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => copyToClipboard(formatWhatsAppCircleInvite(plan), 'invite')}
-                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-              >
-                {copiedState === 'invite' ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-black" />
-                    <span>Invite Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5 text-neutral-700" />
-                    <span>WhatsApp Invite</span>
-                  </>
-                )}
-              </button>
+      {/* Floating Frosted Side Pill & Expandable Curved Roadmap Panel */}
+      <div
+        ref={roadmapContainerRef}
+        onPointerLeave={e => {
+          if (e.pointerType === 'mouse') {
+            setIsRoadmapHovered(false);
+          }
+        }}
+        className={`fixed left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-40 ${
+          isRoadmapExpanded ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+      >
+        {/* Collapsed Frosted Translucent Pill */}
+        <button
+          type="button"
+          onPointerEnter={e => {
+            if (e.pointerType === 'mouse') {
+              setIsRoadmapHovered(true);
+            }
+          }}
+          onClick={() => setIsRoadmapPinned(true)}
+          aria-expanded={isRoadmapExpanded}
+          aria-label="Open Session Roadmap"
+          className={`pointer-events-auto min-w-[44px] px-2.5 py-3.5 rounded-full bg-white/75 hover:bg-white/90 backdrop-blur-xl border border-black/15 hover:border-black/30 shadow-[0_10px_30px_-6px_rgba(0,0,0,0.14)] flex flex-col items-center gap-2 text-black cursor-pointer origin-left transition-all duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isRoadmapExpanded
+              ? 'opacity-0 scale-75 -translate-x-3 pointer-events-none'
+              : 'opacity-100 scale-100 translate-x-0'
+          }`}
+        >
+          <ListOrdered className="w-4 h-4 text-black shrink-0" />
+          <span
+            className="text-[11px] font-semibold tracking-wide text-black select-none"
+            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+          >
+            Roadmap
+          </span>
+          <span className="text-[10px] font-semibold tabular-nums text-neutral-600">
+            {activeSession.sessionNumber}/{totalSessions}
+          </span>
+          <ChevronRight className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+        </button>
 
-              <button
-                type="button"
-                onClick={handleDownloadMarkdown}
-                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5 text-neutral-700" />
-                <span>Markdown</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handlePrintGuide}
-                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5 text-white" />
-                <span>Print Guide</span>
-              </button>
-
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  title="Delete this BLC plan"
-                  className="min-h-[40px] p-2 text-neutral-600 hover:text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1 text-xs"
-                  aria-label="Delete BLC plan"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span className="sm:hidden">Delete</span>
-                </button>
-              ) : (
-                <div className="min-h-[40px] col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 bg-neutral-100 border border-black px-2.5 py-1.5 rounded-lg">
-                  <span className="text-[11px] font-medium text-black">Delete?</span>
-                  <button
-                    type="button"
-                    onClick={() => onDeletePlan(plan.id)}
-                    className="text-[11px] font-bold text-black hover:underline px-1.5 py-1"
-                  >
-                    Yes
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="text-[11px] text-neutral-600 hover:underline px-1.5 py-1"
-                  >
-                    No
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Progress Bar + Overview */}
-          <div className="pt-3 border-t border-neutral-200 grid grid-cols-1 lg:grid-cols-3 gap-4 items-center">
-            <div
-              dir={isUrduText(plan.overallSummary) ? 'rtl' : 'ltr'}
-              className={`lg:col-span-2 text-neutral-800 ${
-                isUrduText(plan.overallSummary)
-                  ? 'font-urdu text-[16px] leading-[2.0] text-right'
-                  : 'text-xs leading-relaxed'
-              }`}
-            >
-              {plan.overallSummary}
-              {plan.learningArcOutcomes && plan.learningArcOutcomes.length > 0 && (
-                <p
-                  dir={isUrduText(plan.learningArcOutcomes[0]) ? 'rtl' : 'ltr'}
-                  className={`mt-1.5 text-neutral-600 ${
-                    isUrduText(plan.learningArcOutcomes[0])
-                      ? 'font-urdu text-[14.5px] leading-[1.95] text-right'
-                      : ''
-                  }`}
-                >
-                  <span className="font-semibold text-black">Circle Arc: </span>
-                  {plan.learningArcOutcomes.join(' · ')}
-                </p>
-              )}
-            </div>
-
-            <div className="bg-white border border-neutral-200 rounded-lg p-3 space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-semibold text-black tabular-nums">
-                <span>Circle Completion</span>
-                <span>
-                  {completedCount} / {totalSessions} Sessions ({progressPct}%)
-                </span>
-              </div>
-              <div className="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-black transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Mobile Session Switcher Banner (Compact & Fast on Phones) */}
-        <div className="lg:hidden bg-white border border-neutral-200 rounded-xl p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs font-semibold uppercase tracking-wider text-black shrink-0">
-                Session {activeSession.sessionNumber} / {totalSessions}
+        {/* Expanded Frosted Side Panel */}
+        <aside
+          aria-label="Session Roadmap"
+          className={`absolute left-0 top-1/2 -translate-y-1/2 w-[min(320px,calc(100vw-20px))] sm:w-[340px] max-h-[76vh] flex flex-col rounded-[28px] bg-white/80 backdrop-blur-2xl border border-black/15 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.2)] overflow-hidden origin-left transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isRoadmapExpanded
+              ? 'opacity-100 scale-100 translate-x-0 rounded-[28px] pointer-events-auto'
+              : 'opacity-0 scale-[0.78] -translate-x-5 rounded-[44px] pointer-events-none'
+          }`}
+        >
+          {/* Panel Header */}
+          <div className="px-5 py-4 border-b border-black/10 flex items-center justify-between gap-3 shrink-0">
+            <div className="min-w-0">
+              <span className="text-sm font-bold text-black block truncate">
+                Session Roadmap
               </span>
-              <span className="text-[11px] text-neutral-500 tabular-nums truncate">
-                pp. {activeSession.startPage}–{activeSession.endPage}
+              <span className="text-[11px] text-neutral-600 tabular-nums">
+                {completedCount}/{totalSessions} completed · {progressPct}%
               </span>
             </div>
+
             <button
               type="button"
-              onClick={() => setMobileRoadmapOpen(prev => !prev)}
-              className="px-2.5 py-1.5 text-xs font-semibold text-black bg-neutral-100 border border-neutral-300 rounded-lg flex items-center gap-1 active:bg-neutral-200 shrink-0 min-h-[36px]"
+              onClick={() => {
+                setIsRoadmapPinned(false);
+                setIsRoadmapHovered(false);
+              }}
+              aria-label="Collapse Session Roadmap"
+              className="min-w-[36px] min-h-[36px] rounded-full bg-black/5 hover:bg-black/10 text-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <span>{mobileRoadmapOpen ? 'Close Roadmap' : 'All Sessions'}</span>
-              <ChevronDown className={`w-3.5 h-3.5 text-black transition-transform ${mobileRoadmapOpen ? 'rotate-180' : ''}`} />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Quick horizontal session chips when collapsed */}
-          {!mobileRoadmapOpen && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none touch-pan-x">
-              {plan.sessions.map(s => {
-                const isSelected = s.sessionNumber === activeSession.sessionNumber;
-                return (
+          {/* Scrollable Sessions List */}
+          <div className="overflow-y-auto p-2.5 space-y-1 scrollbar-none">
+            {plan.sessions.map(session => {
+              const isSelected = session.sessionNumber === activeSession.sessionNumber;
+              return (
+                <div
+                  key={session.sessionNumber}
+                  onClick={() => {
+                    setSelectedSessionNum(session.sessionNumber);
+                    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                      setIsRoadmapPinned(false);
+                      setIsRoadmapHovered(false);
+                    }
+                  }}
+                  className={`flex items-start gap-2.5 p-3 rounded-2xl transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-black text-white'
+                      : 'hover:bg-black/5 text-black'
+                  }`}
+                >
                   <button
-                    key={s.sessionNumber}
                     type="button"
-                    onClick={() => setSelectedSessionNum(s.sessionNumber)}
-                    className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded-lg border shrink-0 transition-colors whitespace-nowrap tabular-nums flex items-center gap-1 ${
-                      isSelected
-                        ? 'bg-black text-white border-black'
-                        : 'bg-neutral-50 text-neutral-700 border-neutral-300'
-                    }`}
-                  >
-                    <span>S{s.sessionNumber}</span>
-                    {s.completed && <span className="text-[10px]">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Full roadmap list when expanded on mobile */}
-          {mobileRoadmapOpen && (
-            <div className="divide-y divide-neutral-200 max-h-[380px] overflow-y-auto pt-1">
-              {plan.sessions.map(session => {
-                const isSelected = session.sessionNumber === activeSession.sessionNumber;
-                return (
-                  <div
-                    key={session.sessionNumber}
-                    className={`flex items-start gap-3 p-3 transition-colors cursor-pointer ${
-                      isSelected ? 'bg-neutral-100 font-medium' : 'hover:bg-neutral-50'
-                    }`}
-                    onClick={() => {
-                      setSelectedSessionNum(session.sessionNumber);
-                      setMobileRoadmapOpen(false);
+                    onClick={e => {
+                      e.stopPropagation();
+                      onToggleSessionComplete(plan.id, session.sessionNumber);
                     }}
+                    title={session.completed ? 'Mark upcoming' : 'Mark completed'}
+                    className={`mt-0.5 shrink-0 transition-colors ${
+                      isSelected ? 'text-white hover:text-neutral-200' : 'text-black hover:text-neutral-600'
+                    }`}
+                    aria-label={`Toggle completion for Session ${session.sessionNumber}`}
                   >
-                    <button
-                      type="button"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onToggleSessionComplete(plan.id, session.sessionNumber);
-                      }}
-                      className="mt-0.5 text-black shrink-0 p-1"
-                      aria-label={`Toggle completion for Session ${session.sessionNumber}`}
-                    >
-                      {session.completed ? (
-                        <CheckSquare className="w-4 h-4 text-black" />
-                      ) : (
-                        <Square className="w-4 h-4 text-neutral-400" />
-                      )}
-                    </button>
+                    {session.completed ? (
+                      <CheckSquare className="w-4 h-4" />
+                    ) : (
+                      <Square className={`w-4 h-4 ${isSelected ? 'text-white/70' : 'text-neutral-400'}`} />
+                    )}
+                  </button>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className={`font-semibold uppercase tracking-wider tabular-nums ${
-                          isSelected ? 'text-black' : 'text-neutral-500'
-                        }`}>
-                          Session {session.sessionNumber}
-                        </span>
-                        <span className="text-neutral-600 tabular-nums">
-                          pp. {session.startPage}–{session.endPage}
-                        </span>
-                      </div>
-                      <p className={`text-xs mt-0.5 ${
-                        session.completed ? 'line-through text-neutral-500' : 'text-black font-semibold'
-                      }`}>
-                        {session.title}
-                      </p>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div
+                      className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
+                        isSelected ? 'text-white/75' : 'text-neutral-500'
+                      }`}
+                    >
+                      <span className="font-medium">
+                        Session {session.sessionNumber}
+                        {session.scheduledDate ? ` · ${session.scheduledDate}` : ''}
+                      </span>
+                      <span className="shrink-0">
+                        pp. {session.startPage}–{session.endPage}
+                      </span>
                     </div>
+
+                    <p
+                      className={`text-xs sm:text-[13px] leading-snug ${
+                        session.completed
+                          ? isSelected
+                            ? 'line-through text-white/75'
+                            : 'line-through text-neutral-500'
+                          : isSelected
+                          ? 'text-white font-semibold'
+                          : 'text-black font-medium'
+                      }`}
+                    >
+                      {session.title}
+                    </p>
                   </div>
-                );
-              })}
+                </div>
+              );
+            })}
+          </div>
+        </aside>
+      </div>
+
+      {/* Circle Completion Bar */}
+      <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold text-black tracking-tight truncate">
+            {plan.circleName}
+          </h2>
+          <p className="text-xs text-neutral-500 truncate mt-0.5">{plan.bookTitle}</p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 md:gap-4 shrink-0">
+          <div className="w-full sm:w-56 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-medium text-black tabular-nums">
+              <span>Circle Completion</span>
+              <span>
+                {completedCount}/{totalSessions} ({progressPct}%)
+              </span>
+            </div>
+            <div className="w-full h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-black transition-all duration-300"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          {!confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              title="Delete circle"
+              className="min-h-[38px] px-2.5 text-neutral-500 hover:text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs self-start sm:self-auto"
+              aria-label="Delete circle"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="sm:hidden">Delete</span>
+            </button>
+          ) : (
+            <div className="min-h-[38px] flex items-center justify-center gap-2 bg-neutral-100 border border-black px-3 rounded-lg self-start sm:self-auto">
+              <span className="text-xs font-medium text-black">Delete?</span>
+              <button
+                type="button"
+                onClick={() => onDeletePlan(plan.id)}
+                className="text-xs font-bold text-black hover:underline"
+              >
+                Yes
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="text-xs text-neutral-600 hover:underline"
+              >
+                No
+              </button>
             </div>
           )}
         </div>
+      </section>
 
-        {/* Two-Column Curriculum Workspace: Session Rail + Active Session Details */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Rail: Session Schedule Timeline (Desktop Sticky Sidebar) */}
-          <aside className="hidden lg:block lg:col-span-4 bg-white border border-neutral-200 rounded-xl overflow-hidden lg:sticky lg:top-24">
-            <div className="px-4 py-3 bg-neutral-50 border-b border-neutral-200 flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-black">
-                Session Roadmap
-              </span>
-              <span className="text-[11px] text-neutral-500 tabular-nums">
-                {plan.totalPages} Pages Total
-              </span>
+      {/* Active Session Workspace (Full Clean Width) */}
+      <div className="space-y-4">
+        {/* Session Header & View Switch */}
+        <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <h3
+                dir={isUrduText(activeSession.title) ? 'rtl' : 'ltr'}
+                className={`${
+                  isUrduText(activeSession.title)
+                    ? 'font-urdu text-xl sm:text-2xl leading-[1.9] text-right'
+                    : 'text-xl sm:text-2xl font-bold leading-snug tracking-tight'
+                } text-black`}
+              >
+                {activeSession.title}
+              </h3>
+              <p className="text-xs text-neutral-500 tabular-nums">
+                Session {activeSession.sessionNumber}/{totalSessions} · pp. {activeSession.startPage}–
+                {activeSession.endPage}
+                {activeSession.scheduledDate ? ` · ${activeSession.scheduledDate}` : ''}
+              </p>
             </div>
 
-            <div className="divide-y divide-neutral-200 max-h-[640px] overflow-y-auto">
-              {plan.sessions.map(session => {
-                const isSelected = session.sessionNumber === activeSession.sessionNumber;
-                return (
-                  <div
-                    key={session.sessionNumber}
-                    className={`flex items-start gap-3 p-3.5 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-neutral-100 font-medium'
-                        : 'hover:bg-neutral-50'
-                    }`}
-                    onClick={() => setSelectedSessionNum(session.sessionNumber)}
-                  >
-                    <button
-                      type="button"
-                      onClick={e => {
-                        e.stopPropagation();
-                        onToggleSessionComplete(plan.id, session.sessionNumber);
-                      }}
-                      title={session.completed ? 'Mark session upcoming' : 'Mark session completed'}
-                      className="mt-0.5 text-black hover:text-neutral-700 shrink-0"
-                      aria-label={`Toggle completion for Session ${session.sessionNumber}`}
-                    >
-                      {session.completed ? (
-                        <CheckSquare className="w-4 h-4 text-black" />
-                      ) : (
-                        <Square className="w-4 h-4 text-neutral-400" />
-                      )}
-                    </button>
+            <button
+              type="button"
+              onClick={() => onToggleSessionComplete(plan.id, activeSession.sessionNumber)}
+              className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 shrink-0 ${
+                activeSession.completed
+                  ? 'bg-black text-white border-black'
+                  : 'bg-white text-black border-neutral-300 hover:border-black'
+              }`}
+            >
+              {activeSession.completed ? (
+                <>
+                  <CheckSquare className="w-3.5 h-3.5 text-white" />
+                  <span>Completed</span>
+                </>
+              ) : (
+                <>
+                  <Square className="w-3.5 h-3.5 text-neutral-700" />
+                  <span>Mark Complete</span>
+                </>
+              )}
+            </button>
+          </div>
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-[11px] font-semibold uppercase tracking-wider tabular-nums ${
-                            isSelected ? 'text-black' : 'text-neutral-500'
-                          }`}
-                        >
-                          Session {session.sessionNumber}
-                          {session.scheduledDate ? ` · ${session.scheduledDate}` : ''}
-                        </span>
-                        <span className="text-[11px] font-medium text-neutral-600 tabular-nums shrink-0">
-                          pp. {session.startPage}–{session.endPage}
-                        </span>
-                      </div>
-
-                      <p
-                        className={`text-sm leading-snug ${
-                          session.completed
-                            ? 'line-through text-neutral-500'
-                            : 'text-black font-semibold'
-                        }`}
-                      >
-                        {session.title}
-                      </p>
-
-                      <p className="text-[11px] text-neutral-500 tabular-nums truncate">
-                        ~{session.estimatedReadingMinutes} min read · {session.topics.length} topics
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </aside>
-
-          {/* Main Active Session Detail */}
-          <div className="lg:col-span-8 space-y-5 sm:space-y-6">
-            {/* Session Header & Reading Assignment */}
-            <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <h3
-                    dir={isUrduText(activeSession.title) ? 'rtl' : 'ltr'}
-                    className={`${
-                      isUrduText(activeSession.title)
-                        ? 'font-urdu text-2xl md:text-[28px] leading-[1.95] text-right'
-                        : 'text-2xl md:text-[26px] font-bold leading-snug tracking-tight'
-                    } text-black`}
-                  >
-                    {activeSession.title}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 tabular-nums">
-                    <span>Session {activeSession.sessionNumber} of {totalSessions}</span>
-                    {activeSession.scheduledDate && (
-                      <>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {activeSession.scheduledDate}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="w-full sm:w-auto grid grid-cols-1 xs:grid-cols-2 sm:flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyToClipboard(
-                        formatWhatsAppSessionReminder(plan, activeSession),
-                        'reminder'
-                      )
-                    }
-                    className="min-h-[40px] px-3 py-2 text-xs font-semibold text-black bg-neutral-50 hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    {copiedState === 'reminder' ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-black" />
-                        <span>Reminder Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5 text-neutral-700" />
-                        <span>Copy Reminder</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onToggleSessionComplete(plan.id, activeSession.sessionNumber)
-                    }
-                    className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 ${
-                      activeSession.completed
-                        ? 'bg-black text-white border-black'
-                        : 'bg-white text-black border-neutral-300 hover:border-black'
-                    }`}
-                  >
-                    {activeSession.completed ? (
-                      <>
-                        <CheckSquare className="w-3.5 h-3.5 text-white" />
-                        <span>Completed</span>
-                      </>
-                    ) : (
-                      <>
-                        <Square className="w-3.5 h-3.5 text-neutral-700" />
-                        <span>Mark Complete</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Exact Reading Scope */}
-              <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="flex items-start gap-2.5">
-                  <BookOpen className="w-4 h-4 text-black shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-neutral-500">Reading Range</p>
-                    <p className="font-bold text-black tabular-nums mt-0.5">
-                      Pages {activeSession.startPage}–{activeSession.endPage}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Clock className="w-4 h-4 text-black shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-neutral-500">Prep Estimate</p>
-                    <p className="font-bold text-black tabular-nums mt-0.5">
-                      ~{activeSession.estimatedReadingMinutes} min ({activeSession.wordCount.toLocaleString()} words)
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <FileText className="w-4 h-4 text-black shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-[11px] uppercase tracking-wider text-neutral-500">Chapters Covered</p>
-                    <p
-                      dir={isUrduText(activeSession.chaptersCovered.join(' ')) ? 'rtl' : 'ltr'}
-                      className={`text-black mt-0.5 ${
-                        isUrduText(activeSession.chaptersCovered.join(' '))
-                          ? 'font-urdu text-[16px] leading-[1.9] text-right font-normal'
-                          : 'font-semibold'
-                      }`}
-                    >
-                      {activeSession.chaptersCovered.join(' · ')}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Session View Switcher: Facilitator Plan vs Literal Reading & PNG Cards */}
-              <div className="pt-2 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSessionViewTab('curriculum')}
-                  className={`min-h-[42px] px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-2 ${
-                    sessionViewTab === 'curriculum'
-                      ? 'bg-black text-white border-black'
-                      : 'bg-neutral-50 text-black border-neutral-300 hover:border-black active:bg-neutral-100'
-                  }`}
-                >
-                  <ListChecks className={`w-4 h-4 shrink-0 ${sessionViewTab === 'curriculum' ? 'text-white' : 'text-neutral-700'}`} />
-                  <span className="truncate">Session Plan &amp; Prompts</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSessionViewTab('literal_text')}
-                  className={`min-h-[42px] px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-2 ${
-                    sessionViewTab === 'literal_text'
-                      ? 'bg-black text-white border-black'
-                      : 'bg-neutral-50 text-black border-neutral-300 hover:border-black active:bg-neutral-100'
-                  }`}
-                >
-                  <ImageIcon className={`w-4 h-4 shrink-0 ${sessionViewTab === 'literal_text' ? 'text-white' : 'text-neutral-700'}`} />
-                  <span className="truncate">Literal Reading &amp; PNG Cards</span>
-                </button>
-              </div>
-            </div>
-
-            {sessionViewTab === 'literal_text' ? (
-              <BlcLiteralReaderPanel
-                plan={plan}
-                session={activeSession}
-                pages={literalPages}
-                isLoadingPages={isLoadingPages}
-                onAttachBookFile={handleAttachBookFile}
-                onChangePartSize={
-                  onUpdatePartSize ? size => onUpdatePartSize(plan.id, size) : undefined
-                }
-                onSyncSessionChapters={
-                  onSyncSessionChapters
-                    ? chapters =>
-                        onSyncSessionChapters(plan.id, activeSession.sessionNumber, chapters)
-                    : undefined
-                }
+          <div className="pt-3 border-t border-neutral-200 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setSessionViewTab('curriculum')}
+              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 ${
+                sessionViewTab === 'curriculum'
+                  ? 'bg-black text-white border-black'
+                  : 'bg-neutral-50 text-black border-neutral-300 hover:border-black'
+              }`}
+            >
+              <ListChecks
+                className={`w-4 h-4 shrink-0 ${
+                  sessionViewTab === 'curriculum' ? 'text-white' : 'text-neutral-700'
+                }`}
               />
-            ) : (
-              <>
-            {/* Opening Invocation: Bismillah & Dua */}
-            {(() => {
-              const sessionIsUrdu =
-                plan.config.planLanguageMode === 'urdu' ||
-                isUrduText(
-                  `${activeSession.title} ${activeSession.topics.map(t => t.topicTitle).join(' ')}`
-                );
-              return (
-                <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-4">
-                  <div className="border-b border-neutral-200 pb-3 flex items-center justify-between gap-3">
-                    <h4 className="text-lg font-bold text-black">
-                      Bismillah &amp; Session Dua
-                    </h4>
-                    <span className="text-xs font-arabic font-semibold text-black" dir="rtl">
-                      بِسْمِ اللَّهِ
-                    </span>
-                  </div>
+              <span className="truncate">Session Plan &amp; Prompts</span>
+            </button>
 
-                  <div className="bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-3.5 text-center space-y-1.5">
-                    <p
-                      dir="rtl"
-                      className="font-arabic text-2xl sm:text-[26px] font-bold text-black leading-[1.6]"
-                    >
-                      {SESSION_BISMILLAH.arabic}
-                    </p>
-                    <p
-                      dir={sessionIsUrdu ? 'rtl' : 'ltr'}
-                      className={
-                        sessionIsUrdu
-                          ? 'font-urdu text-[15.5px] leading-[1.9] text-neutral-700'
-                          : 'text-xs sm:text-[13px] text-neutral-600'
-                      }
-                    >
-                      {sessionIsUrdu ? SESSION_BISMILLAH.urdu : SESSION_BISMILLAH.english}
-                    </p>
-                  </div>
+            <button
+              type="button"
+              onClick={() => setSessionViewTab('literal_text')}
+              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 ${
+                sessionViewTab === 'literal_text'
+                  ? 'bg-black text-white border-black'
+                  : 'bg-neutral-50 text-black border-neutral-300 hover:border-black'
+              }`}
+            >
+              <ImageIcon
+                className={`w-4 h-4 shrink-0 ${
+                  sessionViewTab === 'literal_text' ? 'text-white' : 'text-neutral-700'
+                }`}
+              />
+              <span className="truncate">Literal &amp; PNG Cards</span>
+            </button>
+          </div>
+        </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {SESSION_OPENING_DUAS.map(dua => (
-                      <div
-                        key={dua.id}
-                        className="bg-neutral-50 border border-neutral-200 rounded-lg p-3.5 sm:p-4 space-y-2 flex flex-col justify-between"
-                      >
-                        <p
-                          dir="rtl"
-                          className="font-arabic text-[17px] leading-[1.9] font-bold text-black text-right"
-                        >
-                          {dua.arabic}
-                        </p>
-                        <div className="space-y-1 pt-2 border-t border-neutral-200">
-                          <p
-                            dir={sessionIsUrdu ? 'rtl' : 'ltr'}
-                            className={
-                              sessionIsUrdu
-                                ? 'font-urdu text-[14.5px] leading-[1.9] text-neutral-800 text-right'
-                                : 'text-xs leading-relaxed text-neutral-700'
-                            }
-                          >
-                            {sessionIsUrdu ? dua.urdu : dua.english}
-                          </p>
-                          <p
-                            dir={sessionIsUrdu ? 'rtl' : 'ltr'}
-                            className={
-                              sessionIsUrdu
-                                ? 'font-urdu text-xs text-neutral-600 text-right'
-                                : 'text-[11px] font-semibold text-neutral-600'
-                            }
-                          >
-                            {sessionIsUrdu ? dua.referenceUr : dua.referenceEn}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            })()}
+        {sessionViewTab === 'literal_text' ? (
+          <BlcLiteralReaderPanel
+            plan={plan}
+            session={activeSession}
+            pages={literalPages}
+            isLoadingPages={isLoadingPages}
+            onAttachBookFile={handleAttachBookFile}
+            onChangePartSize={
+              onUpdatePartSize ? size => onUpdatePartSize(plan.id, size) : undefined
+            }
+            onSyncSessionChapters={
+              onSyncSessionChapters
+                ? chapters =>
+                    onSyncSessionChapters(plan.id, activeSession.sessionNumber, chapters)
+                : undefined
+            }
+          />
+        ) : (
+          <div className="space-y-4">
+            {/* Session Plan */}
+            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-4">
+              <h4 className="text-base font-bold text-black border-b border-neutral-200 pb-2.5">
+                Session Plan
+              </h4>
 
-            {/* Topics Covered & Key Extractions */}
-            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-5">
-              <div className="border-b border-neutral-200 pb-3">
-                <h4 className="text-xl font-bold text-black">
-                  Topics Covered &amp; Key Extractions
-                </h4>
-              </div>
-
-              <div className="divide-y divide-neutral-200 space-y-6">
+              <div className="divide-y divide-neutral-200">
                 {activeSession.topics.map((topic, tIdx) => {
-                  const topicUrdu = isUrduText(`${topic.topicTitle} ${topic.summary}`);
+                  const topicUrdu = isUrduText(
+                    `${topic.topicTitle} ${topic.keyExtractions?.join(' ') || topic.summary}`
+                  );
+                  const hasExtractions = topic.keyExtractions && topic.keyExtractions.length > 0;
                   return (
                     <div
                       key={tIdx}
                       dir={topicUrdu ? 'rtl' : 'ltr'}
-                      className={tIdx > 0 ? 'pt-6 space-y-3' : 'space-y-3'}
+                      className="py-3.5 first:pt-1 last:pb-1 space-y-2"
                     >
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="text-xs font-bold text-neutral-500 tabular-nums">
-                          {String(tIdx + 1).padStart(2, '0')}
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-xs font-semibold text-neutral-400 tabular-nums">
+                          {tIdx + 1}.
                         </span>
                         <h5
                           className={`text-black ${
                             topicUrdu
-                              ? 'font-urdu text-[21px] leading-[1.95] font-normal'
-                              : 'text-lg font-bold'
+                              ? 'font-urdu text-[19px] leading-[1.9] font-normal'
+                              : 'text-sm font-semibold'
                           }`}
                         >
                           {topic.topicTitle}
                         </h5>
                       </div>
 
-                      <p
-                        className={`text-neutral-800 ${
-                          topicUrdu
-                            ? 'font-urdu text-[17.5px] leading-[2.1] text-right'
-                            : 'text-[14.5px] leading-[1.75]'
-                        }`}
-                      >
-                        {topic.summary}
-                      </p>
-
-                      {topic.keyExtractions && topic.keyExtractions.length > 0 && (
-                        <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-4 space-y-2">
+                      {hasExtractions ? (
+                        <ul
+                          className={`space-y-1 text-neutral-700 ${
+                            topicUrdu ? 'font-urdu text-[16px] leading-[1.95]' : 'text-xs leading-relaxed'
+                          }`}
+                        >
+                          {topic.keyExtractions.slice(0, 4).map((ext, eIdx) => (
+                            <li key={eIdx} className="flex items-start gap-2">
+                              <span className="text-neutral-400">•</span>
+                              <span>{ext}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        topic.summary && (
                           <p
-                            dir="ltr"
-                            className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 text-left"
-                          >
-                            Key Extractions from This Topic
-                          </p>
-                          <ul
-                            className={`space-y-1.5 text-black ${
-                              topicUrdu ? 'font-urdu text-[16.5px] leading-[2.05]' : 'text-[14px]'
+                            className={`text-neutral-700 line-clamp-2 ${
+                              topicUrdu
+                                ? 'font-urdu text-[16px] leading-[1.95] text-right'
+                                : 'text-xs leading-relaxed'
                             }`}
                           >
-                            {topic.keyExtractions.map((ext, eIdx) => (
-                              <li key={eIdx} className="flex items-start gap-2.5">
-                                <span className="text-black font-bold mt-0.5">•</span>
-                                <span className="leading-relaxed">{ext}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-
-                      {topic.keyPassages && topic.keyPassages.length > 0 && (
-                        <div className="space-y-2 pt-1">
-                          {topic.keyPassages.map((passage, pIdx) => (
-                            <blockquote
-                              key={pIdx}
-                              dir={isUrduText(passage.quote) ? 'rtl' : 'ltr'}
-                              className="bg-neutral-50 border border-neutral-200 rounded-lg px-4 py-3 text-[14px] text-neutral-800 flex items-start gap-2.5"
-                            >
-                              <Quote className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
-                              <div>
-                                <p
-                                  className={
-                                    isUrduText(passage.quote)
-                                      ? 'font-urdu text-[17px] leading-[2.05]'
-                                      : 'leading-relaxed'
-                                  }
-                                >
-                                  &ldquo;{passage.quote}&rdquo;
-                                </p>
-                                <p className="text-[11px] font-semibold text-neutral-600 mt-1 tabular-nums">
-                                  — {passage.pageRef}
-                                </p>
-                              </div>
-                            </blockquote>
-                          ))}
-                        </div>
+                            {topic.summary}
+                          </p>
+                        )
                       )}
                     </div>
                   );
@@ -874,57 +570,11 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
               </div>
             </section>
 
-            {/* Pre-Session Preparation */}
-            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-4">
-              <div className="border-b border-neutral-200 pb-3">
-                <h4 className="text-lg font-bold text-black">
-                  Pre-Session Reflection &amp; Reading Mindset
-                </h4>
-              </div>
-
-              <p
-                dir={isUrduText(activeSession.preSessionPrep.readingMindset) ? 'rtl' : 'ltr'}
-                className={`text-neutral-800 bg-neutral-50 border border-neutral-200 rounded-lg p-4 ${
-                  isUrduText(activeSession.preSessionPrep.readingMindset)
-                    ? 'font-urdu text-[17px] leading-[2.05] text-right'
-                    : 'text-sm leading-relaxed'
-                }`}
-              >
-                {activeSession.preSessionPrep.readingMindset}
-              </p>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-neutral-600">
-                  Share these reflection prompts before the session:
-                </p>
-                <ol
-                  dir={isUrduText(activeSession.preSessionPrep.reflectionQuestions[0]) ? 'rtl' : 'ltr'}
-                  className={`space-y-2 text-black ${
-                    isUrduText(activeSession.preSessionPrep.reflectionQuestions[0])
-                      ? 'font-urdu text-[16.5px] leading-[2.05]'
-                      : 'text-sm'
-                  }`}
-                >
-                  {activeSession.preSessionPrep.reflectionQuestions.map((q, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <span className="text-xs font-bold text-black tabular-nums mt-0.5">
-                        {idx + 1}.
-                      </span>
-                      <span className="leading-relaxed">{q}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            </section>
-
-            {/* Facilitator Discussion Prompts */}
-            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-4">
-              <div className="border-b border-neutral-200 pb-3 flex items-center justify-between">
-                <h4 className="text-lg font-bold text-black">
-                  Discussion Prompts &amp; Facilitator Cues
-                </h4>
-                <MessageSquare className="w-5 h-5 text-black" />
-              </div>
+            {/* Prompts */}
+            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-3">
+              <h4 className="text-base font-bold text-black border-b border-neutral-200 pb-2.5">
+                Prompts
+              </h4>
 
               <div className="divide-y divide-neutral-200">
                 {activeSession.discussionPrompts.map((prompt, idx) => {
@@ -933,29 +583,25 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                     <div
                       key={idx}
                       dir={promptUrdu ? 'rtl' : 'ltr'}
-                      className="py-4 first:pt-1 last:pb-1 space-y-1.5"
+                      className="py-3 first:pt-1 last:pb-1 space-y-1"
                     >
-                      <p dir="ltr" className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 text-left">
-                        {prompt.category}
-                      </p>
                       <p
                         className={`text-black ${
                           promptUrdu
-                            ? 'font-urdu text-[17.5px] leading-[2.05] text-right'
-                            : 'text-sm font-semibold leading-relaxed'
+                            ? 'font-urdu text-[17px] leading-[2.0] text-right'
+                            : 'text-sm font-medium leading-snug'
                         }`}
                       >
-                        {prompt.question}
+                        {idx + 1}. {prompt.question}
                       </p>
                       {prompt.facilitatorCue && (
                         <p
-                          className={`text-neutral-600 ${
+                          className={`text-neutral-500 ${
                             promptUrdu
-                              ? 'font-urdu text-[15px] leading-[1.95] text-right'
+                              ? 'font-urdu text-[14.5px] leading-[1.9] text-right'
                               : 'text-xs leading-relaxed'
                           }`}
                         >
-                          <span className="font-semibold text-black">Facilitator Cue: </span>
                           {prompt.facilitatorCue}
                         </p>
                       )}
@@ -964,210 +610,8 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                 })}
               </div>
             </section>
-
-            {/* Time-Boxed Session Agenda */}
-            <section className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
-              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-neutral-50 border-b border-neutral-200 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ListChecks className="w-4 h-4 text-black" />
-                  <h4 className="text-base font-bold text-black">
-                    Time-Boxed Session Agenda
-                  </h4>
-                </div>
-                <span className="text-xs font-bold text-black tabular-nums">
-                  Total: {agendaTotalMinutes} min
-                </span>
-              </div>
-
-              <div className="divide-y divide-neutral-200">
-                {activeSession.agenda.map((seg, idx) => (
-                  <div
-                    key={idx}
-                    className="px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-5"
-                  >
-                    <span className="text-xs font-bold text-black tabular-nums w-16 shrink-0">
-                      {seg.durationMinutes} min
-                    </span>
-                    <div className="space-y-0.5 flex-1">
-                      <p className="text-sm font-semibold text-black">
-                        {seg.segmentTitle}
-                      </p>
-                      <p className="text-xs text-neutral-600 leading-relaxed">
-                        {seg.activityDescription}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Facilitator Notes (Persisted) */}
-            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-black">
-                  Facilitator Notes &amp; Member Takeaways
-                </label>
-                <span className="text-[11px] text-neutral-500">Saved automatically</span>
-              </div>
-              <textarea
-                rows={4}
-                value={activeSession.facilitatorNotes}
-                onChange={e =>
-                  onUpdateSessionNotes(plan.id, activeSession.sessionNumber, e.target.value)
-                }
-                placeholder="Jot down attendance, key insights raised by members, or follow-up points for the next session..."
-                className="w-full px-3.5 py-2.5 text-sm bg-neutral-50 border border-neutral-300 rounded-lg text-black focus:outline-none focus:border-black resize-y"
-              />
-            </section>
-              </>
-            )}
           </div>
-        </div>
-      </div>
-
-      {/* PRINT-ONLY COMPLETE FACILITATOR HANDBOOK */}
-      <div className="print-only p-6 space-y-6 text-black">
-        <div className="border-b-2 border-black pb-4 space-y-1">
-          <h1 className="text-2xl font-bold">{plan.circleName}</h1>
-          <p className="text-sm">
-            Book: <strong>{plan.bookTitle}</strong>
-            {plan.author ? ` by ${plan.author}` : ''}
-          </p>
-          <p className="text-xs text-neutral-600 tabular-nums">
-            {totalSessions} Sessions · {formatCadenceLabel(plan)} · ~{avgReadingMins} min (~{avgPages} pages) per session · {plan.config.meetingDurationMinutes} min live agenda
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-base font-bold">Circle Overview</h2>
-          <p className="text-sm leading-relaxed">{plan.overallSummary}</p>
-          {plan.learningArcOutcomes && plan.learningArcOutcomes.length > 0 && (
-            <ul className="list-disc pl-5 text-xs space-y-1">
-              {plan.learningArcOutcomes.map((o, idx) => (
-                <li key={idx}>{o}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-base font-bold">Master Reading Schedule</h2>
-          <table className="w-full text-left border-collapse text-xs border border-neutral-300">
-            <thead>
-              <tr className="bg-neutral-100 border-b border-neutral-300">
-                <th className="p-2 font-semibold">Session</th>
-                <th className="p-2 font-semibold">Pages</th>
-                <th className="p-2 font-semibold">Chapters Covered</th>
-                <th className="p-2 font-semibold">Est. Read</th>
-              </tr>
-            </thead>
-            <tbody>
-              {plan.sessions.map(s => (
-                <tr key={s.sessionNumber} className="border-b border-neutral-200">
-                  <td className="p-2 font-medium">
-                    {s.sessionNumber}. {s.title}
-                    {s.scheduledDate ? ` (${s.scheduledDate})` : ''}
-                  </td>
-                  <td className="p-2 tabular-nums">pp. {s.startPage}–{s.endPage}</td>
-                  <td className="p-2">{s.chaptersCovered.join(', ')}</td>
-                  <td className="p-2 tabular-nums">~{s.estimatedReadingMinutes} min</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {plan.sessions.map(session => (
-          <div key={session.sessionNumber} className="print-page-break pt-4 space-y-4">
-            <div className="border-b border-black pb-2">
-              <h2 className="text-xl font-bold">{session.title}</h2>
-              <p className="text-xs text-neutral-600 tabular-nums">
-                Session {session.sessionNumber}{session.scheduledDate ? ` · ${session.scheduledDate}` : ''} · Pages {session.startPage}–{session.endPage} · Chapters: {session.chaptersCovered.join(', ')} · ~{session.estimatedReadingMinutes} min read
-              </p>
-            </div>
-
-            <div className="print-avoid-break bg-neutral-50 border border-neutral-300 rounded-lg p-3 space-y-2">
-              <p className="font-arabic text-base font-bold text-center" dir="rtl">
-                {SESSION_BISMILLAH.arabic}
-              </p>
-              {SESSION_OPENING_DUAS.map(dua => (
-                <div key={dua.id} className="space-y-0.5 text-xs">
-                  <p className="font-arabic font-semibold text-right" dir="rtl">
-                    {dua.arabic}
-                  </p>
-                  <p className="text-neutral-700">
-                    {dua.english} <span className="font-semibold">({dua.referenceEn})</span>
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-3">
-              <h3 className="text-sm font-bold uppercase tracking-wider">Topics &amp; Key Extractions</h3>
-              {session.topics.map((topic, idx) => (
-                <div key={idx} className="print-avoid-break space-y-1.5 pb-2">
-                  <h4 className="text-sm font-bold">{idx + 1}. {topic.topicTitle}</h4>
-                  <p className="text-xs leading-relaxed">{topic.summary}</p>
-                  <ul className="list-disc pl-5 text-xs space-y-1">
-                    {topic.keyExtractions.map((ex, i) => (
-                      <li key={i}>{ex}</li>
-                    ))}
-                  </ul>
-                  {topic.keyPassages?.map((p, i) => (
-                    <p key={i} className="text-xs text-neutral-700 pl-3 border-l-2 border-neutral-300">
-                      &ldquo;{p.quote}&rdquo; ({p.pageRef})
-                    </p>
-                  ))}
-                </div>
-              ))}
-            </div>
-
-            <div className="print-avoid-break space-y-1.5">
-              <h3 className="text-sm font-bold uppercase tracking-wider">Pre-Session Preparation</h3>
-              <p className="text-xs">{session.preSessionPrep.readingMindset}</p>
-              <ol className="list-decimal pl-5 text-xs space-y-1">
-                {session.preSessionPrep.reflectionQuestions.map((q, i) => (
-                  <li key={i}>{q}</li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="print-avoid-break space-y-1.5">
-              <h3 className="text-sm font-bold uppercase tracking-wider">Facilitator Discussion Prompts</h3>
-              <ul className="space-y-1.5 text-xs">
-                {session.discussionPrompts.map((dp, i) => (
-                  <li key={i}>
-                    <strong>[{dp.category}]</strong> {dp.question}
-                    {dp.facilitatorCue && (
-                      <span className="block text-neutral-600">Cue: {dp.facilitatorCue}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="print-avoid-break space-y-1.5">
-              <h3 className="text-sm font-bold uppercase tracking-wider">
-                Session Agenda ({plan.config.meetingDurationMinutes} min)
-              </h3>
-              <ul className="space-y-1 text-xs">
-                {session.agenda.map((seg, i) => (
-                  <li key={i}>
-                    <strong className="tabular-nums">{seg.durationMinutes} min — {seg.segmentTitle}:</strong>{' '}
-                    {seg.activityDescription}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {session.facilitatorNotes.trim() && (
-              <div className="print-avoid-break space-y-1">
-                <h3 className="text-sm font-bold uppercase tracking-wider">Facilitator Notes</h3>
-                <p className="text-xs whitespace-pre-wrap">{session.facilitatorNotes}</p>
-              </div>
-            )}
-          </div>
-        ))}
+        )}
       </div>
     </div>
   );
