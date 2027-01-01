@@ -3,8 +3,12 @@ import { useLanguage } from '../context/LanguageContext';
 
 interface ActiveState {
   el: HTMLElement;
+  pointerType: string;
+  startX: number;
+  startY: number;
   tx: number;
   ty: number;
+  scale: number;
   prevTransform: string;
   prevTransition: string;
   prevWillChange: string;
@@ -75,37 +79,29 @@ export const GlobalMagneticButtons = () => {
       return;
     }
 
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-
-      const targetNode = e.target as HTMLElement | null;
-      const candidate = targetNode?.closest?.('button, [role="button"]') as HTMLElement | null;
-
-      if (!isEligibleButton(candidate)) {
-        releaseActive(false);
-        return;
-      }
-
+    const startTracking = (candidate: HTMLElement, clientX: number, clientY: number, pointerType: string): ActiveState => {
       let state = activeRef.current;
 
       if (!state || state.el !== candidate) {
         releaseActive(false);
 
-        // Cancel any pending reset timer on this newly re-entered button
         const pendingCleanup = cleanupTimersRef.current.get(candidate);
         if (pendingCleanup !== undefined) {
           window.clearTimeout(pendingCleanup);
           cleanupTimersRef.current.delete(candidate);
         }
 
-        // Preserve any original inline styles (avoid stacking on custom transforms)
         const existingInlineTransform = candidate.style.transform;
         const isOurResetTransform = existingInlineTransform === 'translate3d(0px, 0px, 0px)';
 
         state = {
           el: candidate,
+          pointerType,
+          startX: clientX,
+          startY: clientY,
           tx: 0,
           ty: 0,
+          scale: 1,
           prevTransform: isOurResetTransform ? '' : existingInlineTransform,
           prevTransition: candidate.style.transition,
           prevWillChange: candidate.style.willChange,
@@ -114,16 +110,19 @@ export const GlobalMagneticButtons = () => {
         activeRef.current = state;
       }
 
+      return state;
+    };
+
+    const applyMagnetic = (state: ActiveState, clientX: number, clientY: number, scale = 1) => {
+      const candidate = state.el;
       const rect = candidate.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
 
-      // Subtract the current magnetic offset so the center stays stable
       const baseCenterX = rect.left - state.tx + rect.width / 2;
       const baseCenterY = rect.top - state.ty + rect.height / 2;
-      const dx = e.clientX - baseCenterX;
-      const dy = e.clientY - baseCenterY;
+      const dx = clientX - baseCenterX;
+      const dy = clientY - baseCenterY;
 
-      // Proportional magnetic range so tiny icons, pills, and wide rows all feel natural
       const isLarge = rect.width > 360 || rect.height > 120;
       const strength = isLarge ? 0.06 : 0.24;
       const maxX = isLarge ? 6 : Math.min(11, Math.max(5.5, rect.width * 0.14));
@@ -134,37 +133,94 @@ export const GlobalMagneticButtons = () => {
 
       state.tx = tx;
       state.ty = ty;
+      state.scale = scale;
+
+      const motionTransform =
+        scale !== 1
+          ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px) scale(${scale})`
+          : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px)`;
 
       candidate.style.willChange = 'transform';
       candidate.style.transition = state.prevTransition
         ? `${state.prevTransition}, ${TRACK_TRANSITION}`
         : TRACK_TRANSITION;
       candidate.style.transform = state.prevTransform
-        ? `${state.prevTransform} translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px)`
-        : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px)`;
+        ? `${state.prevTransform} ${motionTransform}`
+        : motionTransform;
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      const targetNode = e.target as HTMLElement | null;
+      const candidate = targetNode?.closest?.('button, [role="button"]') as HTMLElement | null;
+      if (!isEligibleButton(candidate)) return;
+
+      const state = startTracking(candidate, e.clientX, e.clientY, e.pointerType);
+      applyMagnetic(state, e.clientX, e.clientY, 0.96);
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') {
+        const targetNode = e.target as HTMLElement | null;
+        const candidate = targetNode?.closest?.('button, [role="button"]') as HTMLElement | null;
+
+        if (!isEligibleButton(candidate)) {
+          releaseActive(false);
+          return;
+        }
+
+        const state = startTracking(candidate, e.clientX, e.clientY, 'mouse');
+        applyMagnetic(state, e.clientX, e.clientY, 1);
+        return;
+      }
+
+      // Touch / pen tracking while pressed
+      const state = activeRef.current;
+      if (!state || state.pointerType === 'mouse') return;
+      const movedDist = Math.hypot(e.clientX - state.startX, e.clientY - state.startY);
+      if (movedDist > 24) {
+        // Finger is scrolling — release immediately so page scroll stays effortless
+        releaseActive(false);
+        return;
+      }
+      applyMagnetic(state, e.clientX, e.clientY, 0.96);
+    };
+
+    const handleTouchRelease = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      if (activeRef.current) {
+        releaseActive(false);
+      }
     };
 
     const handlePointerLeave = () => releaseActive(false);
     const handleScroll = () => releaseActive(false);
     const handleBlur = () => releaseActive(true);
     const handleClick = () => {
-      // Gently release if a click triggers removal/disable of the active button
       window.setTimeout(() => {
         const state = activeRef.current;
         if (state && (!document.body.contains(state.el) || !isEligibleButton(state.el))) {
           releaseActive(true);
+        } else if (state && state.pointerType !== 'mouse') {
+          releaseActive(false);
         }
-      }, 0);
+      }, 60);
     };
 
+    document.addEventListener('pointerdown', handlePointerDown, { passive: true });
     document.addEventListener('pointermove', handlePointerMove, { passive: true });
+    document.addEventListener('pointerup', handleTouchRelease, { passive: true });
+    document.addEventListener('pointercancel', handleTouchRelease, { passive: true });
     document.documentElement.addEventListener('pointerleave', handlePointerLeave);
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('blur', handleBlur);
     document.addEventListener('click', handleClick, true);
 
     return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('pointerup', handleTouchRelease);
+      document.removeEventListener('pointercancel', handleTouchRelease);
       document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('blur', handleBlur);

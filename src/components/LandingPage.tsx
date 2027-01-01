@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -14,9 +14,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
   const magnetWrapRef = useRef<HTMLDivElement | null>(null);
   const magnetTargetRef = useRef<HTMLDivElement | null>(null);
   const [isMagnetActive, setIsMagnetActive] = useState(false);
+  const [isEntered, setIsEntered] = useState(false);
 
-  const handleMagnetMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || e.pointerType !== 'mouse') return;
+  useEffect(() => {
+    if (reducedMotion) {
+      setIsEntered(true);
+      return;
+    }
+    const raf = window.requestAnimationFrame(() => setIsEntered(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [reducedMotion]);
+
+  const applyMagnetOffset = (clientX: number, clientY: number, scale = 1) => {
+    if (reducedMotion) return;
     const zone = magnetWrapRef.current;
     const target = magnetTargetRef.current;
     if (!zone || !target) return;
@@ -24,22 +34,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
     const rect = zone.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
-    const dx = e.clientX - centerX;
-    const dy = e.clientY - centerY;
+    const dx = clientX - centerX;
+    const dy = clientY - centerY;
 
     const tx = Math.max(-18, Math.min(18, dx * 0.3));
     const ty = Math.max(-14, Math.min(14, dy * 0.3));
     const tilt = Math.max(-4, Math.min(4, (dx / Math.max(rect.width, 1)) * 8));
 
     setIsMagnetActive(true);
-    target.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+    target.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg) scale(${scale})`;
+  };
+
+  const handleMagnetDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion) return;
+    if (e.pointerType === 'mouse') return;
+    applyMagnetOffset(e.clientX, e.clientY, 0.96);
+  };
+
+  const handleMagnetMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion) return;
+    applyMagnetOffset(e.clientX, e.clientY, e.pointerType === 'mouse' ? 1 : 0.96);
   };
 
   const handleMagnetLeave = () => {
     const target = magnetTargetRef.current;
     setIsMagnetActive(false);
     if (target) {
-      target.style.transform = 'translate3d(0px, 0px, 0) rotate(0deg)';
+      target.style.transform = 'translate3d(0px, 0px, 0) rotate(0deg) scale(1)';
     }
   };
 
@@ -81,7 +102,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
 
       {/* Pure Minimal Centered Typography Hero matching reference */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-8 pb-20 sm:pb-16">
-        <div className="relative inline-block max-w-full">
+        <div
+          style={{
+            opacity: isEntered ? 1 : 0,
+            transform: isEntered
+              ? 'translate3d(0px, 0px, 0px) scale(1)'
+              : 'translate3d(0px, 24px, 0px) scale(0.95)',
+          }}
+          className="animated-text relative inline-block max-w-full"
+        >
           <h1 className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.84] select-none text-[13vw] sm:text-[11.8vw] lg:text-[11vw] xl:text-[148px]">
             <span className="block">WISDOMFUL</span>
             <span className="block">READINGS</span>
@@ -90,24 +119,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
           {/* Magnetic lemon-yellow pill anchored to bottom corner of READINGS */}
           <div
             ref={magnetWrapRef}
+            onPointerDown={handleMagnetDown}
             onPointerMove={handleMagnetMove}
+            onPointerUp={handleMagnetLeave}
             onPointerLeave={handleMagnetLeave}
             onPointerCancel={handleMagnetLeave}
-            className="absolute right-0 sm:right-1 md:right-2 bottom-0 translate-y-[68%] sm:translate-y-[42%] md:translate-y-[32%] z-10 p-6 sm:p-8 -m-6 sm:-m-8"
+            className="absolute right-0 sm:right-1 md:right-2 bottom-0 translate-y-[68%] sm:translate-y-[42%] md:translate-y-[32%] z-10 p-6 sm:p-8 -m-6 sm:-m-8 touch-manipulation"
           >
             <div
               ref={magnetTargetRef}
               className={`will-change-transform ${
                 isMagnetActive
                   ? 'transition-transform duration-150 ease-out'
-                  : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                  : 'transition-transform duration-500 ease-[cubic-bezier(0.1,1.21,0.74,0.95)]'
               }`}
             >
               <button
                 type="button"
                 data-magnetic-custom="true"
                 onClick={onEnterWorkspace}
-                className="min-h-[44px] px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-sm sm:text-base font-semibold tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] active:scale-[0.97] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
+                className="min-h-[44px] px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] active:scale-[0.96] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-sm sm:text-base font-semibold tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
               >
                 Enter The Library
               </button>

@@ -97,7 +97,7 @@ html.reduce-motion *::after {
 
 /* Touch targets and smooth scrolling */
 .touch-pan-x {
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -178,7 +178,9 @@ html.dark :focus-visible {
   transition-property: transform, opacity, filter;
   transition-duration: 0.60s;
   transition-timing-function: cubic-bezier(0.1, 1.21, 0.74, 0.95);
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 @media print {

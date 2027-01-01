@@ -81,30 +81,52 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
     });
   }, [entries, searchQuery, selectedCategory]);
 
-  // Listen to scroll to swap EXPLORE THE LIBRARY -> overlapping fanned book deck
+  // Listen to scroll/touch/viewport changes to swap EXPLORE THE LIBRARY -> overlapping fanned book deck
   useEffect(() => {
     if (entries.length === 0) {
       setShowCardsPhase(false);
       return;
     }
 
-    const updateProgress = () => {
+    let rafId: number | null = null;
+
+    const computeProgress = () => {
+      rafId = null;
       const el = stageRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      const viewportHeight = window.visualViewport?.height || window.innerHeight;
       const headerOffset = window.innerWidth >= 768 ? 64 : 56;
-      const scrollable = Math.max(1, el.offsetHeight - (window.innerHeight - headerOffset));
+      const scrollable = Math.max(1, el.offsetHeight - (viewportHeight - headerOffset));
       const scrolled = Math.max(0, Math.min(scrollable, headerOffset - rect.top));
       const progress = scrolled / scrollable;
-      setShowCardsPhase(progress >= 0.2);
+      const shouldShow = progress >= 0.08 || scrolled >= 42;
+      setShowCardsPhase(prev => {
+        if (prev && !shouldShow && carouselRef.current) {
+          carouselRef.current.scrollTo({ left: 0, behavior: 'auto' });
+        }
+        return shouldShow;
+      });
     };
 
-    updateProgress();
-    window.addEventListener('scroll', updateProgress, { passive: true });
-    window.addEventListener('resize', updateProgress, { passive: true });
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(computeProgress);
+    };
+
+    computeProgress();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    document.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('touchmove', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    window.visualViewport?.addEventListener('resize', scheduleUpdate);
     return () => {
-      window.removeEventListener('scroll', updateProgress);
-      window.removeEventListener('resize', updateProgress);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      document.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('touchmove', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      window.visualViewport?.removeEventListener('resize', scheduleUpdate);
     };
   }, [entries.length]);
 
@@ -130,12 +152,13 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
   const scrollToCards = () => {
     const el = stageRef.current;
     if (!el) return;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
     const headerOffset = window.innerWidth >= 768 ? 64 : 56;
     const targetTop =
       window.scrollY +
       el.getBoundingClientRect().top -
       headerOffset +
-      Math.max(1, el.offsetHeight - (window.innerHeight - headerOffset)) * 0.55;
+      Math.max(1, el.offsetHeight - (viewportHeight - headerOffset)) * 0.45;
     window.scrollTo({ top: targetTop, behavior: reducedMotion ? 'auto' : 'smooth' });
   };
 
@@ -199,10 +222,10 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
     <div
       ref={stageRef}
       dir="ltr"
-      className="relative w-full h-[185vh] md:h-[195vh] bg-white dark:bg-black"
+      className="relative w-full h-[160dvh] sm:h-[180vh] md:h-[195vh] bg-white dark:bg-black"
     >
       {/* Sticky full-viewport stage keeping Header untouched */}
-      <div className="sticky top-14 md:top-16 h-[calc(100vh-3.5rem)] md:h-[calc(100vh-4rem)] w-full overflow-hidden flex items-center justify-center bg-white dark:bg-black">
+      <div className="sticky top-14 md:top-16 h-[calc(100dvh-3.5rem)] min-h-[460px] md:h-[calc(100vh-4rem)] w-full overflow-hidden flex items-center justify-center bg-white dark:bg-black">
         {/* LAYER 1: Reference 1 — EXPLORE THE LIBRARY */}
         <div
           aria-hidden={showCardsPhase}
@@ -211,9 +234,9 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
             transform: showCardsPhase
               ? reducedMotion
                 ? 'rotate(-2.5deg)'
-                : 'rotate(-5deg) translate3d(0px, -56px, 0px) scale(0.92)'
+                : 'rotate(-5deg) translate3d(0px, -48px, 0px) scale(0.92)'
               : 'rotate(-2.5deg) translate3d(0px, 0px, 0px) scale(1)',
-            filter: showCardsPhase && !reducedMotion ? 'blur(10px)' : 'blur(0px)',
+            filter: showCardsPhase && !reducedMotion ? 'blur(8px)' : 'blur(0px)',
           }}
           className={`animated-text absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-8 ${
             showCardsPhase ? 'pointer-events-none' : 'pointer-events-auto'
@@ -392,8 +415,9 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                     }
 
                     const enterDelay = showCardsPhase
-                      ? `${Math.min(idx * 85, 500)}ms`
-                      : `${Math.max(0, (3 - Math.min(idx, 3)) * 45)}ms`;
+                      ? `${Math.min(idx * 85, 480)}ms`
+                      : `${Math.max(0, (3 - Math.min(idx, 3)) * 40)}ms`;
+                    const enterOffsetPx = 110 + Math.min(idx, 4) * 55;
 
                     return (
                       <div
@@ -406,9 +430,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                             ? 'translate3d(0px, 0px, 0px) rotate(0deg) scale(1)'
                             : reducedMotion
                             ? 'translate3d(0px, 0px, 0px)'
-                            : `translate3d(calc(58vw + ${idx * 110}px), 26px, 0px) rotate(${entryDeg}deg) scale(0.92)`,
-                          filter:
-                            showCardsPhase || reducedMotion ? 'blur(0px)' : 'blur(6px)',
+                            : `translate3d(${enterOffsetPx}px, 24px, 0px) rotate(${entryDeg}deg) scale(0.92)`,
                         }}
                         className={`animated-text relative shrink-0 snap-center first:ml-0 ${
                           idx === 0 ? '' : '-ml-5 sm:-ml-8 lg:-ml-11'
@@ -421,7 +443,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                               entry.analysis ? 'studio' : entry.blcPlan ? 'blc' : 'wisdom'
                             )
                           }
-                          className={`group w-[268px] sm:w-[295px] lg:w-[320px] min-h-[245px] sm:min-h-[268px] p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.1,1.21,0.74,0.95)] ${poseClass} hover:rotate-0 hover:-translate-y-4 hover:scale-[1.04] focus-within:rotate-0 focus-within:-translate-y-4 ${
+                          className={`group w-[268px] sm:w-[295px] lg:w-[320px] min-h-[245px] sm:min-h-[268px] p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.1,1.21,0.74,0.95)] ${poseClass} hover:rotate-0 hover:-translate-y-4 hover:scale-[1.04] active:rotate-0 active:scale-[0.98] focus-within:rotate-0 focus-within:-translate-y-4 ${
                             isYellow
                               ? 'bg-[#F7F04C] text-black border border-black/15 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.32)]'
                               : 'bg-black dark:bg-white text-white dark:text-black border border-black dark:border-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] dark:shadow-[0_18px_40px_-14px_rgba(255,255,255,0.16)]'
