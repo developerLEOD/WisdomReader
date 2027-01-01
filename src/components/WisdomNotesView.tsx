@@ -818,12 +818,6 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             )}
           </div>
 
-          {deck.strategySummary && (
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-3xl">
-              {deck.strategySummary}
-            </p>
-          )}
-
           {/* TAB 1: CIRCULAR CARDS FORMATION + READER FOLIO */}
           {subTab === 'posts' && (() => {
             const q = noteSearch.trim().toLowerCase();

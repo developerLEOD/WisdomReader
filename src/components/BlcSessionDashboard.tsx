@@ -572,9 +572,9 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
             }
           />
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
             {/* Session Plan */}
-            <section className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-4">
+            <section className="md:col-span-7 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-4">
               <h4 className="text-base font-bold text-black dark:text-white border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
                 Session Plan
               </h4>
@@ -639,7 +639,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
             </section>
 
             {/* Prompts */}
-            <section className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-3">
+            <section className="md:col-span-5 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-3">
               <h4 className="text-base font-bold text-black dark:text-white border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
                 Prompts
               </h4>
