@@ -17,6 +17,7 @@ import {
 import { BookAnalysis } from '../types/book';
 import { UnifiedBookEntry } from '../types/wisdomNotes';
 import { useLanguage } from '../context/LanguageContext';
+import { KineticDisplayTitle } from './KineticDisplayTitle';
 
 interface BookLibraryViewProps {
   entries: UnifiedBookEntry[];
@@ -196,10 +197,11 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
     return (
       <section className="min-h-[calc(100vh-7.5rem)] md:min-h-[calc(100vh-6rem)] bg-white dark:bg-black flex flex-col items-center justify-center px-4 sm:px-8 py-12">
         <div className="relative inline-block max-w-full -rotate-[2.5deg]">
-          <h1 className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.86] select-none text-[13vw] sm:text-[10.5vw] lg:text-[9.5vw] xl:text-[128px]">
-            <span className="block">EXPLORE THE</span>
-            <span className="block">LIBRARY</span>
-          </h1>
+          <KineticDisplayTitle
+            lines={['EXPLORE THE', 'LIBRARY']}
+            active={true}
+            className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.86] select-none text-[13vw] sm:text-[10.5vw] lg:text-[9.5vw] xl:text-[128px]"
+          />
 
           <button
             type="button"
@@ -242,13 +244,12 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
           }`}
         >
           <div className="relative inline-block max-w-full">
-            <h1
+            <KineticDisplayTitle
+              lines={['EXPLORE THE', 'LIBRARY']}
+              active={!showCardsPhase}
               onClick={scrollToCards}
               className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.86] select-none cursor-pointer text-[13vw] sm:text-[10.5vw] lg:text-[9.5vw] xl:text-[128px]"
-            >
-              <span className="block">EXPLORE THE</span>
-              <span className="block">LIBRARY</span>
-            </h1>
+            />
 
             <button
               type="button"

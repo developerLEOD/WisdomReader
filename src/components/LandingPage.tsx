@@ -3,6 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
 import wisdomReaderLogo from '../assets/wisdom-reader-logo.png';
+import { KineticDisplayTitle } from './KineticDisplayTitle';
 
 interface LandingPageProps {
   onEnterWorkspace: () => void;
@@ -117,10 +118,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
           }}
           className="animated-text relative inline-block max-w-full"
         >
-          <h1 className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.84] select-none text-[13vw] sm:text-[11.8vw] lg:text-[11vw] xl:text-[148px]">
-            <span className="block">WISDOMFUL</span>
-            <span className="block">READINGS</span>
-          </h1>
+          <KineticDisplayTitle
+            lines={['WISDOMFUL', 'READINGS']}
+            active={isEntered}
+            className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.84] select-none text-[13vw] sm:text-[11.8vw] lg:text-[11vw] xl:text-[148px]"
+          />
 
           {/* Magnetic lemon-yellow pill anchored to bottom corner of READINGS */}
           <div

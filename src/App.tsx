@@ -16,6 +16,7 @@ import { ImportModal } from './components/ImportModal';
 import { BlcPlannerView } from './components/BlcPlannerView';
 import { WisdomNotesView } from './components/WisdomNotesView';
 import { GlobalMagneticButtons } from './components/GlobalMagneticButtons';
+import { CustomCursor } from './components/CustomCursor';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -659,6 +660,7 @@ export default function App() {
       <AuthProvider>
         <LanguageProvider>
           <GlobalMagneticButtons />
+          <CustomCursor />
           <AppContent />
         </LanguageProvider>
       </AuthProvider>
