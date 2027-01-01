@@ -281,31 +281,33 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Fixed Header Spacer */}
       <div className="no-print h-14 md:h-16" aria-hidden="true" />
 
-      {/* Minimal Fixed Mobile Bottom Navigation Bar */}
-      <nav
-        aria-label="Primary mobile navigation"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 dark:bg-black/98 backdrop-blur-md border-t border-black dark:border-white/25 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
-      >
-        {navItems.map(item => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              className={`min-h-[52px] min-w-[44px] border-t-[3px] flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors cursor-pointer ${
-                active
-                  ? 'border-[#F7F04C] text-black dark:text-white font-semibold bg-neutral-100/70 dark:bg-neutral-900/70'
-                  : 'border-transparent text-neutral-600 dark:text-neutral-400'
-              }`}
-            >
-              <Icon className={`w-5 h-5 ${active ? 'text-black dark:text-[#F7F04C]' : 'text-neutral-500 dark:text-neutral-400'}`} />
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Floating Mobile Bottom Navigation Pill */}
+      <div className="no-print md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] inset-x-0 z-40 px-3 flex justify-center pointer-events-none">
+        <nav
+          aria-label="Primary mobile navigation"
+          className="pointer-events-auto w-full max-w-[360px] rounded-full bg-white/92 dark:bg-black/92 backdrop-blur-xl border border-black/20 dark:border-white/25 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.3)] dark:shadow-[0_14px_34px_-10px_rgba(247,240,76,0.18)] p-1.5 grid grid-cols-4 gap-1"
+        >
+          {navItems.map(item => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                className={`min-h-[44px] min-w-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#F7F04C] text-black font-bold shadow-xs'
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white font-medium'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
     </>
   );
 };

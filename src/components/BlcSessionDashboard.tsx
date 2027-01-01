@@ -212,7 +212,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
             setIsRoadmapHovered(false);
           }
         }}
-        className={`fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-3 md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 z-40 ${
+        className={`fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 z-40 ${
           isRoadmapExpanded ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
       >

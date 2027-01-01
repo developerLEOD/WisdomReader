@@ -407,7 +407,7 @@ function AppContent() {
       </main>
 
       {/* Minimal Footer */}
-      <footer className="no-print border-t border-black dark:border-white/25 bg-white dark:bg-black py-6 mb-14 md:mb-0 text-center text-xs text-neutral-600 dark:text-neutral-400 px-4">
+      <footer className="no-print border-t border-black dark:border-white/25 bg-white dark:bg-black py-6 mb-20 md:mb-0 text-center text-xs text-neutral-600 dark:text-neutral-400 px-4">
         <p>{t.footerTitle}</p>
       </footer>
 

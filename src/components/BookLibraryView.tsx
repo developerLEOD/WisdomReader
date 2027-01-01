@@ -263,7 +263,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
           <button
             type="button"
             onClick={scrollToCards}
-            className="absolute bottom-20 md:bottom-8 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors cursor-pointer min-h-[44px] px-3"
+            className="absolute bottom-[84px] md:bottom-8 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors cursor-pointer min-h-[44px] px-3"
           >
             <span>Scroll to view {entries.length} {entries.length === 1 ? 'book' : 'books'}</span>
             <ArrowDown className="w-3.5 h-3.5" />
@@ -273,7 +273,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
         {/* LAYER 2: Reference 2 — Overlapping Alternating Yellow & Black Book Deck */}
         <div
           aria-hidden={!showCardsPhase}
-          className={`absolute inset-0 flex flex-col items-center justify-center pt-4 pb-20 md:pb-8 ${
+          className={`absolute inset-0 flex flex-col items-center justify-center pt-4 pb-[84px] md:pb-8 ${
             showCardsPhase ? 'pointer-events-auto' : 'pointer-events-none'
           }`}
         >
