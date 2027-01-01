@@ -406,11 +406,13 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                     const entryDeg = CARD_ENTRY_ROTATE_DEG[idx % CARD_ENTRY_ROTATE_DEG.length];
 
                     const metaParts: string[] = [];
-                    if (entry.chapterCount) metaParts.push(`${entry.chapterCount} ch`);
-                    if (entry.sessionCount) metaParts.push(`${entry.sessionCount} sessions`);
-                    if (entry.wisdomPostCount) metaParts.push(`${entry.wisdomPostCount} notes`);
+                    if (entry.sessionCount) metaParts.push(`${entry.sessionCount} Sessions`);
+                    if (entry.wisdomPostCount) metaParts.push(`${entry.wisdomPostCount} Notes`);
+                    if (metaParts.length === 0 && entry.chapterCount) {
+                      metaParts.push(`${entry.chapterCount} Chapters`);
+                    }
                     if (metaParts.length === 0 && entry.wordCount) {
-                      metaParts.push(`${Math.round(entry.wordCount / 1000)}k words`);
+                      metaParts.push(`${Math.round(entry.wordCount / 1000)}k Words`);
                     }
 
                     const enterDelay = showCardsPhase
@@ -442,9 +444,9 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                               entry.analysis ? 'studio' : entry.blcPlan ? 'blc' : 'wisdom'
                             )
                           }
-                          className={`group w-[268px] sm:w-[295px] lg:w-[320px] min-h-[245px] sm:min-h-[268px] p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.1,1.21,0.74,0.95)] ${poseClass} hover:rotate-0 hover:-translate-y-4 hover:scale-[1.04] active:rotate-0 active:scale-[0.98] focus-within:rotate-0 focus-within:-translate-y-4 ${
+                          className={`group w-[258px] sm:w-[276px] lg:w-[292px] min-h-[258px] sm:min-h-[276px] lg:min-h-[292px] p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.1,1.21,0.74,0.95)] ${poseClass} hover:rotate-0 hover:-translate-y-4 hover:scale-[1.04] active:rotate-0 active:scale-[0.98] focus-within:rotate-0 focus-within:-translate-y-4 ${
                             isYellow
-                              ? 'bg-[#F7F04C] text-black border border-black/15 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.32)]'
+                              ? 'bg-[#F7F04C] text-black border border-black/35 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.32)]'
                               : 'bg-black dark:bg-white text-white dark:text-black border border-black dark:border-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] dark:shadow-[0_18px_40px_-14px_rgba(255,255,255,0.16)]'
                           } ${
                             isSelectedForCombine
@@ -454,30 +456,46 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                               : ''
                           }`}
                         >
-                          {/* Top Row: Title + Controls */}
-                          <div className="space-y-2.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1">
-                                <h2 className="font-black text-xl sm:text-2xl tracking-[-0.03em] leading-[1.05] line-clamp-3">
-                                  {entry.title}
-                                </h2>
+                          {/* Top Block: Clean Full-Width Title & Author */}
+                          <div className="min-w-0">
+                            <h2 className="font-black text-[28px] sm:text-[31px] lg:text-[33px] tracking-[-0.04em] leading-[1.0] line-clamp-2">
+                              {entry.title}
+                            </h2>
+                            <p
+                              className={`text-base sm:text-lg font-normal leading-tight mt-1 truncate ${
+                                isYellow
+                                  ? 'text-black/90'
+                                  : 'text-white/90 dark:text-black/90'
+                              }`}
+                            >
+                              {entry.author}
+                            </p>
+                          </div>
+
+                          {/* Bottom Stack: Counts + Quick-launch Modules */}
+                          <div className="mt-auto space-y-2.5">
+                            <div className="flex items-center justify-between gap-2 min-h-[24px]">
+                              {metaParts.length > 0 ? (
                                 <p
-                                  className={`text-xs font-medium mt-1.5 truncate ${
+                                  className={`flex flex-wrap items-center gap-x-3.5 gap-y-0.5 text-[13px] sm:text-sm font-normal tabular-nums ${
                                     isYellow
-                                      ? 'text-black/70'
-                                      : 'text-white/70 dark:text-black/70'
+                                      ? 'text-black/90'
+                                      : 'text-white/85 dark:text-black/85'
                                   }`}
                                 >
-                                  {entry.author}
+                                  {metaParts.map(part => (
+                                    <span key={part}>{part}</span>
+                                  ))}
                                 </p>
-                              </div>
+                              ) : (
+                                <span />
+                              )}
 
-                              {/* Subtle Action Icons */}
-                              <div
-                                className="flex items-center gap-0.5 shrink-0 -mt-1 -me-1"
-                                onClick={e => e.stopPropagation()}
-                              >
-                                {analysis && (
+                              {analysis && (
+                                <div
+                                  className="flex items-center gap-0.5 shrink-0 opacity-45 group-hover:opacity-90 focus-within:opacity-100 transition-opacity"
+                                  onClick={e => e.stopPropagation()}
+                                >
                                   <button
                                     type="button"
                                     onClick={e => toggleBookSelection(analysis.id, e)}
@@ -487,10 +505,10 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                                         : 'Select for combined analysis'
                                     }
                                     aria-label="Select book for combined analysis"
-                                    className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                                    className={`min-h-[30px] min-w-[30px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
                                       isYellow
-                                        ? 'hover:bg-black/10 text-black/75 hover:text-black'
-                                        : 'hover:bg-white/15 dark:hover:bg-black/10 text-white/75 dark:text-black/75 hover:text-white dark:hover:text-black'
+                                        ? 'hover:bg-black/10 text-black'
+                                        : 'hover:bg-white/15 dark:hover:bg-black/10 text-white dark:text-black'
                                     }`}
                                   >
                                     {isSelectedForCombine ? (
@@ -499,70 +517,57 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                                       <Square className="w-3.5 h-3.5" />
                                     )}
                                   </button>
-                                )}
 
-                                {analysis && onDeleteBook && (
-                                  confirmDeleteId === analysis.id ? (
-                                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white text-black border border-black text-[10px]">
+                                  {onDeleteBook && (
+                                    confirmDeleteId === analysis.id ? (
+                                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-black border border-black text-[10px]">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setConfirmDeleteId(null);
+                                            onDeleteBook(analysis.id);
+                                          }}
+                                          className="font-bold cursor-pointer px-1"
+                                        >
+                                          Del
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDeleteId(null)}
+                                          className="text-neutral-600 cursor-pointer px-1"
+                                        >
+                                          No
+                                        </button>
+                                      </div>
+                                    ) : (
                                       <button
                                         type="button"
-                                        onClick={() => {
-                                          setConfirmDeleteId(null);
-                                          onDeleteBook(analysis.id);
-                                        }}
-                                        className="font-bold cursor-pointer px-1"
+                                        onClick={() => setConfirmDeleteId(analysis.id)}
+                                        title="Remove analysis from library"
+                                        aria-label="Remove book"
+                                        className={`min-h-[30px] min-w-[30px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                                          isYellow
+                                            ? 'hover:bg-black/10 text-black'
+                                            : 'hover:bg-white/15 dark:hover:bg-black/10 text-white dark:text-black'
+                                        }`}
                                       >
-                                        Del
+                                        <Trash2 className="w-3.5 h-3.5" />
                                       </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setConfirmDeleteId(null)}
-                                        className="text-neutral-600 cursor-pointer px-1"
-                                      >
-                                        No
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => setConfirmDeleteId(analysis.id)}
-                                      title="Remove analysis from library"
-                                      aria-label="Remove book"
-                                      className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
-                                        isYellow
-                                          ? 'hover:bg-black/10 text-black/70 hover:text-black'
-                                          : 'hover:bg-white/15 dark:hover:bg-black/10 text-white/70 dark:text-black/70 hover:text-white dark:hover:text-black'
-                                      }`}
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )
-                                )}
-                              </div>
+                                    )
+                                  )}
+                                </div>
+                              )}
                             </div>
 
-                            {metaParts.length > 0 && (
-                              <p
-                                className={`text-[11px] font-medium tabular-nums ${
-                                  isYellow
-                                    ? 'text-black/65'
-                                    : 'text-white/65 dark:text-black/65'
-                                }`}
-                              >
-                                {metaParts.join(' · ')}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Bottom Row: Quick-launch modules */}
-                          <div
-                            className={`grid grid-cols-3 gap-1.5 pt-3 border-t ${
-                              isYellow
-                                ? 'border-black/20'
-                                : 'border-white/20 dark:border-black/20'
-                            }`}
-                            onClick={e => e.stopPropagation()}
-                          >
+                            {/* Bottom Row: Quick-launch modules */}
+                            <div
+                              className={`grid grid-cols-3 gap-1.5 pt-3 border-t ${
+                                isYellow
+                                  ? 'border-black/20'
+                                  : 'border-white/20 dark:border-black/20'
+                              }`}
+                              onClick={e => e.stopPropagation()}
+                            >
                             <button
                               type="button"
                               onClick={() => onOpenBookModule(entry, 'studio')}
@@ -613,6 +618,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                               <Feather className="w-3 h-3 shrink-0" />
                               <span>Notes</span>
                             </button>
+                            </div>
                           </div>
                         </article>
                       </div>
