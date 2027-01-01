@@ -17,6 +17,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import wisdomReaderLogo from '../assets/wisdom-reader-logo.png';
 
 export type AppTab = 'library' | 'studio' | 'blc' | 'wisdom';
 
@@ -84,13 +85,24 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => (onNavigateHero ? onNavigateHero() : onNavigate('library'))}
-            className="text-start leading-none shrink-0 cursor-pointer min-h-[44px] flex flex-col justify-center"
+            className="text-start leading-none shrink-0 cursor-pointer min-h-[44px] flex items-center gap-2 sm:gap-2.5"
+            aria-label={`${t.brandTitle} — Go to home`}
           >
-            <span className="font-bold text-[15px] sm:text-lg tracking-[-0.03em] text-black dark:text-white block whitespace-nowrap">
-              {t.brandTitle}
+            <span className="inline-flex items-center justify-center shrink-0 dark:bg-white dark:rounded-md dark:px-1.5 dark:py-1 transition-colors">
+              <img
+                src={wisdomReaderLogo}
+                alt="Wisdom Reader logo"
+                className="h-6 sm:h-7 w-auto object-contain select-none"
+                draggable={false}
+              />
             </span>
-            <span className="hidden lg:block text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
-              By The Wisdom Lounge
+            <span className="flex flex-col justify-center leading-none">
+              <span className="hidden min-[400px]:block font-bold text-[15px] sm:text-lg tracking-[-0.03em] text-black dark:text-white whitespace-nowrap">
+                {t.brandTitle}
+              </span>
+              <span className="hidden lg:block text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                By The Wisdom Lounge
+              </span>
             </span>
           </button>
 

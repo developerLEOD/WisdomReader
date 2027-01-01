@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import wisdomReaderLogo from '../assets/wisdom-reader-logo.png';
 
 interface LandingPageProps {
   onEnterWorkspace: () => void;
@@ -46,13 +47,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
     <div dir="ltr" className="min-h-screen bg-white dark:bg-black text-black dark:text-white font-sans-ui flex flex-col transition-colors duration-200 overflow-x-clip">
       {/* Minimal Top Bar matching reference */}
       <header className="w-full px-5 sm:px-8 pt-5 pb-3 flex items-center justify-between gap-4">
-        <div className="leading-none">
-          <span className="block text-xl sm:text-[26px] font-bold tracking-[-0.04em] text-black dark:text-white">
-            Wisdom Reader
+        <div className="flex items-center gap-2.5 sm:gap-3.5 leading-none">
+          <span className="inline-flex items-center justify-center shrink-0 dark:bg-white dark:rounded-md dark:px-1.5 dark:py-1 transition-colors">
+            <img
+              src={wisdomReaderLogo}
+              alt="Wisdom Reader logo"
+              className="h-7 sm:h-9 w-auto object-contain select-none"
+              draggable={false}
+            />
           </span>
-          <span className="block text-xs sm:text-[13px] font-normal tracking-[-0.01em] text-black dark:text-white -mt-2">
-            By The Wisdom Lounge
-          </span>
+          <div className="leading-none">
+            <span className="block text-xl sm:text-[26px] font-bold tracking-[-0.04em] text-black dark:text-white">
+              Wisdom Reader
+            </span>
+            <span className="block text-xs sm:text-[13px] font-normal tracking-[-0.01em] text-black dark:text-white -mt-2">
+              By The Wisdom Lounge
+            </span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
