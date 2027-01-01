@@ -285,27 +285,44 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="no-print md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] inset-x-0 z-40 px-3 flex justify-center pointer-events-none">
         <nav
           aria-label="Primary mobile navigation"
-          className="pointer-events-auto w-full max-w-[360px] rounded-full bg-white/92 dark:bg-black/92 backdrop-blur-xl border border-black/20 dark:border-white/25 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.3)] dark:shadow-[0_14px_34px_-10px_rgba(247,240,76,0.18)] p-1.5 grid grid-cols-4 gap-1"
+          className="pointer-events-auto w-full max-w-[360px] rounded-full bg-white/92 dark:bg-black/92 backdrop-blur-xl border border-black/20 dark:border-white/25 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.3)] dark:shadow-[0_14px_34px_-10px_rgba(247,240,76,0.18)] p-1.5"
         >
-          {navItems.map(item => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                className={`min-h-[44px] min-w-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#F7F04C] text-black font-bold shadow-xs'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white font-medium'
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.shortLabel}</span>
-              </button>
-            );
-          })}
+          <div className="relative grid grid-cols-4">
+            {/* Sliding Yellow Highlighter Pill */}
+            <span
+              aria-hidden="true"
+              style={{
+                width: '25%',
+                transform: `translate3d(${
+                  (isUrdu ? -1 : 1) * Math.max(0, navItems.findIndex(i => i.id === activeTab)) * 100
+                }%, 0, 0)`,
+                transition: reducedMotion
+                  ? 'none'
+                  : 'transform 520ms cubic-bezier(0.1, 1.21, 0.74, 0.95)',
+              }}
+              className="pointer-events-none absolute inset-y-0 start-0 rounded-full bg-[#F7F04C] shadow-xs will-change-transform"
+            />
+
+            {navItems.map(item => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onNavigate(item.id)}
+                  className={`relative z-10 min-h-[44px] min-w-[44px] rounded-full flex flex-col items-center justify-center gap-0.5 text-[10px] transition-colors duration-300 cursor-pointer ${
+                    active
+                      ? 'text-black font-bold'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white font-medium'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
         </nav>
       </div>
     </>

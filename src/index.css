@@ -76,16 +76,7 @@ html.dark body {
   color: #FFFFFF;
 }
 
-/* Reduced motion support (both OS preference & explicit user toggle) */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
+/* Reduced motion support via explicit user toggle (Settings -> Reduced Motion) */
 html.reduce-motion *,
 html.reduce-motion *::before,
 html.reduce-motion *::after {

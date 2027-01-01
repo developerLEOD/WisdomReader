@@ -21,8 +21,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
       setIsEntered(true);
       return;
     }
-    const raf = window.requestAnimationFrame(() => setIsEntered(true));
-    return () => window.cancelAnimationFrame(raf);
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => setIsEntered(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
   }, [reducedMotion]);
 
   const applyMagnetOffset = (clientX: number, clientY: number, scale = 1) => {

@@ -31,10 +31,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('wisdom_reader_reduced_motion');
-      if (saved === 'true') return true;
-      if (saved === 'false') return false;
-      return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+      return localStorage.getItem('wisdom_reader_reduced_motion') === 'true';
     } catch {
       return false;
     }

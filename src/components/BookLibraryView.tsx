@@ -100,7 +100,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
       const scrollable = Math.max(1, el.offsetHeight - (viewportHeight - headerOffset));
       const scrolled = Math.max(0, Math.min(scrollable, headerOffset - rect.top));
       const progress = scrolled / scrollable;
-      const shouldShow = progress >= 0.08 || scrolled >= 42;
+      const shouldShow = progress >= 0.06 || scrolled >= 36;
       setShowCardsPhase(prev => {
         if (prev && !shouldShow && carouselRef.current) {
           carouselRef.current.scrollTo({ left: 0, behavior: 'auto' });
@@ -372,7 +372,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
 
             <div
               ref={carouselRef}
-              className="w-full overflow-x-auto scrollbar-none touch-pan-x snap-x snap-mandatory md:snap-none px-6 sm:px-10 md:px-14 py-8 sm:py-12"
+              className="w-full overflow-x-auto scrollbar-none touch-pan-x px-6 sm:px-10 md:px-14 py-8 sm:py-12"
             >
               {filteredEntries.length === 0 ? (
                 <div className="text-center py-12 space-y-2">
@@ -432,7 +432,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                             ? 'translate3d(0px, 0px, 0px)'
                             : `translate3d(${enterOffsetPx}px, 24px, 0px) rotate(${entryDeg}deg) scale(0.92)`,
                         }}
-                        className={`animated-text relative shrink-0 snap-center first:ml-0 ${
+                        className={`animated-text relative shrink-0 first:ml-0 ${
                           idx === 0 ? '' : '-ml-5 sm:-ml-8 lg:-ml-11'
                         } hover:z-40 focus-within:z-40`}
                       >

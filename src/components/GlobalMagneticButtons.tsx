@@ -16,6 +16,7 @@ interface ActiveState {
 }
 
 const TRACK_TRANSITION = 'transform 140ms ease-out';
+const TOUCH_TRACK_TRANSITION = 'transform 85ms cubic-bezier(0.2, 0.9, 0.3, 1)';
 const RELEASE_TRANSITION = 'transform 520ms cubic-bezier(0.1, 1.21, 0.74, 0.95)';
 
 function isEligibleButton(el: HTMLElement | null): el is HTMLElement {
@@ -140,10 +141,11 @@ export const GlobalMagneticButtons = () => {
           ? `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px) scale(${scale})`
           : `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px)`;
 
+      const trackCurve = state.pointerType === 'mouse' ? TRACK_TRANSITION : TOUCH_TRACK_TRANSITION;
       candidate.style.willChange = 'transform';
       candidate.style.transition = state.prevTransition
-        ? `${state.prevTransition}, ${TRACK_TRANSITION}`
-        : TRACK_TRANSITION;
+        ? `${state.prevTransition}, ${trackCurve}`
+        : trackCurve;
       candidate.style.transform = state.prevTransform
         ? `${state.prevTransform} ${motionTransform}`
         : motionTransform;
@@ -201,10 +203,8 @@ export const GlobalMagneticButtons = () => {
         const state = activeRef.current;
         if (state && (!document.body.contains(state.el) || !isEligibleButton(state.el))) {
           releaseActive(true);
-        } else if (state && state.pointerType !== 'mouse') {
-          releaseActive(false);
         }
-      }, 60);
+      }, 0);
     };
 
     document.addEventListener('pointerdown', handlePointerDown, { passive: true });
