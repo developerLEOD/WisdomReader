@@ -204,155 +204,173 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
         }`}
       />
 
-      {/* Floating Frosted Side Pill (bottom-left horizontal on mobile, vertical side pill on md+) & Expandable Curved Roadmap Panel */}
+      {/* Single Morphing Frosted Roadmap Pill <-> Expanded Panel */}
       <div
         ref={roadmapContainerRef}
+        onPointerEnter={e => {
+          if (e.pointerType === 'mouse') {
+            setIsRoadmapHovered(true);
+          }
+        }}
         onPointerLeave={e => {
           if (e.pointerType === 'mouse') {
             setIsRoadmapHovered(false);
           }
         }}
-        className={`fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 z-40 ${
-          isRoadmapExpanded ? 'pointer-events-auto' : 'pointer-events-none'
-        }`}
+        className="fixed bottom-[calc(82px+env(safe-area-inset-bottom))] left-3 md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 z-40"
       >
-        {/* Collapsed Frosted Translucent Pill */}
-        <button
-          type="button"
-          onPointerEnter={e => {
-            if (e.pointerType === 'mouse') {
-              setIsRoadmapHovered(true);
-            }
-          }}
-          onClick={() => setIsRoadmapPinned(true)}
-          aria-expanded={isRoadmapExpanded}
-          aria-label="Open Session Roadmap"
-          className={`pointer-events-auto min-h-[44px] md:min-w-[44px] px-3.5 py-2 md:px-2.5 md:py-3.5 rounded-full bg-white/90 dark:bg-neutral-950/90 hover:bg-white dark:hover:bg-neutral-900 backdrop-blur-xl border border-black/25 dark:border-white/25 hover:border-black dark:hover:border-[#F7F04C] shadow-[0_10px_30px_-6px_rgba(0,0,0,0.2)] dark:shadow-[0_10px_30px_-6px_rgba(247,240,76,0.12)] flex flex-row md:flex-col items-center gap-2 text-black dark:text-white cursor-pointer origin-bottom-left md:origin-left transition-all duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            isRoadmapExpanded
-              ? 'opacity-0 scale-75 translate-y-2 md:translate-y-0 md:-translate-x-3 pointer-events-none'
-              : 'opacity-100 scale-100 translate-y-0 md:translate-x-0'
-          }`}
-        >
-          <ListOrdered className="w-4 h-4 text-black dark:text-white shrink-0" />
-          <span className="md:hidden text-xs font-semibold tracking-wide text-black dark:text-white select-none">
-            Roadmap
-          </span>
-          <span
-            className="hidden md:inline text-[11px] font-semibold tracking-wide text-black dark:text-white select-none"
-            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-          >
-            Roadmap
-          </span>
-          <span className="text-[11px] md:text-[10px] font-bold tabular-nums bg-[#F7F04C] text-black px-1.5 py-0.5 rounded-full">
-            {activeSession.sessionNumber}/{totalSessions}
-          </span>
-          <ChevronRight className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 shrink-0" />
-        </button>
-
-        {/* Expanded Frosted Side Panel */}
         <aside
           aria-label="Session Roadmap"
-          className={`absolute left-0 bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 w-[min(320px,calc(100vw-24px))] sm:w-[340px] max-h-[68vh] md:max-h-[76vh] flex flex-col rounded-[28px] bg-white/90 dark:bg-neutral-950/90 backdrop-blur-2xl border border-black/15 dark:border-white/15 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.25)] dark:shadow-[0_24px_64px_-14px_rgba(255,255,255,0.08)] overflow-hidden origin-bottom-left md:origin-left transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`relative overflow-hidden bg-white/92 dark:bg-neutral-950/92 backdrop-blur-2xl border flex flex-col origin-bottom-left md:origin-left transition-[width,height,border-radius,box-shadow,border-color,background-color] duration-[440ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isRoadmapExpanded
-              ? 'opacity-100 scale-100 translate-y-0 md:translate-x-0 rounded-[28px] pointer-events-auto'
-              : 'opacity-0 scale-[0.78] translate-y-4 md:translate-y-0 md:-translate-x-5 rounded-[44px] pointer-events-none'
+              ? 'w-[min(320px,calc(100vw-24px))] sm:w-[340px] h-[min(480px,68dvh)] md:h-[min(540px,76dvh)] rounded-[28px] border-black/20 dark:border-white/20 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.28)] dark:shadow-[0_24px_64px_-14px_rgba(255,255,255,0.08)]'
+              : 'w-[164px] h-[46px] md:w-[46px] md:h-[172px] rounded-[23px] border-black/25 dark:border-white/25 hover:border-black dark:hover:border-[#F7F04C] shadow-[0_12px_30px_-8px_rgba(0,0,0,0.22)] dark:shadow-[0_12px_30px_-8px_rgba(247,240,76,0.12)]'
           }`}
         >
-          {/* Panel Header */}
-          <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
-            <div className="min-w-0">
-              <span className="text-sm font-bold text-black dark:text-white block truncate">
-                Session Roadmap
-              </span>
-              <span className="text-[11px] text-neutral-600 dark:text-neutral-400 tabular-nums">
-                {completedCount}/{totalSessions} completed · {progressPct}%
-              </span>
+          {/* Collapsed Pill Face inside the same morphing container */}
+          <button
+            type="button"
+            data-magnetic-custom="true"
+            onClick={() => setIsRoadmapPinned(true)}
+            aria-expanded={isRoadmapExpanded}
+            aria-label="Open Session Roadmap"
+            className={`absolute inset-0 w-full h-full flex flex-row md:flex-col items-center justify-center gap-2 px-3 md:px-2 md:py-3 text-black dark:text-white cursor-pointer transition-opacity duration-200 ${
+              isRoadmapExpanded
+                ? 'opacity-0 pointer-events-none duration-150'
+                : 'opacity-100 delay-150'
+            }`}
+          >
+            <ListOrdered className="w-4 h-4 text-black dark:text-white shrink-0" />
+            <span className="md:hidden text-xs font-semibold tracking-wide text-black dark:text-white select-none whitespace-nowrap">
+              Roadmap
+            </span>
+            <span
+              className="hidden md:inline text-[11px] font-semibold tracking-wide text-black dark:text-white select-none whitespace-nowrap"
+              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+            >
+              Roadmap
+            </span>
+            <span className="text-[11px] md:text-[10px] font-bold tabular-nums bg-[#F7F04C] text-black px-1.5 py-0.5 rounded-full shrink-0">
+              {activeSession.sessionNumber}/{totalSessions}
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 shrink-0" />
+          </button>
+
+          {/* Expanded Drawer Content inside the same morphing container */}
+          <div
+            aria-hidden={!isRoadmapExpanded}
+            className={`flex flex-col h-full w-[min(320px,calc(100vw-24px))] sm:w-[340px] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isRoadmapExpanded
+                ? 'opacity-100 translate-y-0 delay-75 pointer-events-auto'
+                : 'opacity-0 translate-y-1.5 pointer-events-none duration-150'
+            }`}
+          >
+            {/* Panel Header */}
+            <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <span className="text-sm font-bold text-black dark:text-white block truncate">
+                  Session Roadmap
+                </span>
+                <span className="text-[11px] text-neutral-600 dark:text-neutral-400 tabular-nums">
+                  {completedCount}/{totalSessions} completed · {progressPct}%
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRoadmapPinned(false);
+                  setIsRoadmapHovered(false);
+                }}
+                aria-label="Collapse Session Roadmap"
+                className="min-w-[36px] min-h-[36px] rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-black dark:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setIsRoadmapPinned(false);
-                setIsRoadmapHovered(false);
-              }}
-              aria-label="Collapse Session Roadmap"
-              className="min-w-[36px] min-h-[36px] rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-black dark:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Scrollable Sessions List */}
-          <div className="overflow-y-auto p-2.5 space-y-1 scrollbar-none">
-            {plan.sessions.map(session => {
-              const isSelected = session.sessionNumber === activeSession.sessionNumber;
-              return (
-                <div
-                  key={session.sessionNumber}
-                  onClick={() => {
-                    setSelectedSessionNum(session.sessionNumber);
-                    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-                      setIsRoadmapPinned(false);
-                      setIsRoadmapHovered(false);
-                    }
-                  }}
-                  className={`flex items-start gap-2.5 p-3 rounded-2xl transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-black dark:bg-white text-white dark:text-black'
-                      : 'hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-white'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={e => {
-                      e.stopPropagation();
-                      onToggleSessionComplete(plan.id, session.sessionNumber);
+            {/* Scrollable Sessions List */}
+            <div className="flex-1 overflow-y-auto p-2.5 space-y-1 scrollbar-none">
+              {plan.sessions.map(session => {
+                const isSelected = session.sessionNumber === activeSession.sessionNumber;
+                return (
+                  <div
+                    key={session.sessionNumber}
+                    onClick={() => {
+                      setSelectedSessionNum(session.sessionNumber);
+                      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                        setIsRoadmapPinned(false);
+                        setIsRoadmapHovered(false);
+                      }
                     }}
-                    title={session.completed ? 'Mark upcoming' : 'Mark completed'}
-                    className={`mt-0.5 shrink-0 transition-colors cursor-pointer ${
-                      isSelected ? 'text-white dark:text-black hover:text-neutral-200 dark:hover:text-neutral-700' : 'text-black dark:text-white hover:text-neutral-600 dark:hover:text-neutral-300'
+                    className={`flex items-start gap-2.5 p-3 rounded-2xl transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-black dark:bg-white text-white dark:text-black'
+                        : 'hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-white'
                     }`}
-                    aria-label={`Toggle completion for Session ${session.sessionNumber}`}
                   >
-                    {session.completed ? (
-                      <CheckSquare className={`w-4 h-4 ${isSelected ? 'text-[#F7F04C] dark:text-black' : 'text-black dark:text-[#F7F04C]'}`} />
-                    ) : (
-                      <Square className={`w-4 h-4 ${isSelected ? 'text-white/70 dark:text-black/70' : 'text-neutral-400 dark:text-neutral-500'}`} />
-                    )}
-                  </button>
-
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div
-                      className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
-                        isSelected ? 'text-white/75 dark:text-black/75' : 'text-neutral-500 dark:text-neutral-400'
+                    <button
+                      type="button"
+                      onClick={e => {
+                        e.stopPropagation();
+                        onToggleSessionComplete(plan.id, session.sessionNumber);
+                      }}
+                      title={session.completed ? 'Mark upcoming' : 'Mark completed'}
+                      className={`mt-0.5 shrink-0 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'text-white dark:text-black hover:text-neutral-200 dark:hover:text-neutral-700'
+                          : 'text-black dark:text-white hover:text-neutral-600 dark:hover:text-neutral-300'
                       }`}
+                      aria-label={`Toggle completion for Session ${session.sessionNumber}`}
                     >
-                      <span className="font-medium">
-                        Session {session.sessionNumber}
-                        {session.scheduledDate ? ` · ${session.scheduledDate}` : ''}
-                      </span>
-                      <span className="shrink-0">
-                        pp. {session.startPage}–{session.endPage}
-                      </span>
+                      {session.completed ? (
+                        <CheckSquare
+                          className={`w-4 h-4 ${
+                            isSelected ? 'text-[#F7F04C] dark:text-black' : 'text-black dark:text-[#F7F04C]'
+                          }`}
+                        />
+                      ) : (
+                        <Square
+                          className={`w-4 h-4 ${
+                            isSelected ? 'text-white/70 dark:text-black/70' : 'text-neutral-400 dark:text-neutral-500'
+                          }`}
+                        />
+                      )}
+                    </button>
+
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div
+                        className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
+                          isSelected ? 'text-white/75 dark:text-black/75' : 'text-neutral-500 dark:text-neutral-400'
+                        }`}
+                      >
+                        <span className="font-medium">
+                          Session {session.sessionNumber}
+                          {session.scheduledDate ? ` · ${session.scheduledDate}` : ''}
+                        </span>
+                        <span className="shrink-0">
+                          pp. {session.startPage}–{session.endPage}
+                        </span>
+                      </div>
+
+                      <p
+                        className={`text-xs sm:text-[13px] leading-snug ${
+                          session.completed
+                            ? isSelected
+                              ? 'line-through text-white/75 dark:text-black/75'
+                              : 'line-through text-neutral-500 dark:text-neutral-400'
+                            : isSelected
+                            ? 'text-white dark:text-black font-semibold'
+                            : 'text-black dark:text-white font-medium'
+                        }`}
+                      >
+                        {session.title}
+                      </p>
                     </div>
-
-                    <p
-                      className={`text-xs sm:text-[13px] leading-snug ${
-                        session.completed
-                          ? isSelected
-                            ? 'line-through text-white/75 dark:text-black/75'
-                            : 'line-through text-neutral-500 dark:text-neutral-400'
-                          : isSelected
-                          ? 'text-white dark:text-black font-semibold'
-                          : 'text-black dark:text-white font-medium'
-                      }`}
-                    >
-                      {session.title}
-                    </p>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </aside>
       </div>
