@@ -121,6 +121,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
           <KineticDisplayTitle
             lines={['WISDOMFUL', 'READINGS']}
             active={isEntered}
+            wordClassNames={[
+              'lg:text-[162px] lg:leading-[134.08px]',
+              'lg:text-[162px] lg:leading-[122.32px]',
+            ]}
             className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.84] select-none text-[13vw] sm:text-[11.8vw] lg:text-[11vw] xl:text-[148px]"
           />
 
@@ -132,7 +136,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             onPointerUp={handleMagnetLeave}
             onPointerLeave={handleMagnetLeave}
             onPointerCancel={handleMagnetLeave}
-            className="absolute right-0 sm:right-1 md:right-2 bottom-0 translate-y-[68%] sm:translate-y-[42%] md:translate-y-[32%] z-10 p-6 sm:p-8 -m-6 sm:-m-8 touch-manipulation"
+            className="absolute right-0 sm:right-1 md:right-2 bottom-0 translate-y-[68%] sm:translate-y-[42%] md:translate-y-[32%] z-10 h-[114px] p-6 sm:p-8 -m-6 sm:-m-8 touch-manipulation"
           >
             <div
               ref={magnetTargetRef}
@@ -146,7 +150,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
                 type="button"
                 data-magnetic-custom="true"
                 onClick={onEnterWorkspace}
-                className="min-h-[44px] px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] active:scale-[0.96] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-sm sm:text-base font-semibold tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
+                className="w-[200.219px] h-[58px] px-4 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] active:scale-[0.96] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-[18px] font-bold text-center tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
               >
                 Enter The Library
               </button>

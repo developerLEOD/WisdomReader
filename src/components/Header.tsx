@@ -99,7 +99,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden min-[400px]:block font-bold text-[15px] sm:text-lg tracking-[-0.03em] text-black dark:text-white whitespace-nowrap">
                 {t.brandTitle}
               </span>
-              <span className="hidden lg:block text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+              <span className="hidden lg:block text-[10px] text-neutral-500 dark:text-neutral-400 -mt-[5px]">
                 By The Wisdom Lounge
               </span>
             </span>

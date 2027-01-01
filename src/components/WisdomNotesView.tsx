@@ -163,6 +163,16 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'planned' | 'posted'>('all');
   const [dragOffsetPx, setDragOffsetPx] = useState<number>(0);
   const [isDraggingArc, setIsDraggingArc] = useState<boolean>(false);
+  const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
+  const [stageWidth, setStageWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1280
+  );
+  const arcStageRef = useRef<HTMLDivElement | null>(null);
+  const stepCarouselRef = useRef<(dir: -1 | 1) => void>(() => {});
+  const filteredPostsCountRef = useRef<number>(0);
+  const wheelAccumRef = useRef<number>(0);
+  const wheelSnapTimerRef = useRef<number | null>(null);
+  const lastWheelStepAtRef = useRef<number>(0);
   const arcGestureRef = useRef<{
     pointerId: number;
     startX: number;
@@ -170,7 +180,8 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
     draggingHorizontal: boolean;
     didMove: boolean;
   } | null>(null);
-  const readerPanelRef = useRef<HTMLDivElement | null>(null);
+  const mobileReaderRef = useRef<HTMLDivElement | null>(null);
+  const desktopReaderRef = useRef<HTMLDivElement | null>(null);
   const lastDragTimestampRef = useRef<number>(0);
   const prevDeckIdentityRef = useRef<string>('');
 
@@ -198,6 +209,70 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
     }
     setErrorMsg(null);
   }, [savedDeck, bookTitle]);
+
+  // Measure full-bleed stage width & handle smooth wheel/trackpad scrolling while hovering cards
+  useEffect(() => {
+    const el = arcStageRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      setStageWidth(el.clientWidth || window.innerWidth);
+    };
+    updateWidth();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateWidth);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', updateWidth, { passive: true });
+
+    const handleWheel = (e: WheelEvent) => {
+      if (filteredPostsCountRef.current <= 1) return;
+      const lineMult = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 400 : 1;
+      const dx = e.deltaX * lineMult;
+      const dy = e.deltaY * lineMult;
+      const primary = Math.abs(dx) > Math.abs(dy) ? dx : dy;
+      if (Math.abs(primary) < 2) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const now = performance.now();
+      if (now - lastWheelStepAtRef.current < 95) {
+        return;
+      }
+
+      const threshold = 55;
+      wheelAccumRef.current += primary;
+
+      if (Math.abs(wheelAccumRef.current) >= threshold) {
+        const dir: 1 | -1 = wheelAccumRef.current > 0 ? 1 : -1;
+        wheelAccumRef.current = 0;
+        lastWheelStepAtRef.current = now;
+        stepCarouselRef.current(dir);
+      }
+
+      if (wheelSnapTimerRef.current !== null) {
+        window.clearTimeout(wheelSnapTimerRef.current);
+      }
+      wheelSnapTimerRef.current = window.setTimeout(() => {
+        wheelAccumRef.current = 0;
+        wheelSnapTimerRef.current = null;
+      }, 160);
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('resize', updateWidth);
+      if (ro) ro.disconnect();
+      if (wheelSnapTimerRef.current !== null) {
+        window.clearTimeout(wheelSnapTimerRef.current);
+      }
+    };
+  }, [deck?.id, subTab, noteSearch, statusFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -395,7 +470,11 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
     setEditTopic(post.topic);
     setEditParagraphsText(post.paragraphs.join('\n\n'));
     setTimeout(() => {
-      readerPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const target =
+        typeof window !== 'undefined' && window.innerWidth >= 1024
+          ? desktopReaderRef.current
+          : mobileReaderRef.current;
+      target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 60);
   };
 
@@ -879,10 +958,24 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               setSelectedPostId(filteredPosts[nextIdx].id);
             };
 
+            stepCarouselRef.current = stepCarousel;
+            filteredPostsCountRef.current = filteredPosts.length;
+
             const activeDesktopPost = activeCardPost || filteredPosts[0] || null;
-            const mobileExpandedPosts = filteredPosts.filter(
+            const expandedPosts = filteredPosts.filter(
               p => expandedPostIds.has(p.id) || editingPostId === p.id
             );
+
+            const isDesktopStage = stageWidth >= 1024;
+            const isTabletStage = stageWidth >= 640 && stageWidth < 1024;
+            const cardSpacingPx = isDesktopStage
+              ? Math.max(210, Math.min(310, stageWidth * 0.21))
+              : isTabletStage
+              ? 172
+              : 142;
+            const maxVisibleAbsDelta = isDesktopStage ? 3.55 : isTabletStage ? 2.85 : 2.45;
+            const angleStepDeg = isDesktopStage ? 13 : 16.5;
+            const archDropPx = isDesktopStage ? 24 : 26;
 
             return (
               <div className="space-y-4">
@@ -952,13 +1045,15 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     No Wisdom Notes match your current search or filter.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* LEFT / TOP STAGE: Circular Arc Card Formation */}
-                    <div className="lg:col-span-6 space-y-3">
+                  <div className="space-y-6">
+                    {/* FULL-WIDTH CENTERED CIRCULAR ARC CARD DECK */}
+                    <div className="space-y-3">
                       <div
+                        ref={arcStageRef}
                         role="region"
                         aria-label="Wisdom Notes circular card deck"
                         tabIndex={0}
+                        onMouseLeave={() => setHoveredCardId(null)}
                         onKeyDown={e => {
                           if (e.key === 'ArrowLeft') {
                             e.preventDefault();
@@ -1021,7 +1116,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                           setIsDraggingArc(false);
                         }}
                         style={{ touchAction: 'pan-y' }}
-                        className="-mx-3 sm:mx-0 relative w-[calc(100%+1.5rem)] sm:w-full h-[380px] sm:h-[410px] overflow-x-clip overflow-y-visible flex items-center justify-center select-none outline-none"
+                        className="relative left-1/2 -translate-x-1/2 w-screen px-0 h-[390px] sm:h-[430px] lg:h-[460px] overflow-x-clip overflow-y-visible flex items-center justify-center select-none outline-none cursor-grab active:cursor-grabbing"
                       >
                         {filteredPosts.map((post, idx) => {
                           const n = filteredPosts.length;
@@ -1034,32 +1129,41 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                           const effectiveDelta = delta + dragDelta;
                           const absDelta = Math.abs(effectiveDelta);
 
-                          if (absDelta > 2.45) return null;
+                          if (absDelta > maxVisibleAbsDelta + 1.05) return null;
 
                           const sch = scheduleByPostId.get(post.id);
                           const isCenter = idx === activeIdx;
+                          const isHovered = hoveredCardId === post.id;
                           const isExpanded = expandedPostIds.has(post.id) || editingPostId === post.id;
                           const isYellow = idx % 2 === 0;
                           const isRtl =
                             deck.language === 'ur' ||
                             /[\u0600-\u06FF]{8,}/.test(post.formattedPost);
 
-                          const angleDeg = effectiveDelta * 16.5;
-                          const translateX = effectiveDelta * 142;
-                          const translateY = effectiveDelta * effectiveDelta * 26 - (isCenter ? 6 : 0);
-                          const scale = Math.max(0.76, 1 - absDelta * 0.085);
-                          const zIndex = 30 - Math.round(absDelta * 10);
+                          const angleDeg = effectiveDelta * angleStepDeg;
+                          const translateX = effectiveDelta * cardSpacingPx;
+                          const translateY =
+                            effectiveDelta * effectiveDelta * archDropPx -
+                            (isCenter ? 8 : 0) -
+                            (isHovered ? 14 : 0);
+                          const scale =
+                            Math.max(0.74, 1 - absDelta * 0.08) * (isHovered ? 1.03 : 1);
+                          const zIndex = 30 - Math.round(absDelta * 10) + (isHovered ? 2 : 0);
                           const opacity =
-                            absDelta > 2.1
+                            absDelta > maxVisibleAbsDelta + 0.15
                               ? 0
-                              : absDelta > 1.35
-                              ? Math.max(0, 1 - (absDelta - 1.35) * 1.3)
+                              : absDelta > maxVisibleAbsDelta - 0.55
+                              ? Math.max(0, 1 - (absDelta - (maxVisibleAbsDelta - 0.55)) * 1.45)
                               : 1;
 
                           return (
                             <article
                               key={post.id}
-                              aria-hidden={!isCenter && absDelta > 1.5}
+                              aria-hidden={!isCenter && absDelta > 2.2}
+                              onMouseEnter={() => setHoveredCardId(post.id)}
+                              onMouseLeave={() =>
+                                setHoveredCardId(prev => (prev === post.id ? null : prev))
+                              }
                               onClick={() => {
                                 if (Date.now() - lastDragTimestampRef.current < 260) return;
                                 if (!isCenter) {
@@ -1068,6 +1172,10 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                 }
                                 if (window.innerWidth >= 1024) {
                                   selectForDesktopPane(post.id);
+                                  desktopReaderRef.current?.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'nearest',
+                                  });
                                 } else {
                                   toggleExpand(post.id);
                                 }
@@ -1075,12 +1183,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                               style={{
                                 zIndex,
                                 opacity,
+                                willChange: 'transform, opacity',
                                 transform: `translate3d(${translateX.toFixed(1)}px, ${translateY.toFixed(1)}px, 0) rotate(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
                                 transition: isDraggingArc
                                   ? 'none'
-                                  : 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms ease',
+                                  : 'transform 640ms cubic-bezier(0.1, 1.21, 0.74, 0.95), opacity 420ms cubic-bezier(0.22, 1, 0.36, 1)',
                               }}
-                              className={`absolute w-[238px] sm:w-[258px] h-[306px] sm:h-[328px] rounded-[24px] p-5 flex flex-col justify-between cursor-pointer ${
+                              className={`absolute w-[238px] sm:w-[258px] lg:w-[274px] h-[306px] sm:h-[328px] lg:h-[344px] rounded-[24px] p-5 flex flex-col justify-between cursor-pointer ${
                                 isYellow
                                   ? 'bg-[#F7F04C] text-black border border-black/15 shadow-[0_22px_50px_-14px_rgba(0,0,0,0.34)]'
                                   : 'bg-black text-white border border-black dark:border-white/25 shadow-[0_22px_50px_-14px_rgba(0,0,0,0.5)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.85)]'
@@ -1221,9 +1330,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                       </div>
 
                       {/* MOBILE EXPANDED READER / EDITOR SHEET */}
-                      {mobileExpandedPosts.length > 0 && (
-                        <div ref={readerPanelRef} className="lg:hidden space-y-4 pt-2">
-                          {mobileExpandedPosts.map(post => {
+                      {expandedPosts.length > 0 && (
+                        <div ref={mobileReaderRef} className="lg:hidden space-y-4 pt-2 max-w-3xl mx-auto">
+                          {expandedPosts.map(post => {
                             const sch = scheduleByPostId.get(post.id);
                             const isEditing = editingPostId === post.id;
                             const isRtl =
@@ -1330,16 +1439,19 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                       )}
                     </div>
 
-                    {/* RIGHT PANE (Desktop): Active Note Reader & Editor Folio */}
-                    <div className="hidden lg:block lg:col-span-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-black min-h-[420px]">
+                    {/* CENTERED STACKED PANE (Desktop): Active Note Reader & Editor Folio */}
+                    <div
+                      ref={desktopReaderRef}
+                      className="hidden lg:block max-w-4xl mx-auto w-full border border-neutral-200 dark:border-neutral-800 rounded-2xl bg-white dark:bg-black overflow-hidden"
+                    >
                       {!activeDesktopPost ? (
-                        <div className="p-12 text-center space-y-3 flex flex-col items-center justify-center min-h-[420px]">
+                        <div className="p-12 text-center space-y-3 flex flex-col items-center justify-center min-h-[260px]">
                           <FileText className="w-8 h-8 text-black dark:text-white" />
                           <h3 className="font-bold text-2xl text-black dark:text-white">
                             No Note Selected
                           </h3>
                           <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-md">
-                            Spin or tap any card in the circular deck on the left to inspect its full Wisdom Lounge post.
+                            Scroll or click any card in the circular deck above to inspect its full Wisdom Lounge post.
                           </p>
                         </div>
                       ) : (() => {
