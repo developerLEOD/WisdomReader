@@ -651,7 +651,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                 : 'translate3d(0px, 28px, 0px) scale(0.92)',
               filter: showCardsPhase || reducedMotion ? 'blur(0px)' : 'blur(4px)',
             }}
-            className="animated-text relative z-20 mt-1 sm:mt-3 flex items-center justify-center gap-2.5 px-4"
+            className="animated-text relative z-20 mt-1 sm:mt-3 flex items-center justify-center gap-2.5 px-4 py-[26px]"
           >
             <button
               type="button"
