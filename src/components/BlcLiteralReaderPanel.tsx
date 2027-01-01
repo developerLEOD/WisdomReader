@@ -35,6 +35,7 @@ import {
   extractBookIndexFromPages,
   getLiteralPartTargetWords,
   injectDiscussionPromptsIntoParts,
+  injectSectionCheckpointsIntoParts,
   splitSessionLiteralTextIntoParts,
   titlesDuplicateEachOther,
 } from '../utils/blcBookParser';
@@ -42,6 +43,7 @@ import {
   loadFormattedSessionParts,
   saveFormattedSessionParts,
 } from '../utils/blcLiteralStorage';
+import { useAuth } from '../context/AuthContext';
 import { getBookFontEmbedCss } from '../utils/fontEmbedHelper';
 import { dataUrlToBlob, fetchWithRetry } from '../utils/fetchWithRetry';
 import {
@@ -241,6 +243,18 @@ function resolveDisplayTitleForPart(
     return 'Bismillah & Opening Dua';
   }
 
+  // Dedicated Memorization & Deduction Checkpoint Folio
+  if (part.isCheckpointPage) {
+    const isUrdu = sessionHasUrdu || hasAnyUrduLetters(part.plainText || '');
+    if (part.checkpointSlideRole === 'recall') {
+      return isUrdu ? 'یادداشت — اہم نکات' : 'Memorization — Key Concepts';
+    }
+    if (part.checkpointSlideRole === 'deduction') {
+      return isUrdu ? 'استنباط — زندگی سے ربط' : 'Deduction — Connect to Life';
+    }
+    return isUrdu ? 'یادداشت اور استنباط' : 'Memorization & Deduction';
+  }
+
   // Section Title Slides & Body Folios carry ONLY the Section Name (never the Cover Title)
   const rawTitle = stripEditorialMarkers(
     part.chapterName || part.chapterCaption || part.contextualTitle || ''
@@ -361,7 +375,7 @@ function splitOversizedPageIntoSlices(page: ParsedPage, maxWords = 280): ParsedP
   return chunks;
 }
 
-function buildPageBatches(sessionPages: ParsedPage[], maxWordsPerBatch = 280): ParsedPage[][] {
+function buildPageBatches(sessionPages: ParsedPage[], maxWordsPerBatch = 1100): ParsedPage[][] {
   const normalizedSlices: ParsedPage[] = [];
   for (const page of sessionPages) {
     if (!page.text || !page.text.trim()) continue;
@@ -375,7 +389,7 @@ function buildPageBatches(sessionPages: ParsedPage[], maxWordsPerBatch = 280): P
   for (const slice of normalizedSlices) {
     if (
       currentBatch.length > 0 &&
-      (currentWords + slice.wordCount > maxWordsPerBatch || currentBatch.length >= 2)
+      (currentWords + slice.wordCount > maxWordsPerBatch || currentBatch.length >= 8)
     ) {
       batches.push(currentBatch);
       currentBatch = [slice];
@@ -455,9 +469,11 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
   const [aiParts, setAiParts] = useState<BlcLiteralReadingPart[] | null>(null);
   const [useAiFormatting, setUseAiFormatting] = useState<boolean>(true);
   const [fixGrammar, setFixGrammar] = useState<boolean>(true);
+  const { user, authReady, isBlcAuthorized } = useAuth();
   const [injectPrompts, setInjectPrompts] = useState<boolean>(
     plan.config.injectDiscussionPrompts !== false
   );
+  const [includeCheckpoints, setIncludeCheckpoints] = useState<boolean>(true);
   const [writeContentInUrdu, setWriteContentInUrdu] = useState<boolean>(
     plan.config.planLanguageMode === 'urdu'
   );
@@ -465,7 +481,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
   const [aiProgress, setAiProgress] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [loadedCacheKey, setLoadedCacheKey] = useState<string>('');
-  const autoTriggeredUrduRef = useRef<Set<string>>(new Set());
+  const formatAbortRef = useRef<AbortController | null>(null);
+  const stopRequestedRef = useRef<boolean>(false);
 
   const [isAttachingFile, setIsAttachingFile] = useState(false);
   const [attachError, setAttachError] = useState<string | null>(null);
@@ -480,10 +497,17 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     setWriteContentInUrdu(plan.config.planLanguageMode === 'urdu');
   }, [plan.id]);
 
-  // Load cached AI-formatted contextual parts when plan or session changes
+  // Load cached AI-formatted contextual parts once auth is ready (prevents race on reload)
   useEffect(() => {
-    let cancelled = false;
+    if (!authReady) return;
     const key = `${plan.id}:${session.sessionNumber}`;
+    if (!user || !isBlcAuthorized) {
+      setAiParts(null);
+      setLoadedCacheKey(key);
+      return;
+    }
+
+    let cancelled = false;
     setAiError(null);
     loadFormattedSessionParts(plan.id, session.sessionNumber)
       .then(cached => {
@@ -507,7 +531,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [plan.id, session.sessionNumber]);
+  }, [plan.id, session.sessionNumber, authReady, user?.uid, isBlcAuthorized]);
 
   const localParts = useMemo(() => {
     if (!pages || pages.length === 0) return [];
@@ -612,14 +636,26 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
       }
     );
 
-    if (injectPrompts && session.discussionPrompts && session.discussionPrompts.length > 0) {
-      return injectDiscussionPromptsIntoParts(
-        expanded,
-        session.discussionPrompts,
-        writeContentInUrdu || sessionHasUrduContext
-      );
+    const withPrompts =
+      injectPrompts && session.discussionPrompts && session.discussionPrompts.length > 0
+        ? injectDiscussionPromptsIntoParts(
+            expanded,
+            session.discussionPrompts,
+            writeContentInUrdu || sessionHasUrduContext
+          )
+        : expanded;
+
+    if (includeCheckpoints) {
+      return injectSectionCheckpointsIntoParts(withPrompts, {
+        sessionTopics: useSessionCurriculumData ? session.topics : undefined,
+        discussionPrompts: session.discussionPrompts,
+        reflectionQuestions: useSessionCurriculumData
+          ? session.preSessionPrep?.reflectionQuestions
+          : undefined,
+        isUrdu: sessionHasUrduContext,
+      });
     }
-    return expanded;
+    return withPrompts;
   }, [
     rawParts,
     plan.config.readingSpeedWpm,
@@ -638,6 +674,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     plan.author,
     resolvedBookIndex,
     injectPrompts,
+    includeCheckpoints,
     writeContentInUrdu,
   ]);
 
@@ -767,105 +804,100 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
     }
   };
 
-  const handleOrganizeContextually = async () => {
+  const sessionPagesForFormatting = useMemo(
+    () =>
+      (pages || []).filter(
+        p => p.pageNumber >= session.startPage && p.pageNumber <= session.endPage
+      ),
+    [pages, session.startPage, session.endPage]
+  );
+
+  const existingFormattedRawParts = useMemo(
+    () =>
+      (aiParts || []).filter(
+        p =>
+          !p.isSessionCoverPage &&
+          !p.isBookIndexPage &&
+          !p.isOpeningDuaPage &&
+          !p.isChapterTitlePage &&
+          !p.isCheckpointPage
+      ),
+    [aiParts]
+  );
+
+  const lastFormattedPageNumber = useMemo(
+    () =>
+      existingFormattedRawParts.length > 0
+        ? Math.max(...existingFormattedRawParts.map(p => p.endPage || 0))
+        : session.startPage - 1,
+    [existingFormattedRawParts, session.startPage]
+  );
+
+  const totalBatchCount = useMemo(
+    () => buildPageBatches(sessionPagesForFormatting, 1100).length,
+    [sessionPagesForFormatting]
+  );
+
+  const remainingPagesForResume = useMemo(
+    () =>
+      existingFormattedRawParts.length > 0
+        ? sessionPagesForFormatting.filter(p => p.pageNumber > lastFormattedPageNumber)
+        : [],
+    [existingFormattedRawParts.length, sessionPagesForFormatting, lastFormattedPageNumber]
+  );
+
+  const remainingBatchCount = useMemo(
+    () => buildPageBatches(remainingPagesForResume, 1100).length,
+    [remainingPagesForResume]
+  );
+
+  const handleStopFormatting = () => {
+    stopRequestedRef.current = true;
+    formatAbortRef.current?.abort();
+  };
+
+  const handleOrganizeContextually = async (mode: 'fresh' | 'resume' = 'fresh') => {
     if (!pages || pages.length === 0 || isOrganizingAi) return;
 
-    const sessionPages = pages.filter(
-      p => p.pageNumber >= session.startPage && p.pageNumber <= session.endPage
-    );
-    const batches = buildPageBatches(sessionPages, 280);
+    const isResume = mode === 'resume' && existingFormattedRawParts.length > 0 && remainingPagesForResume.length > 0;
+    const targetPages = isResume ? remainingPagesForResume : sessionPagesForFormatting;
+    const batches = buildPageBatches(targetPages, 1100);
     if (batches.length === 0) return;
 
+    stopRequestedRef.current = false;
     setIsOrganizingAi(true);
     setAiError(null);
 
     const targetWordsPerPart = getLiteralPartTargetWords(partSize);
-    const collectedParts: Omit<BlcLiteralReadingPart, 'partNumber' | 'totalParts'>[] = [];
+    const collectedParts: Omit<BlcLiteralReadingPart, 'partNumber' | 'totalParts'>[] = isResume
+      ? existingFormattedRawParts.map(({ partNumber: _pn, totalParts: _tp, ...rest }) => rest)
+      : [];
     const collectedBatchSummaries: string[] = [];
     const collectedBatchTitles: string[] = [];
 
-    try {
-      for (let bIdx = 0; bIdx < batches.length; bIdx++) {
-        const batch = batches[bIdx];
-        const bStart = batch[0].pageNumber;
-        const bEnd = batch[batch.length - 1].pageNumber;
-        setAiProgress(
-          batches.length === 1
-            ? `Typesetting & organizing Pages ${bStart}–${bEnd}...`
-            : `Organizing batch ${bIdx + 1}/${batches.length} (Pages ${bStart}–${bEnd})...`
-        );
-
-        const response = await fetchWithRetry(
-          '/api/blc-format-literal',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              bookTitle: plan.bookTitle,
-              author: plan.author,
-              sessionNumber: session.sessionNumber,
-              sessionTitle: session.title,
-              targetWordsPerPart,
-              readingSpeedWpm: plan.config.readingSpeedWpm,
-              focusGoals: plan.config.focusGoals || '',
-              contentLanguage: writeContentInUrdu ? 'Urdu' : detectPrimaryBookLanguage(pages),
-              writeInUrdu: writeContentInUrdu,
-              fixGrammarAndTranscription: fixGrammar,
-              pages: batch.map(p => ({ pageNumber: p.pageNumber, text: p.text })),
-            }),
-          },
-          { timeoutMs: 66_000, retries: 1 }
-        );
-
-        const rawText = await response.text();
-        let data: any = {};
-        try {
-          data = rawText ? JSON.parse(rawText) : {};
-        } catch {
-          data = { error: rawText || `Server error (${response.status})` };
-        }
-
-        if (!response.ok) {
-          throw new Error(data?.error || `Formatting failed (${response.status})`);
-        }
-
-        if (Array.isArray(data.parts)) {
-          collectedParts.push(...data.parts);
-        }
-        if (typeof data.batchSummary === 'string' && data.batchSummary.trim()) {
-          collectedBatchSummaries.push(data.batchSummary.trim());
-        }
-        if (typeof data.batchSessionTitle === 'string' && data.batchSessionTitle.trim()) {
-          collectedBatchTitles.push(data.batchSessionTitle.trim());
-        }
-
-        if (bIdx + 1 < batches.length) {
-          await new Promise(resolve => setTimeout(resolve, 120));
-        }
-      }
-
-      if (collectedParts.length === 0) {
-        throw new Error('No contextual reading parts were generated.');
-      }
-
-      const prelim: BlcLiteralReadingPart[] = collectedParts.map((part, idx) => ({
+    const buildAndPersistProgress = async (
+      partsAcc: Omit<BlcLiteralReadingPart, 'partNumber' | 'totalParts'>[],
+      summariesAcc: string[],
+      titlesAcc: string[]
+    ) => {
+      const prelim: BlcLiteralReadingPart[] = partsAcc.map((part, idx) => ({
         ...part,
         partNumber: idx + 1,
-        totalParts: collectedParts.length,
+        totalParts: partsAcc.length,
       }));
       const topicsContainRtl = session.topics.some(t =>
         /[\u0600-\u06FF]/.test(`${t.topicTitle} ${t.summary}`)
       );
       const useSessionTopics = !writeContentInUrdu || topicsContainRtl;
       const organizedOverview =
-        collectedBatchSummaries.length > 0
-          ? collectedBatchSummaries.slice(0, 2).join(' ')
+        summariesAcc.length > 0
+          ? summariesAcc.slice(0, 2).join(' ')
           : useSessionTopics
           ? (session.sessionSummary || session.preSessionPrep?.readingMindset || '').trim()
           : undefined;
       const organizedSessionTitle =
         writeContentInUrdu && !/[\u0600-\u06FF]/.test(session.title)
-          ? collectedBatchTitles[0] || session.title
+          ? titlesAcc[0] || session.title
           : session.title;
 
       const expandedParts = expandPartsWithDedicatedChapterPages(
@@ -893,50 +925,132 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
       );
 
       await saveFormattedSessionParts(plan.id, session.sessionNumber, partSize, expandedParts);
-      const adaptiveChapters = extractAdaptiveChaptersFromParts(expandedParts);
+      setAiParts(expandedParts);
+      setUseAiFormatting(true);
+      return expandedParts;
+    };
+
+    let completedBatches = 0;
+    try {
+      for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+        if (stopRequestedRef.current) break;
+
+        const batch = batches[bIdx];
+        const bStart = batch[0].pageNumber;
+        const bEnd = batch[batch.length - 1].pageNumber;
+        setAiProgress(
+          `Batch ${bIdx + 1}/${batches.length} (Pages ${bStart}–${bEnd})...`
+        );
+
+        const controller = new AbortController();
+        formatAbortRef.current = controller;
+
+        const response = await fetchWithRetry(
+          '/api/blc-format-literal',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              bookTitle: plan.bookTitle,
+              author: plan.author,
+              sessionNumber: session.sessionNumber,
+              sessionTitle: session.title,
+              targetWordsPerPart,
+              readingSpeedWpm: plan.config.readingSpeedWpm,
+              focusGoals: plan.config.focusGoals || '',
+              contentLanguage: writeContentInUrdu ? 'Urdu' : detectPrimaryBookLanguage(pages),
+              writeInUrdu: writeContentInUrdu,
+              fixGrammarAndTranscription: fixGrammar,
+              pages: batch.map(p => ({ pageNumber: p.pageNumber, text: p.text })),
+            }),
+          },
+          { timeoutMs: 140_000, retries: 0 }
+        );
+
+        const rawText = await response.text();
+        let data: any = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          data = { error: rawText || `Server error (${response.status})` };
+        }
+
+        if (!response.ok) {
+          throw new Error(data?.error || `Formatting failed (${response.status})`);
+        }
+
+        if (Array.isArray(data.parts) && data.parts.length > 0) {
+          collectedParts.push(...data.parts);
+        }
+        if (typeof data.batchSummary === 'string' && data.batchSummary.trim()) {
+          collectedBatchSummaries.push(data.batchSummary.trim());
+        }
+        if (typeof data.batchSessionTitle === 'string' && data.batchSessionTitle.trim()) {
+          collectedBatchTitles.push(data.batchSessionTitle.trim());
+        }
+
+        completedBatches++;
+
+        // Save progress after every batch so stopping or an error never wastes credits
+        if (collectedParts.length > 0) {
+          await buildAndPersistProgress(
+            collectedParts,
+            collectedBatchSummaries,
+            collectedBatchTitles
+          );
+          if (completedBatches === 1 && !isResume) {
+            setActivePartIdx(0);
+          }
+        }
+      }
+
+      if (stopRequestedRef.current) {
+        showTempFeedback(
+          completedBatches > 0
+            ? `Paused — ${completedBatches}/${batches.length} batch${batches.length === 1 ? '' : 'es'} saved`
+            : 'Formatting paused'
+        );
+        return;
+      }
+
+      if (collectedParts.length === 0) {
+        throw new Error('No contextual reading parts were generated.');
+      }
+
+      const finalExpanded = await buildAndPersistProgress(
+        collectedParts,
+        collectedBatchSummaries,
+        collectedBatchTitles
+      );
+      const adaptiveChapters = extractAdaptiveChaptersFromParts(finalExpanded);
       if (adaptiveChapters.length > 0 && onSyncSessionChapters) {
         onSyncSessionChapters(adaptiveChapters);
       }
-      setAiParts(expandedParts);
-      setUseAiFormatting(true);
-      setActivePartIdx(0);
-      showTempFeedback(`Organized into ${expandedParts.length} book-formatted folios`);
+      showTempFeedback(
+        `Saved ${finalExpanded.length} folios in ${batches.length} batch${batches.length === 1 ? '' : 'es'}`
+      );
     } catch (err: any) {
-      setAiError(err?.message || 'Could not contextually format this session.');
+      if (stopRequestedRef.current || err?.name === 'AbortError') {
+        showTempFeedback(
+          completedBatches > 0
+            ? `Paused — ${completedBatches} batch${completedBatches === 1 ? '' : 'es'} saved`
+            : 'Formatting paused'
+        );
+      } else {
+        setAiError(
+          completedBatches > 0
+            ? `${err?.message || 'Batch failed.'} (${completedBatches} batch${completedBatches === 1 ? '' : 'es'} already saved — click Resume to finish.)`
+            : err?.message || 'Could not contextually format this session.'
+        );
+      }
     } finally {
+      formatAbortRef.current = null;
+      stopRequestedRef.current = false;
       setAiProgress(null);
       setIsOrganizingAi(false);
     }
   };
-
-  // Auto-render reading folios in Urdu once per session when "Write in Urdu" was chosen in planning phase
-  useEffect(() => {
-    const key = `${plan.id}:${session.sessionNumber}`;
-    if (
-      plan.config.planLanguageMode !== 'urdu' ||
-      loadedCacheKey !== key ||
-      isLoadingPages ||
-      !pages ||
-      pages.length === 0 ||
-      (aiParts && aiParts.length > 0) ||
-      isOrganizingAi ||
-      autoTriggeredUrduRef.current.has(key)
-    ) {
-      return;
-    }
-
-    autoTriggeredUrduRef.current.add(key);
-    handleOrganizeContextually();
-  }, [
-    plan.id,
-    plan.config.planLanguageMode,
-    session.sessionNumber,
-    loadedCacheKey,
-    isLoadingPages,
-    pages,
-    aiParts,
-    isOrganizingAi,
-  ]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1329,7 +1443,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   style={{ color: palette.textPrimary }}
                   className={
                     overviewScript === 'urdu'
-                      ? 'font-urdu text-[13.5px] leading-[1.85] text-right line-clamp-4'
+                      ? 'font-urdu text-[16.5px] leading-[2.2] text-right line-clamp-4'
                       : overviewScript === 'arabic'
                       ? 'font-arabic text-[13px] leading-[1.75] text-right line-clamp-4'
                       : 'font-serif-body text-[12px] leading-[1.55] italic line-clamp-4'
@@ -1463,7 +1577,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 style={{ color: palette.textSecondary }}
                 className={
                   overviewScript === 'urdu'
-                    ? 'font-urdu text-[14.5px] leading-[1.95] text-center line-clamp-3'
+                    ? 'font-urdu text-[17.5px] leading-[2.25] text-center line-clamp-3'
                     : overviewScript === 'arabic'
                     ? 'font-arabic text-[13.5px] leading-[1.85] text-center line-clamp-3'
                     : 'font-serif-body text-[12.5px] leading-[1.58] italic text-center line-clamp-3'
@@ -1485,7 +1599,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   style={{ color: palette.subheadingColor }}
                   className={`inline-flex items-center gap-1.5 ${
                     detectScriptKind(pil.title, bookHasUrdu) === 'urdu'
-                      ? 'font-urdu text-[13.5px] leading-[1.7]'
+                      ? 'font-urdu text-[16px] leading-[2.05]'
                       : 'font-serif-body text-[11.5px] font-medium'
                   }`}
                 >
@@ -1605,7 +1719,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               }}
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 border rounded-[2px] ${
                 indexScript === 'urdu'
-                  ? 'font-urdu text-[12.5px] leading-[1.6]'
+                  ? 'font-urdu text-[15.5px] leading-[1.95]'
                   : indexScript === 'arabic'
                   ? 'font-arabic text-[11.5px] leading-[1.5]'
                   : 'font-serif-body text-[10.5px] font-medium'
@@ -1774,7 +1888,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               style={{ color: palette.textSecondary }}
               className={
                 bookHasUrdu
-                  ? 'font-urdu text-[12.5px] leading-[1.55]'
+                  ? 'font-urdu text-[15.5px] leading-[1.95]'
                   : 'font-serif-body text-[11px] italic leading-snug'
               }
             >
@@ -1806,7 +1920,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     style={{ color: palette.textSecondary }}
                     className={
                       bookHasUrdu
-                        ? 'font-urdu text-[12.5px] leading-[1.7] line-clamp-3'
+                        ? 'font-urdu text-[16px] leading-[2.15] line-clamp-3'
                         : 'font-serif-body text-[10.5px] italic leading-[1.42] line-clamp-3'
                     }
                   >
@@ -1884,7 +1998,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
             style={{ color: palette.textSecondary }}
             className={
               bookHasUrdu
-                ? `font-urdu ${isFixedRatio && !isTall ? 'text-[14px] leading-[1.75]' : 'text-[15.5px] leading-[1.85]'}`
+                ? `font-urdu ${isFixedRatio && !isTall ? 'text-[17px] leading-[2.15]' : 'text-[18.5px] leading-[2.25]'}`
                 : `font-serif-body italic ${isFixedRatio && !isTall ? 'text-[12px]' : 'text-[13px]'} leading-snug`
             }
           >
@@ -1950,7 +2064,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 style={{ color: palette.accent }}
                 className={
                   bookHasUrdu
-                    ? 'font-urdu text-[11.5px] leading-[1.4]'
+                    ? 'font-urdu text-[14.5px] leading-[1.8]'
                     : 'font-serif-body text-[10px] font-semibold tracking-wider'
                 }
               >
@@ -2058,7 +2172,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
             style={{ color: palette.subheadingColor }}
             className={
               captionScript === 'urdu'
-                ? `${isLandscape ? 'text-[18px]' : isFixedRatio ? 'text-[20px]' : 'text-[17.5px] sm:text-[20px]'} font-urdu leading-[1.95] line-clamp-2`
+                ? `${isLandscape ? 'text-[20px]' : isFixedRatio ? 'text-[22.5px]' : 'text-[20px] sm:text-[23px]'} font-urdu leading-[2.2] line-clamp-2`
                 : captionScript === 'arabic'
                 ? `${isLandscape ? 'text-[16px]' : isFixedRatio ? 'text-[18px]' : 'text-[16px] sm:text-[18px]'} font-arabic font-semibold leading-[1.85] line-clamp-2`
                 : `${isFixedRatio ? 'text-[15px]' : 'text-[14px] sm:text-[15.5px]'} font-serif-display italic font-semibold leading-snug line-clamp-2`
@@ -2073,6 +2187,270 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           className="h-px w-16 opacity-80"
           aria-hidden="true"
         />
+      </div>
+    );
+  };
+
+  const renderCheckpointFolio = (
+    part: BlcLiteralReadingPart,
+    palette: CardThemePalette,
+    bookHasUrdu: boolean
+  ) => {
+    const isFixedRatio = ratio !== 'auto';
+    const isLandscape = ratio === '16:9';
+    const sample = `${part.checkpointSectionTitle || ''} ${part.checkpointDeductionQuestion || ''} ${(part.checkpointRecallSummary || []).join(' ')}`;
+    const isUrduSlide = bookHasUrdu || hasAnyUrduLetters(sample);
+    const isRtlSlide = isUrduSlide || hasRtlScript(sample);
+
+    const role = part.checkpointSlideRole || 'combined';
+    const useTwoColumn =
+      role === 'combined' &&
+      (part.checkpointLayout === 'two_column' || isLandscape);
+
+    const mainHeading =
+      role === 'recall'
+        ? isUrduSlide
+          ? 'یادداشت — اہم نکات'
+          : 'Memorization — Key Concepts'
+        : role === 'deduction'
+        ? isUrduSlide
+          ? 'استنباط — زندگی سے ربط'
+          : 'Deduction — Connect to Life'
+        : isUrduSlide
+        ? 'یادداشت اور استنباط'
+        : 'Memorization & Deduction';
+    const recallTitle = isUrduSlide ? 'اہم نکات' : 'Key Concepts Learned';
+    const lifeTitle = isUrduSlide ? 'زندگی سے ربط' : 'Connect to Life';
+    const anchorTitle = isUrduSlide ? 'ذہن میں رکھیں' : 'Keep in Mind';
+    const sectionSubtitle = stripEditorialMarkers(
+      part.checkpointSectionTitle || part.chapterName || ''
+    ).trim();
+    const recallItems = part.checkpointRecallSummary || [];
+    const deductionQuestion = stripEditorialMarkers(part.checkpointDeductionQuestion || '').trim();
+    const deductionCue = stripEditorialMarkers(part.checkpointDeductionCue || '').trim();
+    const memoryAnchor = stripEditorialMarkers(part.checkpointMemoryAnchor || '').trim();
+    const showMemoryAnchor =
+      Boolean(memoryAnchor) &&
+      memoryAnchor.toLowerCase() !== deductionQuestion.toLowerCase() &&
+      !recallItems.some(i => i.toLowerCase() === memoryAnchor.toLowerCase());
+
+    const recallSection = (
+      <div className={useTwoColumn || isLandscape ? 'space-y-2 min-w-0' : 'space-y-2.5 min-w-0'}>
+        <div
+          style={{ color: palette.accent, borderColor: palette.border }}
+          className={`pb-1 border-b flex items-center gap-2 ${
+            isUrduSlide
+              ? 'font-urdu text-[18.5px] leading-[1.95]'
+              : 'text-xs font-semibold uppercase tracking-[0.14em]'
+          }`}
+        >
+          <span aria-hidden="true">◆</span>
+          <span>{recallTitle}</span>
+        </div>
+
+        <ul
+          className={`${useTwoColumn || isLandscape ? 'space-y-1.5' : 'space-y-2.5'} ${
+            isUrduSlide
+              ? `font-urdu ${
+                  useTwoColumn
+                    ? 'text-[17.5px] leading-[2.18]'
+                    : isLandscape
+                    ? 'text-[18px] leading-[2.18]'
+                    : role === 'recall'
+                    ? 'text-[20.5px] leading-[2.34]'
+                    : 'text-[19.5px] leading-[2.26]'
+                } text-right`
+              : `${
+                  useTwoColumn
+                    ? 'text-[13px] leading-[1.52]'
+                    : isLandscape
+                    ? 'text-[13.5px] leading-[1.55]'
+                    : role === 'recall'
+                    ? 'text-[15px] leading-[1.68]'
+                    : 'text-[14.5px] leading-[1.62]'
+                } text-left`
+          }`}
+        >
+          {recallItems.slice(0, 3).map((item, idx) => (
+            <li
+              key={idx}
+              style={{ color: palette.textPrimary }}
+              className="flex items-start gap-2"
+            >
+              <span
+                style={{ color: palette.textSecondary }}
+                className="shrink-0 tabular-nums font-semibold text-xs mt-1.5"
+              >
+                {idx + 1}.
+              </span>
+              <span className="flex-1 min-w-0 break-words">{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+
+    const deductionSection = (
+      <div className="space-y-2.5 min-w-0">
+        <div
+          style={{
+            backgroundColor: palette.quoteBg,
+            borderColor: palette.innerFrame,
+          }}
+          className={`border ${
+            useTwoColumn
+              ? 'px-3.5 py-3 space-y-1.5'
+              : isLandscape
+              ? 'px-4 py-2.5 space-y-1'
+              : role === 'deduction'
+              ? 'px-5 py-5 space-y-2.5'
+              : 'px-4 sm:px-5 py-3.5 sm:py-4 space-y-2'
+          }`}
+        >
+          <div
+            style={{ color: palette.accent }}
+            className={`flex items-center gap-2 ${
+              isUrduSlide
+                ? 'font-urdu text-[18px] leading-[1.95]'
+                : 'text-[11px] font-semibold uppercase tracking-[0.14em]'
+            }`}
+          >
+            <span aria-hidden="true">✦</span>
+            <span>{lifeTitle}</span>
+          </div>
+
+          <p
+            style={{ color: palette.textPrimary }}
+            className={
+              isUrduSlide
+                ? `font-urdu ${
+                    useTwoColumn
+                      ? 'text-[18px] leading-[2.2]'
+                      : isLandscape
+                      ? 'text-[18.5px] leading-[2.18]'
+                      : role === 'deduction'
+                      ? 'text-[22px] leading-[2.36]'
+                      : 'text-[20px] leading-[2.28]'
+                  } text-right break-words`
+                : `${
+                    useTwoColumn
+                      ? 'text-[13.5px] leading-[1.55]'
+                      : isLandscape
+                      ? 'text-[14px] leading-[1.55]'
+                      : role === 'deduction'
+                      ? 'text-[17px] leading-[1.7]'
+                      : 'text-[15px] leading-[1.62]'
+                  } font-medium text-left break-words`
+            }
+          >
+            {deductionQuestion}
+          </p>
+
+          {deductionCue && (role === 'deduction' || !isLandscape) && (
+            <p
+              style={{ color: palette.textSecondary }}
+              className={
+                isUrduSlide
+                  ? 'font-urdu text-[16px] leading-[2.05] text-right pt-0.5 break-words'
+                  : 'text-xs italic leading-relaxed text-left pt-0.5 break-words'
+              }
+            >
+              {deductionCue}
+            </p>
+          )}
+        </div>
+
+        {showMemoryAnchor && (role === 'deduction' || !isLandscape) && (
+          <div
+            style={{ borderColor: palette.border }}
+            className="pt-2 border-t space-y-1 shrink-0"
+          >
+            <p
+              style={{ color: palette.textSecondary }}
+              className={
+                isUrduSlide
+                  ? 'font-urdu text-[15.5px] leading-[1.9] text-right'
+                  : 'text-[10.5px] font-semibold uppercase tracking-[0.16em] text-left'
+              }
+            >
+              {anchorTitle}
+            </p>
+            <p
+              style={{ color: palette.textPrimary }}
+              className={
+                isUrduSlide
+                  ? `font-urdu text-[17.5px] leading-[2.16] text-right ${role === 'deduction' ? '' : 'line-clamp-3'}`
+                  : `text-[13px] italic leading-relaxed text-left ${role === 'deduction' ? '' : 'line-clamp-3'}`
+              }
+            >
+              “{memoryAnchor}”
+            </p>
+          </div>
+        )}
+      </div>
+    );
+
+    return (
+      <div
+        dir={isRtlSlide ? 'rtl' : 'ltr'}
+        className={`flex-1 flex flex-col ${
+          role === 'combined' ? 'justify-between' : 'justify-center'
+        } ${
+          isLandscape
+            ? 'py-2 gap-2.5'
+            : isFixedRatio
+            ? 'py-2.5 gap-3.5'
+            : 'py-3 sm:py-6 gap-4 sm:gap-5'
+        } min-w-0`}
+      >
+        {/* Minimal Archival Header */}
+        <div
+          style={{ borderColor: palette.border }}
+          className={`${isLandscape ? 'pb-2' : 'pb-2.5'} border-b text-center space-y-1 shrink-0`}
+        >
+          <h5
+            style={{ color: palette.textPrimary }}
+            className={
+              isUrduSlide
+                ? `${isLandscape ? 'text-[23px] leading-[2.05]' : 'text-[26px] leading-[2.12]'} font-urdu font-normal`
+                : `${isLandscape ? 'text-[20px] leading-[1.2]' : 'text-[22px] sm:text-[24px] leading-[1.22]'} font-serif-display font-semibold tracking-tight`
+            }
+          >
+            {mainHeading}
+          </h5>
+          {sectionSubtitle && (
+            <p
+              style={{ color: palette.textSecondary }}
+              className={
+                isUrduSlide
+                  ? 'font-urdu text-[17.5px] leading-[2.0] line-clamp-1'
+                  : 'text-xs font-medium line-clamp-1'
+              }
+            >
+              {sectionSubtitle}
+            </p>
+          )}
+        </div>
+
+        {role === 'recall' ? (
+          recallSection
+        ) : role === 'deduction' ? (
+          deductionSection
+        ) : useTwoColumn ? (
+          <div
+            className={`grid ${
+              isFixedRatio ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'
+            } gap-4 items-start min-w-0 flex-1`}
+          >
+            {recallSection}
+            {deductionSection}
+          </div>
+        ) : (
+          <div className="space-y-4 min-w-0 flex-1 flex flex-col justify-between">
+            {recallSection}
+            {deductionSection}
+          </div>
+        )}
       </div>
     );
   };
@@ -2149,7 +2527,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   }}
                   className={`pb-1.5 mb-1.5 border-b flex items-center gap-1.5 ${
                     scriptKind === 'urdu'
-                      ? 'font-urdu text-[13px] leading-[1.6] justify-start'
+                      ? 'font-urdu text-[15.5px] leading-[1.9] justify-start'
                       : scriptKind === 'arabic'
                       ? 'font-arabic text-[12px] leading-[1.5] justify-start font-bold'
                       : 'font-serif-body text-[10px] uppercase tracking-[0.14em] font-semibold'
@@ -2161,7 +2539,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 <p
                   className={`${scriptFontClass} ${
                     scriptKind === 'urdu'
-                      ? 'text-[14.5px] leading-[1.95] text-right'
+                      ? 'text-[17px] leading-[2.25] text-right'
                       : scriptKind === 'arabic'
                       ? 'text-[13.5px] leading-[1.85] text-right'
                       : 'text-[12.5px] leading-[1.55] italic text-left'
@@ -2210,8 +2588,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     className={
                       scriptKind === 'urdu'
                         ? isFixedRatio
-                          ? 'font-urdu text-[22px] leading-[1.95] font-normal'
-                          : 'font-urdu text-[22px] sm:text-[24px] leading-[1.95] font-normal'
+                          ? 'font-urdu text-[25px] leading-[2.15] font-normal'
+                          : 'font-urdu text-[25px] sm:text-[28px] leading-[2.2] font-normal'
                         : scriptKind === 'arabic'
                         ? isFixedRatio
                           ? 'font-arabic text-[20px] leading-[1.9] font-bold'
@@ -2240,7 +2618,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   style={{ color: palette.subheadingColor, borderColor: palette.border }}
                   className={`${isWidescreenCard ? 'pt-1 pb-1' : 'pt-2 pb-1'} border-b flex items-center gap-2 ${
                     scriptKind === 'urdu'
-                      ? 'font-urdu text-[18.5px] leading-[1.95] text-right font-normal'
+                      ? 'font-urdu text-[21.5px] leading-[2.2] text-right font-normal'
                       : scriptKind === 'arabic'
                       ? 'font-arabic text-[16.5px] leading-[1.85] text-right font-bold'
                       : 'font-serif-display italic text-[16.5px] leading-[1.42] font-semibold text-left'
@@ -2262,7 +2640,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   }}
                   className={`${isFixedRatio ? 'my-1.5 mx-2 px-4 py-2.5' : 'my-2 mx-2 sm:mx-5 px-4 py-3'} border-t border-b ${
                     scriptKind === 'urdu'
-                      ? `${isFixedRatio ? 'text-[18px] leading-[2.12]' : 'text-[18.5px] leading-[2.18]'} font-urdu text-right`
+                      ? `${isFixedRatio ? 'text-[20.5px] leading-[2.32]' : 'text-[21px] leading-[2.38]'} font-urdu text-right`
                       : scriptKind === 'arabic'
                       ? `${isFixedRatio ? 'text-[16.5px] leading-[2.0]' : 'text-[17px] leading-[2.05]'} font-arabic text-center`
                       : `${isFixedRatio ? 'text-[14px] leading-[1.72]' : 'text-[14.5px] leading-[1.78]'} font-serif-body italic text-left`
@@ -2279,7 +2657,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                       style={{ color: palette.textPrimary }}
                       className={`${scriptFontClass} ${
                         scriptKind === 'urdu'
-                          ? `${isFixedRatio ? 'text-[18px] leading-[2.1]' : 'text-[18.5px] leading-[2.15]'} text-right`
+                          ? `${isFixedRatio ? 'text-[20px] leading-[2.3]' : 'text-[21px] leading-[2.35]'} text-right`
                           : scriptKind === 'arabic'
                           ? `${isFixedRatio ? 'text-[16px] leading-[1.9]' : 'text-[16.5px] leading-[1.95]'} text-right`
                           : `${isFixedRatio ? 'text-[14.5px] leading-[1.7]' : 'text-[15px] leading-[1.75]'} font-medium text-left`
@@ -2291,7 +2669,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   <ul
                     className={`${isFixedRatio ? 'space-y-1.5' : 'space-y-2'} ${scriptFontClass} ${
                       scriptKind === 'urdu'
-                        ? `pr-4 ${isFixedRatio ? 'text-[18px] leading-[2.1]' : 'text-[18.5px] leading-[2.15]'} text-right`
+                        ? `pr-4 ${isFixedRatio ? 'text-[20px] leading-[2.3]' : 'text-[21px] leading-[2.35]'} text-right`
                         : scriptKind === 'arabic'
                         ? `pr-4 ${isFixedRatio ? 'text-[16px] leading-[1.9]' : 'text-[16.5px] leading-[1.95]'} text-right`
                         : `pl-4 ${isFixedRatio ? 'text-[14px] leading-[1.72]' : 'text-[14.5px] leading-[1.76]'} text-left`
@@ -2307,7 +2685,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                           <span
                             style={{ color: palette.accent }}
                             className={`shrink-0 ${
-                              scriptKind === 'urdu' ? 'mt-1 text-xs' : 'mt-1.5 text-[10px]'
+                              scriptKind === 'urdu' ? 'mt-1.5 text-xs' : 'mt-1.5 text-[10px]'
                             }`}
                             aria-hidden="true"
                           >
@@ -2329,8 +2707,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   className={`${scriptFontClass} ${
                     scriptKind === 'urdu'
                       ? isFixedRatio
-                        ? `${isWidescreenCard ? 'text-[18.5px] leading-[2.12]' : 'text-[19px] leading-[2.2]'} text-right`
-                        : 'text-[19px] sm:text-[20px] leading-[2.22] text-right'
+                        ? `${isWidescreenCard ? 'text-[19.5px] leading-[2.26]' : 'text-[21px] leading-[2.36]'} text-right`
+                        : 'text-[21px] sm:text-[22.5px] leading-[2.4] text-right'
                       : scriptKind === 'arabic'
                       ? isFixedRatio
                         ? `${isWidescreenCard ? 'text-[16.5px] leading-[1.95]' : 'text-[17px] leading-[2.02]'} text-right`
@@ -2358,9 +2736,9 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
 
   if (isLoadingPages) {
     return (
-      <div className="bg-white border border-neutral-200 rounded-xl p-10 text-center space-y-3">
-        <Loader2 className="w-7 h-7 text-black animate-spin mx-auto" />
-        <p className="text-sm text-black">
+      <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-10 text-center space-y-3">
+        <Loader2 className="w-7 h-7 text-black dark:text-white animate-spin mx-auto" />
+        <p className="text-sm text-black dark:text-white">
           Loading literal reading text for Pages {session.startPage}–{session.endPage}...
         </p>
       </div>
@@ -2369,15 +2747,15 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
 
   if (!pages || pages.length === 0) {
     return (
-      <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center space-y-4">
-        <div className="w-11 h-11 rounded-xl bg-neutral-100 border border-neutral-200 text-black flex items-center justify-center mx-auto">
+      <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-8 text-center space-y-4">
+        <div className="w-11 h-11 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 text-black dark:text-white flex items-center justify-center mx-auto">
           <BookOpen className="w-5 h-5" />
         </div>
         <div className="max-w-md mx-auto space-y-1">
-          <h4 className="text-base font-bold text-black">
+          <h4 className="text-base font-bold text-black dark:text-white">
             Attach Book File
           </h4>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             Select {plan.fileName} to generate literal cards for pp. {session.startPage}–{session.endPage}.
           </p>
         </div>
@@ -2394,30 +2772,30 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
             type="button"
             disabled={isAttachingFile}
             onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg inline-flex items-center gap-2 transition-colors"
+            className="px-4 py-2 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black disabled:opacity-50 rounded-lg inline-flex items-center gap-2 transition-colors"
           >
             {isAttachingFile ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />
                 <span>Indexing book pages...</span>
               </>
             ) : (
               <>
-                <Upload className="w-3.5 h-3.5 text-white" />
+                <Upload className="w-3.5 h-3.5 text-black" />
                 <span>Attach Book File ({plan.fileName})</span>
               </>
             )}
           </button>
         </div>
 
-        {attachError && <p className="text-xs text-black bg-neutral-100 border border-neutral-300 rounded px-3 py-1.5 inline-block">{attachError}</p>}
+        {attachError && <p className="text-xs text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded px-3 py-1.5 inline-block">{attachError}</p>}
       </div>
     );
   }
 
   if (parts.length === 0) {
     return (
-      <div className="bg-white border border-neutral-200 rounded-xl p-8 text-center text-sm text-neutral-600">
+      <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-8 text-center text-sm text-neutral-600 dark:text-neutral-400">
         No extractable literal text was found inside Pages {session.startPage}–{session.endPage}.
       </div>
     );
@@ -2444,7 +2822,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         activePart?.isChapterTitlePage ||
         activePart?.isSessionCoverPage ||
         activePart?.isBookIndexPage ||
-        activePart?.isOpeningDuaPage
+        activePart?.isOpeningDuaPage ||
+        activePart?.isCheckpointPage
       ) {
         base.minHeight = '560px';
       }
@@ -2461,20 +2840,20 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
   return (
     <div className="space-y-5">
       {/* Control Strip */}
-      <section className="bg-white border border-neutral-200 rounded-xl p-3.5 sm:p-5 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-neutral-200">
-          <h4 className="text-base sm:text-lg font-bold text-black tabular-nums">
+      <section className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-3.5 sm:p-5 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-neutral-200 dark:border-neutral-800">
+          <h4 className="text-base sm:text-lg font-bold text-black dark:text-white tabular-nums">
             pp. {session.startPage}–{session.endPage} · {parts.length} Cards
           </h4>
 
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 bg-neutral-100 border border-neutral-200 rounded-lg self-start">
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg self-start">
             <button
               type="button"
               onClick={() => setViewMode('card_deck')}
               className={`min-h-[36px] px-3 py-1 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 viewMode === 'card_deck'
-                  ? 'bg-black text-white'
-                  : 'text-neutral-600 hover:text-black'
+                  ? 'bg-black dark:bg-white text-white dark:text-black'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <ImageIcon className="w-3.5 h-3.5" />
@@ -2485,8 +2864,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               onClick={() => setViewMode('all_parts')}
               className={`min-h-[36px] px-3 py-1 text-xs font-semibold rounded-md transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
                 viewMode === 'all_parts'
-                  ? 'bg-black text-white'
-                  : 'text-neutral-600 hover:text-black'
+                  ? 'bg-black dark:bg-white text-white dark:text-black'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -2496,58 +2875,69 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         </div>
 
         {/* Formatting Controls */}
-        <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1.5">
             {isOrganizingAi && aiProgress && (
-              <p className="text-xs font-medium text-black">{aiProgress}</p>
+              <p className="text-xs font-medium text-black dark:text-white">{aiProgress}</p>
             )}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-1">
+              <label className="min-h-[38px] inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black dark:text-white">
                 <input
                   type="checkbox"
                   checked={fixGrammar}
                   disabled={isOrganizingAi || isExporting}
                   onChange={e => setFixGrammar(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-black rounded"
+                  className="w-4 h-4 accent-black dark:accent-white rounded shrink-0"
                 />
                 <span>Fix grammar</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black">
+              <label className="min-h-[38px] inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black dark:text-white">
                 <input
                   type="checkbox"
                   checked={writeContentInUrdu}
                   disabled={isOrganizingAi || isExporting}
                   onChange={e => setWriteContentInUrdu(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-black rounded"
+                  className="w-4 h-4 accent-black dark:accent-white rounded shrink-0"
                 />
                 <span>Urdu (اردو)</span>
               </label>
 
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black">
+              <label className="min-h-[38px] inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black dark:text-white">
                 <input
                   type="checkbox"
                   checked={injectPrompts}
                   disabled={isExporting}
                   onChange={e => setInjectPrompts(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-black rounded"
+                  className="w-4 h-4 accent-black dark:accent-white rounded shrink-0"
                 />
                 <span>Include prompts</span>
+              </label>
+
+              <label className="min-h-[38px] inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-black dark:text-white">
+                <input
+                  type="checkbox"
+                  checked={includeCheckpoints}
+                  disabled={isExporting}
+                  onChange={e => setIncludeCheckpoints(e.target.checked)}
+                  className="w-4 h-4 accent-black dark:accent-white rounded shrink-0"
+                />
+                <span>Study slides</span>
               </label>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {aiParts && aiParts.length > 0 && (
-              <div className="inline-flex p-0.5 bg-neutral-200 border border-neutral-300 rounded-md text-[11px]">
+              <div className="inline-flex p-0.5 bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-md text-[11px]">
                 <button
                   type="button"
                   disabled={isOrganizingAi || isExporting}
                   onClick={() => setUseAiFormatting(true)}
                   className={`px-2.5 py-1 rounded font-semibold transition-colors ${
                     useAiFormatting
-                      ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   AI
@@ -2558,8 +2948,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   onClick={() => setUseAiFormatting(false)}
                   className={`px-2.5 py-1 rounded font-semibold transition-colors ${
                     !useAiFormatting
-                      ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   Local
@@ -2567,43 +2957,65 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              disabled={isOrganizingAi || isExporting}
-              onClick={handleOrganizeContextually}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
-            >
-              {isOrganizingAi ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Formatting...</span>
-                </>
-              ) : (
-                <>
+            {isOrganizingAi ? (
+              <button
+                type="button"
+                onClick={handleStopFormatting}
+                className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Stop</span>
+              </button>
+            ) : (
+              <>
+                {remainingBatchCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={isExporting}
+                    onClick={() => handleOrganizeContextually('resume')}
+                    className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>
+                      Resume ({remainingBatchCount} {remainingBatchCount === 1 ? 'batch' : 'batches'})
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={isExporting || totalBatchCount === 0}
+                  onClick={() => handleOrganizeContextually('fresh')}
+                  className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-white dark:text-black bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{aiParts ? 'Re-format' : 'Format Cards (AI)'}</span>
-                </>
-              )}
-            </button>
+                  <span>
+                    {aiParts && aiParts.length > 0
+                      ? `Re-format (${totalBatchCount})`
+                      : `Format (${totalBatchCount} ${totalBatchCount === 1 ? 'batch' : 'batches'})`}
+                  </span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
         {aiError && (
-          <div className="p-3 rounded-lg bg-neutral-100 border border-black text-black text-xs flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-black mt-0.5" />
+          <div className="p-3 rounded-lg bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white text-black dark:text-white text-xs flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 text-black dark:text-white mt-0.5" />
             <span>{aiError}</span>
           </div>
         )}
 
         {/* Card Options */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div>
-            <label className="block font-semibold text-black mb-1">Length</label>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs">
+          <div className="col-span-2 sm:col-span-1">
+            <label className="block font-semibold text-black dark:text-white mb-1">Length</label>
             <select
               value={partSize}
               disabled={isExporting || isOrganizingAi}
               onChange={e => handleSizeChange(e.target.value as BlcLiteralPartSize)}
-              className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-neutral-300 rounded-lg text-black font-medium text-xs"
+              className="w-full min-h-[42px] px-2.5 sm:px-3 py-1.5 bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white font-medium text-xs"
             >
               <option value="compact">Compact (~145 words)</option>
               <option value="standard">Standard (~230 words)</option>
@@ -2612,12 +3024,12 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-black mb-1">Theme</label>
+            <label className="block font-semibold text-black dark:text-white mb-1">Theme</label>
             <select
               value={themeKey}
               disabled={isExporting}
               onChange={e => setThemeKey(e.target.value as PngCardTheme)}
-              className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-neutral-300 rounded-lg text-black font-medium text-xs"
+              className="w-full min-h-[42px] px-2.5 sm:px-3 py-1.5 bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white font-medium text-xs"
             >
               {Object.entries(THEMES).map(([k, val]) => (
                 <option key={k} value={k}>
@@ -2628,7 +3040,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-black mb-1">Ratio</label>
+            <label className="block font-semibold text-black dark:text-white mb-1">Ratio</label>
             <select
               value={ratio}
               disabled={isExporting}
@@ -2636,7 +3048,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 setRatio(e.target.value as PngRatio);
                 setIsMobileZoomed(false);
               }}
-              className="w-full min-h-[40px] px-3 py-1.5 bg-white border border-neutral-300 rounded-lg text-black font-medium text-xs"
+              className="w-full min-h-[42px] px-2.5 sm:px-3 py-1.5 bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white font-medium text-xs"
             >
               <option value="auto">Auto</option>
               <option value="4:5">4:5 Portrait</option>
@@ -2647,22 +3059,22 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
         </div>
 
         {/* Export Actions */}
-        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-neutral-200">
-          <div className="grid grid-cols-1 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-neutral-200 dark:border-neutral-800">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               disabled={isExporting || isOrganizingAi}
               onClick={handleDownloadAllPngs}
-              className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+              className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-1.5"
             >
               {isExporting && exportProgress ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />
                   <span>{exportProgress}</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5 text-white" />
+                  <Download className="w-3.5 h-3.5 text-black" />
                   <span>Export All PNGs ({parts.length})</span>
                 </>
               )}
@@ -2672,16 +3084,16 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
               type="button"
               disabled={isExporting || isOrganizingAi}
               onClick={handleDownloadSessionTxt}
-              className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5"
+              className="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg transition-colors flex items-center justify-center gap-1.5"
             >
-              <FileText className="w-3.5 h-3.5 text-black" />
+              <FileText className="w-3.5 h-3.5 text-black dark:text-white" />
               <span>Export .txt</span>
             </button>
           </div>
 
           {statusFeedback && (
-            <span className="text-xs font-semibold text-black bg-neutral-100 border border-neutral-300 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 self-start sm:self-auto">
-              <Check className="w-3.5 h-3.5 text-black" />
+            <span className="text-xs font-semibold text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 px-2.5 py-1.5 rounded-md flex items-center gap-1.5 self-start sm:self-auto">
+              <Check className="w-3.5 h-3.5 text-black dark:text-white" />
               {statusFeedback}
             </span>
           )}
@@ -2692,27 +3104,27 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
       {viewMode === 'card_deck' && activePart && (
         <div className="space-y-4">
           {/* Part Jumper & Single-Part Actions */}
-          <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 disabled={isExporting || activePartIdx === 0}
                 onClick={() => setActivePartIdx(prev => Math.max(0, prev - 1))}
-                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-white border border-neutral-300 text-black disabled:opacity-40 hover:bg-neutral-100 shrink-0 flex items-center justify-center"
+                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 text-black dark:text-white disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-900 shrink-0 flex items-center justify-center"
                 aria-label="Previous reading folio"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
               <div className="min-w-0 flex-1">
-                <span className="text-xs sm:text-sm font-bold text-black tabular-nums block truncate">
+                <span className="text-xs sm:text-sm font-bold text-black dark:text-white tabular-nums block truncate">
                   {toRomanNumeral(activePart.partNumber)} / {toRomanNumeral(activePart.totalParts)}
                   {activePart.slideSplitTotal && activePart.slideSplitTotal > 1
                     ? ` (${activePart.slideSplitIndex}/${activePart.slideSplitTotal})`
                     : ''}
                   {activeDisplayTitle ? ` · ${activeDisplayTitle}` : ''}
                 </span>
-                <span className="text-[11px] text-neutral-600 tabular-nums block">
+                <span className="text-[11px] text-neutral-600 dark:text-neutral-400 tabular-nums block">
                   {activePart.startPage === activePart.endPage
                     ? `p. ${activePart.startPage}`
                     : `pp. ${activePart.startPage}–${activePart.endPage}`}{' '}
@@ -2724,7 +3136,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 type="button"
                 disabled={isExporting || activePartIdx >= parts.length - 1}
                 onClick={() => setActivePartIdx(prev => Math.min(parts.length - 1, prev + 1))}
-                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-white border border-neutral-300 text-black disabled:opacity-40 hover:bg-neutral-100 shrink-0 flex items-center justify-center"
+                className="min-h-[38px] min-w-[38px] p-2 rounded-lg bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 text-black dark:text-white disabled:opacity-40 hover:bg-neutral-100 dark:hover:bg-neutral-900 shrink-0 flex items-center justify-center"
                 aria-label="Next reading folio"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -2736,30 +3148,33 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                 type="button"
                 disabled={isExporting}
                 onClick={() => handleCopyPartText(activePartIdx)}
-                className="min-h-[38px] px-2 py-1.5 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg flex items-center justify-center gap-1.5"
+                className="min-h-[40px] px-2 py-1.5 text-xs font-medium text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <Copy className="w-3.5 h-3.5 text-black shrink-0" />
-                <span className="truncate">Copy Text</span>
+                <Copy className="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
+                <span className="hidden sm:inline truncate">Copy Text</span>
+                <span className="sm:hidden">Text</span>
               </button>
 
               <button
                 type="button"
                 disabled={isExporting}
                 onClick={handleCopyCurrentPng}
-                className="min-h-[38px] px-2 py-1.5 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg flex items-center justify-center gap-1.5"
+                className="min-h-[40px] px-2 py-1.5 text-xs font-medium text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-black shrink-0" />
-                <span className="truncate">Copy PNG</span>
+                <ImageIcon className="w-3.5 h-3.5 text-black dark:text-white shrink-0" />
+                <span className="hidden sm:inline truncate">Copy PNG</span>
+                <span className="sm:hidden">PNG</span>
               </button>
 
               <button
                 type="button"
                 disabled={isExporting}
                 onClick={handleDownloadCurrentPng}
-                className="min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg flex items-center justify-center gap-1.5"
+                className="min-h-[40px] px-2.5 py-1.5 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black disabled:opacity-50 rounded-lg flex items-center justify-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-white shrink-0" />
-                <span className="truncate">Save PNG</span>
+                <Download className="w-3.5 h-3.5 text-black shrink-0" />
+                <span className="hidden sm:inline truncate">Save PNG</span>
+                <span className="sm:hidden">Save</span>
               </button>
             </div>
           </div>
@@ -2781,8 +3196,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   onClick={() => setActivePartIdx(idx)}
                   className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums max-w-[200px] sm:max-w-[240px] truncate ${
                     isSelected
-                      ? 'bg-black text-white border-black'
-                      : 'bg-white text-neutral-700 border-neutral-200 hover:border-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                      : 'bg-white dark:bg-black text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800 hover:border-black dark:hover:border-white'
                   }`}
                   title={chipTitle || `Folio ${toRomanNumeral(part.partNumber)}`}
                 >
@@ -2798,6 +3213,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     ? ' [Dua]'
                     : part.isChapterTitlePage
                     ? ' [Section]'
+                    : part.isCheckpointPage
+                    ? ' [Study]'
                     : ''}
                   {chipTitle ? ` · ${chipTitle}` : ''}
                 </button>
@@ -2808,15 +3225,15 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           {/* Book Folio Canvas & Capture Target */}
           <div
             ref={canvasOuterRef}
-            className="bg-neutral-100 border border-neutral-200 rounded-xl p-2.5 sm:p-6 overflow-hidden"
+            className="bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-1.5 sm:p-6 overflow-hidden"
           >
             <div
               ref={canvasMeasureRef}
               className="w-full flex flex-col items-center justify-start space-y-2.5"
             >
             {ratio !== 'auto' && CARD_SPECS[ratio] && (
-              <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600 px-0.5">
-                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white border border-neutral-300 text-black">
+              <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600 dark:text-neutral-400 px-0.5">
+                <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 text-black dark:text-white">
                   {CARD_SPECS[ratio].aspect}
                 </span>
 
@@ -2826,16 +3243,16 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsMobileZoomed(prev => !prev)}
-                      className="min-h-[32px] px-2.5 py-1 text-[11px] font-semibold text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-md transition-colors flex items-center gap-1"
+                      className="min-h-[32px] px-2.5 py-1 text-[11px] font-semibold text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md transition-colors flex items-center gap-1"
                     >
                       {isMobileZoomed ? (
                         <>
-                          <Minimize2 className="w-3 h-3 text-black" />
+                          <Minimize2 className="w-3 h-3 text-black dark:text-white" />
                           <span>Fit</span>
                         </>
                       ) : (
                         <>
-                          <Maximize2 className="w-3 h-3 text-black" />
+                          <Maximize2 className="w-3 h-3 text-black dark:text-white" />
                           <span>100%</span>
                         </>
                       )}
@@ -2876,6 +3293,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                         renderOpeningInvocationFolio(activePart, theme, sessionHasUrduContext)
                       ) : activePart.isChapterTitlePage ? (
                         renderChapterTitleFolio(activePart, theme, sessionHasUrduContext)
+                      ) : activePart.isCheckpointPage ? (
+                        renderCheckpointFolio(activePart, theme, sessionHasUrduContext)
                       ) : (
                         <>
                           {activeDisplayTitle && (
@@ -2888,7 +3307,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                                 dir={activeTitleScript === 'latin' ? 'ltr' : 'rtl'}
                                 className={
                                   activeTitleScript === 'urdu'
-                                    ? `${ratio === '16:9' ? 'text-[21px] leading-[1.82]' : 'text-[24px] leading-[1.95]'} font-urdu font-normal`
+                                    ? `${ratio === '16:9' ? 'text-[23px] leading-[2.05]' : 'text-[26px] leading-[2.15]'} font-urdu font-normal`
                                     : activeTitleScript === 'arabic'
                                     ? `${ratio === '16:9' ? 'text-[19.5px] leading-[1.75]' : 'text-[22px] leading-[1.85]'} font-arabic font-bold`
                                     : `${ratio === '16:9' ? 'text-[21px] leading-[1.2]' : 'text-[24px] leading-[1.22]'} font-serif-display font-semibold tracking-tight`
@@ -2986,6 +3405,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                           renderOpeningInvocationFolio(activePart, theme, sessionHasUrduContext)
                         ) : activePart.isChapterTitlePage ? (
                           renderChapterTitleFolio(activePart, theme, sessionHasUrduContext)
+                        ) : activePart.isCheckpointPage ? (
+                          renderCheckpointFolio(activePart, theme, sessionHasUrduContext)
                         ) : (
                           <>
                             {activeDisplayTitle && (
@@ -2998,7 +3419,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                                   dir={activeTitleScript === 'latin' ? 'ltr' : 'rtl'}
                                   className={
                                     activeTitleScript === 'urdu'
-                                      ? `${ratio === '16:9' ? 'text-[21px] leading-[1.82]' : 'text-[24px] leading-[1.95]'} font-urdu font-normal`
+                                      ? `${ratio === '16:9' ? 'text-[23px] leading-[2.05]' : 'text-[26px] leading-[2.15]'} font-urdu font-normal`
                                       : activeTitleScript === 'arabic'
                                       ? `${ratio === '16:9' ? 'text-[19.5px] leading-[1.75]' : 'text-[22px] leading-[1.85]'} font-arabic font-bold`
                                       : `${ratio === '16:9' ? 'text-[21px] leading-[1.2]' : 'text-[24px] leading-[1.22]'} font-serif-display font-semibold tracking-tight`
@@ -3060,7 +3481,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   {/* Fine-Press Inner Margin Frame */}
                   <div
                     style={{ borderColor: theme.innerFrame }}
-                    className="border flex-1 flex flex-col justify-between px-4 sm:px-8 py-4 sm:py-7"
+                    className="border flex-1 flex flex-col justify-between px-3 sm:px-8 py-3.5 sm:py-7"
                   >
                     {activePart.isSessionCoverPage ? (
                       renderSessionCoverGraphic(activePart, theme, sessionHasUrduContext)
@@ -3070,6 +3491,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                       renderOpeningInvocationFolio(activePart, theme, sessionHasUrduContext)
                     ) : activePart.isChapterTitlePage ? (
                       renderChapterTitleFolio(activePart, theme, sessionHasUrduContext)
+                    ) : activePart.isCheckpointPage ? (
+                      renderCheckpointFolio(activePart, theme, sessionHasUrduContext)
                     ) : (
                       <>
                         {activeDisplayTitle && (
@@ -3082,7 +3505,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                               dir={activeTitleScript === 'latin' ? 'ltr' : 'rtl'}
                               className={
                                 activeTitleScript === 'urdu'
-                                  ? 'font-urdu text-[21px] sm:text-[24px] leading-[1.95] font-normal'
+                                  ? 'font-urdu text-[24px] sm:text-[27px] leading-[2.2] font-normal'
                                   : activeTitleScript === 'arabic'
                                   ? 'font-arabic text-[19px] sm:text-[22px] leading-[1.85] font-bold'
                                   : 'font-serif-display text-[20px] sm:text-[24px] leading-[1.22] font-semibold tracking-tight'
@@ -3147,18 +3570,13 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
           {/* Book Table of Contents / Index Card */}
           <nav
             aria-label="Session book contents"
-            style={{
-              backgroundColor: THEMES.parchment.bg,
-              backgroundImage: getRasterPaperGrainUrl(false, THEMES.parchment.grainAlpha) || undefined,
-              borderColor: THEMES.parchment.border,
-            }}
-            className="border rounded-[4px] book-folio-shadow p-4 sm:p-8 space-y-4"
+            className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-[4px] book-folio-shadow p-4 sm:p-8 space-y-4"
           >
-            <div className="text-center border-b border-neutral-200 pb-4 space-y-1">
-              <h5 className="text-2xl font-semibold text-black">
+            <div className="text-center border-b border-neutral-200 dark:border-neutral-800 pb-4 space-y-1">
+              <h5 className="text-2xl font-semibold text-black dark:text-white">
                 Contents — Session {session.sessionNumber}
               </h5>
-              <p className="text-xs text-neutral-600 tabular-nums">
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 tabular-nums">
                 {baseParts.length} Book Folios
               </p>
             </div>
@@ -3177,23 +3595,23 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                   <li key={part.partNumber}>
                     <a
                       href={`#blc-book-folio-${part.partNumber}`}
-                      className="group flex items-baseline gap-2.5 text-sm hover:text-neutral-600 transition-colors"
+                      className="group flex items-baseline gap-2.5 text-sm hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors"
                     >
-                      <span className="font-semibold text-black w-8 shrink-0 tabular-nums">
+                      <span className="font-semibold text-black dark:text-white w-8 shrink-0 tabular-nums">
                         {toRomanNumeral(part.partNumber)}.
                       </span>
                       <span
                         dir={titleIsUrdu ? 'rtl' : 'ltr'}
-                        className={`text-black group-hover:underline ${
+                        className={`text-black dark:text-white group-hover:underline ${
                           titleIsUrdu
-                            ? 'font-urdu text-[17px] leading-[1.8]'
+                            ? 'font-urdu text-[19.5px] leading-[2.1]'
                             : 'font-medium'
                         }`}
                       >
                         {validTitle || `Folio ${toRomanNumeral(part.partNumber)}`}
                       </span>
-                      <span className="flex-1 border-b border-dotted border-neutral-300 mx-1" />
-                      <span className="text-xs text-neutral-600 tabular-nums shrink-0">
+                      <span className="flex-1 border-b border-dotted border-neutral-300 dark:border-neutral-700 mx-1" />
+                      <span className="text-xs text-neutral-600 dark:text-neutral-400 tabular-nums shrink-0">
                         {part.isSessionCoverPage
                           ? 'Session Cover'
                           : part.isBookIndexPage
@@ -3202,6 +3620,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                           ? 'Bismillah & Dua'
                           : part.isChapterTitlePage
                           ? 'Section Title'
+                          : part.isCheckpointPage
+                          ? 'Memorization & Deduction'
                           : `Folio ${toRomanNumeral(part.partNumber)}`}
                       </span>
                     </a>
@@ -3244,18 +3664,18 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCopyPartText(idx, true)}
-                      className="px-2.5 py-1 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-md flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs font-medium text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-md flex items-center gap-1"
                     >
-                      <Copy className="w-3 h-3 text-black" />
+                      <Copy className="w-3 h-3 text-black dark:text-white" />
                       <span>Copy</span>
                     </button>
                     <button
                       type="button"
                       disabled={isExporting}
                       onClick={() => handleExportSingleFromList(idx)}
-                      className="px-2.5 py-1 text-xs font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-md flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs font-semibold text-white dark:text-black bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 rounded-md flex items-center gap-1"
                     >
-                      <Download className="w-3 h-3 text-white" />
+                      <Download className="w-3 h-3 text-white dark:text-black" />
                       <span>Save PNG</span>
                     </button>
                   </div>
@@ -3268,6 +3688,8 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                     renderOpeningInvocationFolio(part, theme, sessionHasUrduContext)
                   ) : part.isChapterTitlePage ? (
                     renderChapterTitleFolio(part, theme, sessionHasUrduContext)
+                  ) : part.isCheckpointPage ? (
+                    renderCheckpointFolio(part, theme, sessionHasUrduContext)
                   ) : (
                     <>
                       {validTitle && (
@@ -3276,7 +3698,7 @@ export const BlcLiteralReaderPanel: React.FC<BlcLiteralReaderPanelProps> = ({
                           dir={titleScript === 'latin' ? 'ltr' : 'rtl'}
                           className={`text-center pb-3 border-b ${
                             titleScript === 'urdu'
-                              ? 'font-urdu text-[22px] sm:text-[24px] leading-[1.95]'
+                              ? 'font-urdu text-[24px] sm:text-[27px] leading-[2.2]'
                               : titleScript === 'arabic'
                               ? 'font-arabic text-[20px] leading-[1.85] font-bold'
                               : 'font-serif-display text-2xl font-semibold tracking-tight'

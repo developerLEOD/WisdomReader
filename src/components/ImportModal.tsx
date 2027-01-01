@@ -412,22 +412,22 @@ export const ImportModal: React.FC<ImportModalProps> = ({
   const totalWords = stagedDocs.reduce((acc, d) => acc + d.wordCount, 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white border border-neutral-200 rounded-xl sm:rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 dark:bg-black/75 backdrop-blur-xs animate-fade-in">
+      <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl sm:rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[92vh]">
         
         {/* Modal Header */}
-        <div className="flex items-center justify-between gap-2.5 px-4 sm:px-6 py-3 sm:py-4 border-b border-neutral-200 bg-neutral-50 shrink-0">
+        <div className="flex items-center justify-between gap-2.5 px-4 sm:px-6 py-3 sm:py-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-black dark:bg-white text-white dark:text-black flex items-center justify-center shrink-0">
               {stagedDocs.length > 1 ? <Layers className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
             </div>
             <div className="min-w-0">
-              <h2 className="font-bold text-base sm:text-lg text-black truncate">
+              <h2 className="font-bold text-base sm:text-lg text-black dark:text-white truncate">
                 {stagedDocs.length > 1 
                   ? `${t.importModalCombinedTitle} (${stagedDocs.length})`
                   : t.importModalTitle}
               </h2>
-              <p className="text-[11px] text-neutral-500 truncate">
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
                 {t.importModalSub}
               </p>
             </div>
@@ -435,7 +435,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           <button
             onClick={onClose}
             disabled={isProcessing}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center p-1 text-neutral-500 hover:text-black hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center p-1 text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-lg transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -447,8 +447,8 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           
           {/* Error Message Alert */}
           {errorMsg && (
-            <div className="p-3 bg-neutral-100 border border-black text-black rounded-lg text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-black shrink-0" />
+            <div className="p-3 bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white text-black dark:text-white rounded-lg text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0" />
               <span>{errorMsg}</span>
             </div>
           )}
@@ -456,14 +456,14 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           {/* Loading Indicator */}
           {isProcessing ? (
             <div className="py-14 flex flex-col items-center justify-center text-center space-y-4">
-              <div className="w-14 h-14 rounded-full bg-neutral-100 border-2 border-black flex items-center justify-center text-black animate-spin">
+              <div className="w-14 h-14 rounded-full bg-neutral-100 dark:bg-neutral-900 border-2 border-black dark:border-white flex items-center justify-center text-black dark:text-white animate-spin">
                 <Loader2 className="w-7 h-7" />
               </div>
               <div className="max-w-md space-y-1">
-                <h3 className="font-bold text-base text-black">
+                <h3 className="font-bold text-base text-black dark:text-white">
                   {isUrdu ? 'حکمت و بصیرت کا تجزیہ جاری ہے' : 'Synthesizing Wisdom Corpus'}
                 </h3>
-                <p className="text-xs text-neutral-600">
+                <p className="text-xs text-neutral-600 dark:text-neutral-400">
                   {progressStatus}
                 </p>
               </div>
@@ -471,19 +471,19 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           ) : (
             <>
               {/* Book, Author & Chapter Metadata Input Card */}
-              <div className="space-y-3 bg-neutral-50 border border-neutral-200 rounded-xl p-4">
+              <div className="space-y-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs font-bold text-black">
-                    <BookOpen className="w-4 h-4 text-black" />
+                  <label className="flex items-center gap-2 text-xs font-bold text-black dark:text-white">
+                    <BookOpen className="w-4 h-4 text-black dark:text-white" />
                     <span>{isUrdu ? 'کتاب، مصنف اور باب کی تفصیلات' : 'Book, Author & Chapter Details'}</span>
                   </label>
-                  <span className="text-[10px] text-neutral-600 bg-neutral-200 px-2 py-0.5 rounded-md font-medium">
+                  <span className="text-[10px] text-neutral-600 dark:text-neutral-300 bg-neutral-200 dark:bg-neutral-800 px-2 py-0.5 rounded-md font-medium">
                     {isUrdu ? 'لازمی معلومات' : 'Metadata'}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                    <label className="block text-[11px] font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                       {isUrdu ? 'کتاب کا نام (Book Title)' : 'Book Title'}
                     </label>
                     <input
@@ -491,11 +491,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       value={bookName}
                       onChange={e => setBookName(e.target.value)}
                       placeholder={isUrdu ? "مثال: احیاء علوم الدین" : "e.g. Ihya Ulum al-Din"}
-                      className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-1.5 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                      className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                    <label className="block text-[11px] font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                       {isUrdu ? 'مصنف کا نام (Author)' : 'Author Name'}
                     </label>
                     <input
@@ -503,11 +503,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       value={authorName}
                       onChange={e => setAuthorName(e.target.value)}
                       placeholder={isUrdu ? "مثال: امام غزالی" : "e.g. Al-Ghazali"}
-                      className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-1.5 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                      className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-neutral-700 mb-1">
+                    <label className="block text-[11px] font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                       {isUrdu ? 'باب کا نام / نمبر (Chapter)' : 'Chapter Name / Number'}
                     </label>
                     <input
@@ -515,7 +515,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       value={chapterName}
                       onChange={e => setChapterName(e.target.value)}
                       placeholder={isUrdu ? "مثال: باب اول: علم" : "e.g. Chapter 1: On Knowledge"}
-                      className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-1.5 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                      className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
                   </div>
                 </div>
@@ -523,13 +523,13 @@ export const ImportModal: React.FC<ImportModalProps> = ({
 
               {/* Staged Documents Queue (If Any Uploaded) */}
               {stagedDocs.length > 0 && (
-                <div className="space-y-3 bg-neutral-50 border border-neutral-200 rounded-xl p-4">
+                <div className="space-y-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-black">
+                      <span className="text-xs font-bold uppercase tracking-wider text-black dark:text-white">
                         {t.stagedDocsLabel} ({stagedDocs.length})
                       </span>
-                      <span className="text-[11px] text-neutral-600 bg-neutral-200 px-2 py-0.5 rounded-md">
+                      <span className="text-[11px] text-neutral-600 dark:text-neutral-300 bg-neutral-200 dark:bg-neutral-800 px-2 py-0.5 rounded-md">
                         {totalWords.toLocaleString()} {t.wordsLabel}
                       </span>
                     </div>
@@ -537,7 +537,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="text-xs font-medium text-black hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-medium text-black dark:text-white hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       {t.addMoreFiles}
@@ -548,10 +548,10 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     {stagedDocs.map((doc, idx) => (
                       <div
                         key={doc.id}
-                        className="bg-white border border-neutral-200 rounded-lg p-2.5 flex items-center justify-between gap-3 text-xs"
+                        className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-lg p-2.5 flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                          <span className="w-6 h-6 rounded bg-black text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                          <span className="w-6 h-6 rounded bg-black dark:bg-white text-white dark:text-black text-[11px] font-bold flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -560,9 +560,9 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                               value={doc.title}
                               onChange={e => handleUpdateDocTitle(doc.id, e.target.value)}
                               placeholder="Document Title"
-                              className="font-bold text-xs text-black bg-transparent border-b border-transparent hover:border-neutral-400 focus:border-black focus:outline-none w-full truncate"
+                              className="font-bold text-xs text-black dark:text-white bg-transparent border-b border-transparent hover:border-neutral-400 dark:hover:border-neutral-600 focus:border-black dark:focus:border-white focus:outline-none w-full truncate"
                             />
-                            <div className="flex items-center gap-2 text-[10px] text-neutral-500 mt-0.5">
+                            <div className="flex items-center gap-2 text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                               <span>{doc.fileName}</span>
                               <span>·</span>
                               <span>{doc.wordCount.toLocaleString()} {t.wordsLabel}</span>
@@ -580,7 +580,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRemoveDoc(doc.id)}
-                            className="p-1 text-neutral-400 hover:text-black rounded transition-colors cursor-pointer"
+                            className="p-1 text-neutral-400 dark:text-neutral-500 hover:text-black dark:hover:text-white rounded transition-colors cursor-pointer"
                             title="Remove document"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -591,16 +591,16 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                   </div>
 
                   {stagedDocs.length >= 2 && (
-                    <div className="pt-2 border-t border-neutral-200 space-y-2">
-                      <label className="block text-xs font-bold text-black">
-                        {t.combinedStudyTitleLabel} <span className="text-neutral-500 font-normal text-[11px]">{t.combinedStudyTitleSub}</span>
+                    <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
+                      <label className="block text-xs font-bold text-black dark:text-white">
+                        {t.combinedStudyTitleLabel} <span className="text-neutral-500 dark:text-neutral-400 font-normal text-[11px]">{t.combinedStudyTitleSub}</span>
                       </label>
                       <input
                         type="text"
                         value={combinedTitle}
                         onChange={e => setCombinedTitle(e.target.value)}
                         placeholder={isUrdu ? "مثال: تقابلی مطالعہ: ابن خلدون اور امام غزالی" : "e.g. Comparative Study: Ibn Khaldun & Al-Ghazali"}
-                        className="w-full bg-white border border-neutral-300 focus:border-black rounded-lg px-3 py-2 text-xs font-medium text-black placeholder-neutral-400 focus:outline-none"
+                        className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 focus:border-black dark:focus:border-white rounded-lg px-3 py-2 text-xs font-medium text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none"
                       />
                     </div>
                   )}
@@ -608,14 +608,14 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               )}
 
               {/* Mode Switcher */}
-              <div className="flex p-1 bg-neutral-100 rounded-lg border border-neutral-200">
+              <div className="flex p-1 bg-neutral-100 dark:bg-neutral-900 rounded-lg border border-neutral-200 dark:border-neutral-800">
                 <button
                   type="button"
                   onClick={() => setActiveMode('upload')}
                   className={`flex-1 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                     activeMode === 'upload'
-                      ? 'bg-black text-white'
-                      : 'text-neutral-600 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   {t.uploadModeFiles}
@@ -625,8 +625,8 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                   onClick={() => setActiveMode('paste')}
                   className={`flex-1 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                     activeMode === 'paste'
-                      ? 'bg-black text-white'
-                      : 'text-neutral-600 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   {t.uploadModePaste}
@@ -639,7 +639,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   onDragOver={handleDragOver}
                   onDrop={handleDrop}
-                  className="border-2 border-dashed border-neutral-300 hover:border-black bg-neutral-50 hover:bg-neutral-100 rounded-xl p-5 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors space-y-3"
+                  className="border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white bg-neutral-50 dark:bg-neutral-950 hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded-xl p-5 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer transition-colors space-y-3"
                 >
                   <input
                     type="file"
@@ -649,24 +649,24 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     multiple
                     className="hidden"
                   />
-                  <div className="w-12 h-12 rounded-full bg-black text-white flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full bg-black dark:bg-white text-white dark:text-black flex items-center justify-center">
                     <Upload className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-black">
+                    <p className="font-semibold text-sm text-black dark:text-white">
                       {stagedDocs.length === 0 ? t.dropZoneEmpty : t.dropZoneMore}
                     </p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
                       {t.dropZoneFormats}
                     </p>
                   </div>
                 </div>
               ) : (
                 /* Paste Text Section */
-                <div className="space-y-3 bg-neutral-50 border border-neutral-200 rounded-xl p-4">
+                <div className="space-y-3 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                         {t.pasteDocTitle}
                       </label>
                       <input
@@ -674,11 +674,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                         value={pastedTitle}
                         onChange={e => setPastedTitle(e.target.value)}
                         placeholder={isUrdu ? "مثال: باب اول: خلوت و عزلت" : "e.g. Chapter 1: On Solitude"}
-                        className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-1.5 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                        className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1">
+                      <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                         {t.pasteDocAuthor}
                       </label>
                       <input
@@ -686,13 +686,13 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                         value={pastedAuthor}
                         onChange={e => setPastedAuthor(e.target.value)}
                         placeholder={isUrdu ? "مثال: امام غزالی" : "e.g. Classical Scholar"}
-                        className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-1.5 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                        className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-1.5 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
+                    <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
                       {t.pasteDocText}
                     </label>
                     <textarea
@@ -700,15 +700,15 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       value={pastedText}
                       onChange={e => setPastedText(e.target.value)}
                       placeholder={isUrdu ? "یہاں مسودے کا متن چسپاں کریں..." : "Paste manuscript text or excerpts here..."}
-                      className="w-full bg-white border border-neutral-300 rounded-lg p-3 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                      className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg p-3 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
-                    <div className="flex items-center justify-between text-[11px] text-neutral-500 mt-1">
+                    <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
                       <span>{pastedText.split(/\s+/).filter(Boolean).length} {t.wordsLabel}</span>
                       <button
                         type="button"
                         onClick={handleAddPastedDoc}
                         disabled={!pastedText.trim()}
-                        className="px-3 py-1 text-xs font-medium text-black bg-white hover:bg-neutral-100 disabled:opacity-50 border border-neutral-300 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1 text-xs font-medium text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 disabled:opacity-50 border border-neutral-300 dark:border-neutral-700 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         {t.btnAddPasted}
@@ -725,17 +725,17 @@ export const ImportModal: React.FC<ImportModalProps> = ({
               />
 
               {/* Specific Focus Topics & Custom Directives Box */}
-              <div className="space-y-2 bg-neutral-50 border border-neutral-200 rounded-xl p-4">
+              <div className="space-y-2 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-xs font-bold text-black">
-                    <Edit2 className="w-3.5 h-3.5 text-black" />
+                  <label className="flex items-center gap-2 text-xs font-bold text-black dark:text-white">
+                    <Edit2 className="w-3.5 h-3.5 text-black dark:text-white" />
                     <span>{isUrdu ? 'مخصوص موضوعات یا ہدایت نامہ (اختیاری)' : 'Specific Focus Topics & Custom Directives (Optional)'}</span>
                   </label>
-                  <span className="text-[10px] text-neutral-600 bg-neutral-200 px-2 py-0.5 rounded-md">
+                  <span className="text-[10px] text-neutral-600 dark:text-neutral-300 bg-neutral-200 dark:bg-neutral-800 px-2 py-0.5 rounded-md">
                     {isUrdu ? 'تجزیاتی توجہ' : 'Custom Focus'}
                   </span>
                 </div>
-                <p className="text-[11px] text-neutral-600">
+                <p className="text-[11px] text-neutral-600 dark:text-neutral-400">
                   {isUrdu 
                     ? 'ان مخصوص سوالات، ابواب، یا موضوعات کی نشاندہی کریں جن پر آپ چاہتے ہیں کہ کاوش کا تجزیہ خاص طور پر توجہ مرکوز کرے:' 
                     : 'Point out specific topics, questions, or chapters you want the analysis to specifically focus on and address:'}
@@ -749,16 +749,16 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       ? "مثال: باب ۳ اور جدید دور کے فکری جمود کا حل، یا اخلاقی تربیت کے عملی نکات پر خاص توجہ دیں۔۔۔"
                       : "e.g., Focus specifically on Chapter 3, analyze how the author addresses moral decline, and extract remedies for digital burnout..."
                   }
-                  className="w-full bg-white border border-neutral-300 focus:border-black rounded-lg p-2.5 text-xs text-black placeholder-neutral-400 focus:outline-none transition-colors"
+                  className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 focus:border-black dark:focus:border-white rounded-lg p-2.5 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none transition-colors"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-3 border-t border-neutral-200 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[40px] px-4 py-2 text-xs text-neutral-600 hover:text-black rounded-xl border border-neutral-300 sm:border-transparent cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 text-xs text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white rounded-xl border border-neutral-300 dark:border-neutral-700 sm:border-transparent cursor-pointer"
                 >
                   {t.btnCancel}
                 </button>
@@ -769,7 +769,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       <button
                         type="button"
                         onClick={handleBatchAnalyzeAsIndividual}
-                        className="min-h-[42px] flex-1 sm:flex-none px-4 py-2.5 text-xs font-medium text-black bg-neutral-100 hover:bg-neutral-200 border border-neutral-300 rounded-xl transition-colors cursor-pointer"
+                        className="min-h-[42px] flex-1 sm:flex-none px-4 py-2.5 text-xs font-medium text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-xl transition-colors cursor-pointer"
                       >
                         {t.btnAnalyzeSeparate} ({stagedDocs.length})
                       </button>
@@ -777,9 +777,9 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       <button
                         type="button"
                         onClick={handleRunCombinedAnalysis}
-                        className="min-h-[42px] flex-1 sm:flex-none px-5 py-2.5 text-xs font-bold text-white bg-black hover:bg-neutral-800 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        className="min-h-[42px] flex-1 sm:flex-none px-5 py-2.5 text-xs font-bold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        <Layers className="w-4 h-4 text-white" />
+                        <Layers className="w-4 h-4 text-black" />
                         <span>{t.btnRunCombined}</span>
                       </button>
                     </>
@@ -787,13 +787,13 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     <button
                       type="button"
                       onClick={handleRunCombinedAnalysis}
-                      className="min-h-[42px] w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-white bg-black hover:bg-neutral-800 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="min-h-[42px] w-full sm:w-auto px-6 py-2.5 text-xs font-bold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-white" />
+                      <Sparkles className="w-4 h-4 text-black" />
                       <span>{t.btnAnalyzeSingle} ({isUrdu ? `سطح ${explanationLevel}` : `Level ${explanationLevel}`})</span>
                     </button>
                   ) : (
-                    <p className="text-xs text-neutral-500 text-center sm:text-left py-1">
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 text-center sm:text-left py-1">
                       {isUrdu ? 'تجزیہ شروع کرنے کے لیے کوئی مسودہ اپلوڈ یا چسپاں کریں' : 'Upload or paste a document to begin analysis'}
                     </p>
                   )}

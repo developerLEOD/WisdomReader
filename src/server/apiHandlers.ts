@@ -1792,40 +1792,39 @@ async function formatLiteralChunkWithFallback(params: {
     ? `2. CLEAN OCR & GRAMMAR: Rejoin split words, separate merged words, strip stray headers/page numbers, fix clear grammar/OCR typos, and keep original language(s) intact.`
     : `2. CLEAN ARTIFACTS: Strip stray page headers/footers and broken hyphenations verbatim.`;
 
-  const prompt = `Typeset pages for Session ${sessionNumber || 1}${sessionTitle ? ` ("${sessionTitle}")` : ''} of "${bookTitle || 'Book'}"${author ? ` by ${author}` : ''}.
-Output language: ${detectedPrimaryLanguage}.
+  const prompt = `Typeset Session ${sessionNumber || 1}${sessionTitle ? ` ("${sessionTitle}")` : ''} of "${bookTitle || 'Book'}"${author ? ` by ${author}` : ''} in ${detectedPrimaryLanguage}.
 ${focusNote}${substanceRule}
 ${grammarRule}
-3. PARTS & BLOCKS: Group into ~${safeTargetWords}-word cohesive 'parts'. Within 'blocks': use 'heading' sparingly (<=1 major chapter change), 'subheading' (3–7 word shift), 'paragraph', 'quote', or 'list' ('items' array).
-4. SPARSE EMPHASIS: At most 1 short ==highlight== (1–3 words) and 1 separate __underline__ (2–4 words) per major paragraph; never combine on the same phrase.
-5. METADATA: Set accurate 'pageNumber' from [Page X], a concise ${detectedPrimaryLanguage} 'contextualTitle' per part, plus 'batchSummary' (1–2 sentences) and 'batchSessionTitle' in ${detectedPrimaryLanguage}.
+3. Group into ~${safeTargetWords}-word cohesive 'parts'. Block types: 'heading' (<=1 per chapter shift), 'subheading' (3-7 words), 'paragraph', 'quote', 'list' ('items' array).
+4. Emphasis: max 1 ==highlight== (1-3 words) and 1 separate __underline__ (2-4 words) per major paragraph; never combine.
+5. Set 'pageNumber' from [Page X], concise 'contextualTitle' per part, 'batchSummary' (1 sentence), and 'batchSessionTitle' in ${detectedPrimaryLanguage}.
 
 INPUT:
 ${annotatedPages}`;
 
   const schema = {
-    type: Type.OBJECT,
+    type: 'object',
     properties: {
-      batchSessionTitle: { type: Type.STRING },
-      batchSummary: { type: Type.STRING },
+      batchSessionTitle: { type: 'string' },
+      batchSummary: { type: 'string' },
       parts: {
-        type: Type.ARRAY,
+        type: 'array',
         items: {
-          type: Type.OBJECT,
+          type: 'object',
           properties: {
-            contextualTitle: { type: Type.STRING },
+            contextualTitle: { type: 'string' },
             blocks: {
-              type: Type.ARRAY,
+              type: 'array',
               items: {
-                type: Type.OBJECT,
+                type: 'object',
                 properties: {
                   type: {
-                    type: Type.STRING,
+                    type: 'string',
                     enum: ['heading', 'subheading', 'paragraph', 'quote', 'list'],
                   },
-                  pageNumber: { type: Type.INTEGER },
-                  text: { type: Type.STRING },
-                  items: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  pageNumber: { type: 'integer' },
+                  text: { type: 'string' },
+                  items: { type: 'array', items: { type: 'string' } },
                 },
                 required: ['type', 'pageNumber', 'text'],
               },
@@ -1839,9 +1838,13 @@ ${annotatedPages}`;
   };
 
   const ai = getAiClient();
-  const modelCandidates = [
-    { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW, timeoutMs: 22_000 },
-    { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 32_000 },
+  // Keep full model quality and high thinking; save credits via larger single-call batches and a static system prefix
+  const modelCandidates: Array<{
+    model: string;
+    thinkingLevel: 'high';
+    timeoutMs: number;
+  }> = [
+    { model: 'gemini-4-hydrogen', thinkingLevel: 'high', timeoutMs: 130_000 },
   ];
   let lastError: any = null;
 
@@ -1849,129 +1852,124 @@ ${annotatedPages}`;
   const maxPage = Number(pages[pages.length - 1]?.pageNumber || minPage);
 
   for (const candidate of modelCandidates) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const config: Record<string, any> = {
-          systemInstruction: `You are an expert multilingual book editor and typesetter for The Wisdom Lounge. Preserve complete literal meaning in ${detectedPrimaryLanguage} and return valid JSON.`,
-          responseMimeType: 'application/json',
-          responseSchema: schema,
-        };
+    try {
+      const interaction = await withTimeout(
+        ai.interactions.create({
+          model: candidate.model,
+          input: prompt,
+          system_instruction:
+            'Multilingual scholarly book typesetter for The Wisdom Lounge. Preserve complete literal substance in the requested output language and return valid JSON matching the schema only.',
+          generation_config: {
+            thinking_level: candidate.thinkingLevel,
+          },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema,
+          },
+          store: false,
+        }),
+        candidate.timeoutMs,
+        `Literal formatter (${candidate.model})`
+      );
 
-        if (candidate.thinkingLevel) {
-          config.thinkingConfig = { thinkingLevel: candidate.thinkingLevel };
-        }
+      const rawText = (interaction.output_text || '')
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
 
-        const response = await withTimeout(
-          ai.models.generateContent({
-            model: candidate.model,
-            contents: prompt,
-            config,
-          }),
-          candidate.timeoutMs,
-          `Literal formatter (${candidate.model})`
-        );
-
-        const rawText = (response.text || '')
-          .replace(/^```json\s*/i, '')
-          .replace(/^```\s*/i, '')
-          .replace(/\s*```$/i, '')
-          .trim();
-
-        if (!rawText) {
-          throw new Error('Empty response received while formatting literal text.');
-        }
-
-        const parsed = JSON.parse(rawText);
-        const rawParts = Array.isArray(parsed.parts) ? parsed.parts : [];
-        if (rawParts.length === 0) {
-          throw new Error('No formatted parts returned.');
-        }
-
-        const normalizedParts = rawParts
-          .map((rp: any) => {
-            const blocks = (Array.isArray(rp.blocks) ? rp.blocks : [])
-              .map((b: any) => {
-                const pageNum = Math.max(
-                  minPage,
-                  Math.min(maxPage, Math.round(Number(b?.pageNumber) || minPage))
-                );
-                const type = ['heading', 'subheading', 'paragraph', 'quote', 'list'].includes(
-                  b?.type
-                )
-                  ? b.type
-                  : 'paragraph';
-                const items = Array.isArray(b?.items)
-                  ? b.items.map((it: any) => String(it || '').trim()).filter(Boolean)
-                  : undefined;
-                const text = String(b?.text || '').trim();
-                if (type === 'list' && (!items || items.length === 0) && !text) {
-                  return null;
-                }
-                if (type !== 'list' && !text) {
-                  return null;
-                }
-                return {
-                  type,
-                  pageNumber: pageNum,
-                  text,
-                  items: type === 'list' ? items || (text ? [text] : []) : undefined,
-                };
-              })
-              .filter(Boolean);
-
-            if (blocks.length === 0) return null;
-
-            const startPage = Math.min(...blocks.map((b: any) => b.pageNumber));
-            const endPage = Math.max(...blocks.map((b: any) => b.pageNumber));
-            const paragraphs = blocks.map((b: any) => ({
-              pageNumber: b.pageNumber,
-              text: (b.type === 'list' && b.items
-                ? `${b.text ? `${b.text}\n` : ''}${b.items.map((it: string) => `• ${it}`).join('\n')}`
-                : b.text
-              )
-                .replace(/==([^=\n]+)==/g, '$1')
-                .replace(/__([^_\n]+)__/g, '$1'),
-            }));
-            const plainText = paragraphs.map((p: any) => p.text).join('\n\n');
-            const wordCount = plainText.split(/\s+/).filter(Boolean).length;
-
-            return {
-              contextualTitle: String(rp.contextualTitle || '').trim() || undefined,
-              startPage,
-              endPage,
-              wordCount,
-              estimatedReadingMinutes: Math.max(1, Math.round(wordCount / safeWpm)),
-              paragraphs,
-              blocks,
-              plainText,
-              isAiOrganized: true,
-            };
-          })
-          .filter(Boolean);
-
-        return {
-          parts: normalizedParts,
-          batchSummary: typeof parsed.batchSummary === 'string' ? parsed.batchSummary.trim() : '',
-          batchSessionTitle:
-            typeof parsed.batchSessionTitle === 'string' ? parsed.batchSessionTitle.trim() : '',
-        };
-      } catch (err: any) {
-        lastError = err;
-        const parsedErr = extractCleanGeminiError(err);
-        const isTimeout = parsedErr.status === 504 || parsedErr.status === 408;
-        const isTransient = parsedErr.status === 429 || parsedErr.status === 503;
-        if (isTimeout) {
-          break;
-        }
-        if (attempt === 0 && isTransient) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          continue;
-        }
-        if (isTransient || parsedErr.status === 404) {
-          break;
-        }
-        throw parsedErr;
+      if (!rawText) {
+        throw new Error('Empty response received while formatting literal text.');
       }
+
+      const parsed = JSON.parse(rawText);
+      const rawParts = Array.isArray(parsed.parts) ? parsed.parts : [];
+      if (rawParts.length === 0) {
+        throw new Error('No formatted parts returned.');
+      }
+
+      const normalizedParts = rawParts
+        .map((rp: any) => {
+          const blocks = (Array.isArray(rp.blocks) ? rp.blocks : [])
+            .map((b: any) => {
+              const pageNum = Math.max(
+                minPage,
+                Math.min(maxPage, Math.round(Number(b?.pageNumber) || minPage))
+              );
+              const type = ['heading', 'subheading', 'paragraph', 'quote', 'list'].includes(
+                b?.type
+              )
+                ? b.type
+                : 'paragraph';
+              const items = Array.isArray(b?.items)
+                ? b.items.map((it: any) => String(it || '').trim()).filter(Boolean)
+                : undefined;
+              const text = String(b?.text || '').trim();
+              if (type === 'list' && (!items || items.length === 0) && !text) {
+                return null;
+              }
+              if (type !== 'list' && !text) {
+                return null;
+              }
+              return {
+                type,
+                pageNumber: pageNum,
+                text,
+                items: type === 'list' ? items || (text ? [text] : []) : undefined,
+              };
+            })
+            .filter(Boolean);
+
+          if (blocks.length === 0) return null;
+
+          const startPage = Math.min(...blocks.map((b: any) => b.pageNumber));
+          const endPage = Math.max(...blocks.map((b: any) => b.pageNumber));
+          const paragraphs = blocks.map((b: any) => ({
+            pageNumber: b.pageNumber,
+            text: (b.type === 'list' && b.items
+              ? `${b.text ? `${b.text}\n` : ''}${b.items.map((it: string) => `• ${it}`).join('\n')}`
+              : b.text
+            )
+              .replace(/==([^=\n]+)==/g, '$1')
+              .replace(/__([^_\n]+)__/g, '$1'),
+          }));
+          const plainText = paragraphs.map((p: any) => p.text).join('\n\n');
+          const wordCount = plainText.split(/\s+/).filter(Boolean).length;
+
+          return {
+            contextualTitle: String(rp.contextualTitle || '').trim() || undefined,
+            startPage,
+            endPage,
+            wordCount,
+            estimatedReadingMinutes: Math.max(1, Math.round(wordCount / safeWpm)),
+            paragraphs,
+            blocks,
+            plainText,
+            isAiOrganized: true,
+          };
+        })
+        .filter(Boolean);
+
+      return {
+        parts: normalizedParts,
+        batchSummary: typeof parsed.batchSummary === 'string' ? parsed.batchSummary.trim() : '',
+        batchSessionTitle:
+          typeof parsed.batchSessionTitle === 'string' ? parsed.batchSessionTitle.trim() : '',
+      };
+    } catch (err: any) {
+      lastError = err;
+      const parsedErr = extractCleanGeminiError(err);
+      const isRetryableOnFallback =
+        parsedErr.status === 504 ||
+        parsedErr.status === 408 ||
+        parsedErr.status === 429 ||
+        parsedErr.status === 503 ||
+        parsedErr.status === 404;
+      if (isRetryableOnFallback) {
+        continue;
+      }
+      throw parsedErr;
     }
   }
 
@@ -2020,24 +2018,25 @@ export async function handleBlcFormatLiteralApi(body: any) {
     ? 'Urdu (اردو)'
     : resolvePrimaryBookLanguage(sampleBodyText, contentLanguage);
 
-  const subChunks = splitLiteralPagesForFastFormatting(cleanPages, 2200);
-  const chunkResults = await Promise.all(
-    subChunks.map(chunk =>
-      formatLiteralChunkWithFallback({
-        bookTitle: String(bookTitle || 'Book'),
-        author: String(author || ''),
-        sessionNumber: Number(sessionNumber || 1),
-        sessionTitle: String(sessionTitle || ''),
-        safeTargetWords,
-        safeWpm,
-        focusGoals: typeof focusGoals === 'string' ? focusGoals : '',
-        detectedPrimaryLanguage,
-        writeInUrdu: Boolean(writeInUrdu),
-        fixGrammarAndTranscription: Boolean(fixGrammarAndTranscription),
-        pages: chunk,
-      })
-    )
-  );
+  // Keep each client batch inside a single Gemini call (14k chars) so high-thinking overhead runs once per batch
+  const subChunks = splitLiteralPagesForFastFormatting(cleanPages, 14_000);
+  const chunkResults = [];
+  for (const chunk of subChunks) {
+    const result = await formatLiteralChunkWithFallback({
+      bookTitle: String(bookTitle || 'Book'),
+      author: String(author || ''),
+      sessionNumber: Number(sessionNumber || 1),
+      sessionTitle: String(sessionTitle || ''),
+      safeTargetWords,
+      safeWpm,
+      focusGoals: typeof focusGoals === 'string' ? focusGoals : '',
+      detectedPrimaryLanguage,
+      writeInUrdu: Boolean(writeInUrdu),
+      fixGrammarAndTranscription: Boolean(fixGrammarAndTranscription),
+      pages: chunk,
+    });
+    chunkResults.push(result);
+  }
 
   return {
     parts: chunkResults.flatMap(r => r.parts),

@@ -32,7 +32,7 @@ export function subscribeWisdomNotesDecks(
       const list: WisdomNotesDeck[] = [];
       snapshot.forEach(snap => {
         const data = snap.data() as WisdomNotesDeck;
-        if (data && data.id && (!data.userId || data.userId === userId)) {
+        if (data && data.id) {
           list.push(data);
         }
       });
@@ -51,7 +51,7 @@ export async function fetchWisdomNotesDecks(userId: string): Promise<WisdomNotes
   const list: WisdomNotesDeck[] = [];
   snapshot.forEach(snap => {
     const data = snap.data() as WisdomNotesDeck;
-    if (data && data.id && (!data.userId || data.userId === userId)) {
+    if (data && data.id) {
       list.push(data);
     }
   });

@@ -82,6 +82,14 @@ export interface BlcLiteralReadingPart {
   bookIndexEntries?: BlcBookIndexEntry[];
   isOpeningDuaPage?: boolean;
   isChapterTitlePage?: boolean;
+  isCheckpointPage?: boolean;
+  checkpointLayout?: 'stacked' | 'two_column';
+  checkpointSlideRole?: 'combined' | 'recall' | 'deduction';
+  checkpointSectionTitle?: string;
+  checkpointRecallSummary?: string[];
+  checkpointDeductionQuestion?: string;
+  checkpointDeductionCue?: string;
+  checkpointMemoryAnchor?: string;
   chapterEyebrow?: string;
   chapterCaption?: string;
   sessionOverview?: string;

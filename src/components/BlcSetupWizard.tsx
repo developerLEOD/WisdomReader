@@ -344,12 +344,12 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-4 md:px-8 py-5 sm:py-8">
       {/* Top Wizard Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-neutral-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-neutral-200 dark:border-neutral-800">
         <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-black mt-1">
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-black dark:text-white mt-1">
             Plan a Book Learning Circle (BLC)
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-600 mt-1">
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-1">
             Upload a full book PDF, configure your target reading pace or duration, and generate a session-by-session facilitator curriculum.
           </p>
         </div>
@@ -357,7 +357,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
         {hasExistingPlans && onCancel && step !== 3 && (
           <button
             onClick={onCancel}
-            className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-neutral-700 hover:text-black bg-neutral-50 hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0"
+            className="w-full sm:w-auto min-h-[40px] px-3.5 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white bg-neutral-50 dark:bg-neutral-950 hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Saved Circles
@@ -366,7 +366,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
       </div>
 
       {/* Stepper Indicator */}
-      <div className="flex items-center gap-2 sm:gap-6 py-4 sm:py-5 border-b border-neutral-200 text-[11px] sm:text-xs font-medium">
+      <div className="flex items-center gap-2 sm:gap-6 py-4 sm:py-5 border-b border-neutral-200 dark:border-neutral-800 text-[11px] sm:text-xs font-medium">
         {[
           { num: 1, label: '1. Book PDF & Scope', shortLabel: '1. Book' },
           { num: 2, label: '2. Pacing & Session Split', shortLabel: '2. Pacing' },
@@ -385,19 +385,19 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                 }}
                 className={`flex items-center gap-1.5 sm:gap-2 transition-colors min-h-[34px] shrink-0 ${
                   isCurrent
-                    ? 'text-black font-semibold'
+                    ? 'text-black dark:text-white font-semibold'
                     : isDone
-                    ? 'text-neutral-700 hover:text-black cursor-pointer'
-                    : 'text-neutral-400 cursor-default'
+                    ? 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white cursor-pointer'
+                    : 'text-neutral-400 dark:text-neutral-500 cursor-default'
                 }`}
               >
                 <span
                   className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] tabular-nums shrink-0 ${
                     isCurrent
-                      ? 'bg-black text-white'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
                       : isDone
-                      ? 'bg-neutral-200 text-black'
-                      : 'bg-neutral-100 text-neutral-500'
+                      ? 'bg-neutral-200 dark:bg-neutral-800 text-black dark:text-white'
+                      : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-500 dark:text-neutral-400'
                   }`}
                 >
                   {isDone ? '✓' : item.num}
@@ -405,7 +405,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                 <span className="hidden sm:inline whitespace-nowrap">{item.label}</span>
                 <span className="sm:hidden whitespace-nowrap">{item.shortLabel}</span>
               </button>
-              {idx < 2 && <span className="h-px flex-1 bg-neutral-200" />}
+              {idx < 2 && <span className="h-px flex-1 bg-neutral-200 dark:bg-neutral-800" />}
             </React.Fragment>
           );
         })}
@@ -425,8 +425,8 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
               onClick={() => !isParsing && fileInputRef.current?.click()}
               className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center transition-all cursor-pointer ${
                 isDragging
-                  ? 'border-black bg-neutral-100'
-                  : 'border-neutral-300 bg-neutral-50 hover:bg-neutral-100 hover:border-black'
+                  ? 'border-black dark:border-white bg-neutral-100 dark:bg-neutral-900'
+                  : 'border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 hover:bg-neutral-100 dark:hover:bg-neutral-900 hover:border-black dark:hover:border-white'
               }`}
             >
               <input
@@ -442,38 +442,38 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
 
               {isParsing ? (
                 <div className="max-w-md mx-auto space-y-3">
-                  <Loader2 className="w-8 h-8 text-black animate-spin mx-auto" />
-                  <p className="text-sm font-semibold text-black">
+                  <Loader2 className="w-8 h-8 text-black dark:text-white animate-spin mx-auto" />
+                  <p className="text-sm font-semibold text-black dark:text-white">
                     {parseProgress.total > 0
                       ? `Indexing page ${parseProgress.current} of ${parseProgress.total}...`
                       : 'Opening and inspecting book pages...'}
                   </p>
                   {parseProgress.total > 0 && (
-                    <div className="w-full h-2 bg-neutral-200 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-black transition-all duration-150"
+                        className="h-full bg-black dark:bg-white transition-all duration-150"
                         style={{
                           width: `${Math.round((parseProgress.current / parseProgress.total) * 100)}%`,
                         }}
                       />
                     </div>
                   )}
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     Extracting page boundaries, word counts, and chapter headings locally in your browser.
                   </p>
                 </div>
               ) : (
                 <div className="max-w-lg mx-auto space-y-3">
-                  <div className="w-12 h-12 rounded-xl bg-black text-white flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center mx-auto">
                     <Upload className="w-6 h-6" />
                   </div>
-                  <h2 className="text-lg font-semibold text-black">
+                  <h2 className="text-lg font-semibold text-black dark:text-white">
                     Upload Full Book PDF for Your Circle
                   </h2>
-                  <p className="text-sm text-neutral-600">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400">
                     Drag and drop a full book PDF here, or click to select a file (.pdf, .epub, .txt, .md).
                   </p>
-                  <p className="text-xs text-neutral-500 pt-1">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 pt-1">
                     Page-by-page extraction preserves exact reading page ranges and chapter boundaries.
                   </p>
                 </div>
@@ -482,13 +482,13 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
           ) : (
             <div className="space-y-6">
               {/* Parsed Book Summary Strip */}
-              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-black">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-black dark:text-white">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Book Indexed Successfully · {parsedBook.fileName}</span>
                   </div>
-                  <p className="text-sm font-medium text-black tabular-nums">
+                  <p className="text-sm font-medium text-black dark:text-white tabular-nums">
                     {parsedBook.totalPages.toLocaleString()} Pages
                     {' · '}
                     {parsedBook.totalWords.toLocaleString()} Words
@@ -503,7 +503,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowChapterPreview(prev => !prev)}
-                    className="px-3 py-1.5 text-xs font-medium text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors"
+                    className="px-3 py-1.5 text-xs font-medium text-black dark:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg transition-colors"
                   >
                     {showChapterPreview ? 'Hide Chapter Index' : `View ${parsedBook.chapters.length} Chapters`}
                   </button>
@@ -513,7 +513,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       setParsedBook(null);
                       setParseError(null);
                     }}
-                    className="px-3 py-1.5 text-xs font-medium text-neutral-600 hover:text-black bg-transparent hover:bg-neutral-200 border border-neutral-300 rounded-lg transition-colors"
+                    className="px-3 py-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white bg-transparent hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg transition-colors"
                   >
                     Replace PDF
                   </button>
@@ -521,15 +521,15 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
               </div>
 
               {showChapterPreview && (
-                <div className="bg-white border border-neutral-200 rounded-xl p-4 max-h-60 overflow-y-auto">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2.5">
+                <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 max-h-60 overflow-y-auto">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2.5">
                     Detected Book Structure
                   </p>
-                  <div className="divide-y divide-neutral-200 text-xs">
+                  <div className="divide-y divide-neutral-200 dark:divide-neutral-800 text-xs">
                     {parsedBook.chapters.map((ch, idx) => (
                       <div key={idx} className="py-2 flex items-center justify-between gap-4">
-                        <span className="font-medium text-black truncate">{ch.title}</span>
-                        <span className="text-neutral-500 tabular-nums shrink-0">
+                        <span className="font-medium text-black dark:text-white truncate">{ch.title}</span>
+                        <span className="text-neutral-500 dark:text-neutral-400 tabular-nums shrink-0">
                           pp. {ch.startPage}–{ch.endPage} · {ch.wordCount.toLocaleString()} words
                         </span>
                       </div>
@@ -539,10 +539,10 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
               )}
 
               {/* Book & Circle Metadata Form */}
-              <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+              <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-6 space-y-4 sm:space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                   <div>
-                    <label className="block text-xs font-semibold text-black mb-1.5">
+                    <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                       Book Title <span>*</span>
                     </label>
                     <input
@@ -550,12 +550,12 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       value={bookTitle}
                       onChange={e => setBookTitle(e.target.value)}
                       placeholder="e.g., Four Basic Terms of the Quran"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg text-black focus:outline-none focus:border-black"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-black mb-1.5">
+                    <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                       Author Name
                     </label>
                     <input
@@ -563,13 +563,13 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       value={author}
                       onChange={e => setAuthor(e.target.value)}
                       placeholder="e.g., Sayyid Abul A'la Maududi"
-                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg text-black focus:outline-none focus:border-black"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
+                  <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                     BLC Circle Name
                   </label>
                   <input
@@ -577,12 +577,12 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                     value={circleName}
                     onChange={e => setCircleName(e.target.value)}
                     placeholder="e.g., Sunday Morning Wisdom Circle — Cohort 4"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg text-black focus:outline-none focus:border-black"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-black mb-1.5">
+                  <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                     Circle Focus Directives &amp; Specific Topics to Emphasize (Optional)
                   </label>
                   <textarea
@@ -590,7 +590,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                     value={focusGoals}
                     onChange={e => setFocusGoals(e.target.value)}
                     placeholder="e.g., Emphasize practical community building, leadership ethics, and youth discussion angles..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-neutral-300 rounded-lg text-black focus:outline-none focus:border-black resize-y"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white resize-y"
                   />
                 </div>
               </div>
@@ -600,18 +600,18 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   type="button"
                   disabled={!bookTitle.trim()}
                   onClick={() => setStep(2)}
-                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 text-sm font-semibold text-white bg-black hover:bg-neutral-800 disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 text-sm font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black disabled:opacity-50 rounded-lg transition-colors flex items-center justify-center gap-2"
                 >
                   Configure Duration &amp; Session Pacing
-                  <ArrowRight className="w-4 h-4 text-white" />
+                  <ArrowRight className="w-4 h-4 text-black" />
                 </button>
               </div>
             </div>
           )}
 
           {parseError && (
-            <div className="p-4 rounded-xl bg-neutral-100 border border-black text-black text-sm flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-black" />
+            <div className="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white text-black dark:text-white text-sm flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-black dark:text-white" />
               <span>{parseError}</span>
             </div>
           )}
@@ -622,18 +622,18 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
       {step === 2 && parsedBook && metrics && (
         <div className="py-5 sm:py-6 space-y-5 sm:space-y-6">
           {/* Dual Pacing Mode Switcher */}
-          <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-5">
+          <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-black">
+                <h2 className="text-base font-semibold text-black dark:text-white">
                   How would you like to plan the circle duration?
                 </h2>
-                <p className="text-xs text-neutral-600 mt-0.5">
+                <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
                   Calculate sessions from a member&apos;s reading time budget, or set a fixed BLC duration to compute the required reading per session.
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-neutral-200 rounded-lg border border-neutral-300 shrink-0">
+              <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-neutral-200 dark:bg-neutral-800 rounded-lg border border-neutral-300 dark:border-neutral-700 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -642,8 +642,8 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   }}
                   className={`min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors text-center ${
                     pacingMode === 'by_reading_minutes'
-                      ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   Target Reading Time
@@ -656,8 +656,8 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   }}
                   className={`min-h-[38px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors text-center ${
                     pacingMode === 'by_duration'
-                      ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   Fixed BLC Duration
@@ -667,12 +667,12 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
 
             {/* Primary Mode Controls */}
             {pacingMode === 'by_reading_minutes' ? (
-              <div className="bg-white border border-neutral-200 rounded-lg p-4 space-y-3">
+              <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-black">
+                  <label className="text-xs font-semibold text-black dark:text-white">
                     Target Reading Time Per Session
                   </label>
-                  <span className="text-sm font-bold text-black tabular-nums">
+                  <span className="text-sm font-bold text-black dark:text-white tabular-nums">
                     {targetReadingMinutes} min / session
                   </span>
                 </div>
@@ -686,7 +686,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                     setTargetReadingMinutes(Number(e.target.value));
                     setOverrideSessions(undefined);
                   }}
-                  className="w-full accent-black"
+                  className="w-full accent-black dark:accent-white"
                 />
                 <div className="flex flex-wrap gap-2">
                   {[15, 20, 25, 30, 45, 60].map(mins => (
@@ -699,8 +699,8 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       }}
                       className={`px-2.5 py-1 text-xs font-medium rounded-md border tabular-nums transition-colors ${
                         targetReadingMinutes === mins && !overrideSessions
-                          ? 'bg-black text-white border-black'
-                          : 'bg-white text-neutral-700 border-neutral-300 hover:border-black'
+                          ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                          : 'bg-white dark:bg-black text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
                       }`}
                     >
                       {mins} min
@@ -709,12 +709,12 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="bg-white border border-neutral-200 rounded-lg p-4 space-y-3">
+              <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-black">
+                  <label className="text-xs font-semibold text-black dark:text-white">
                     Total BLC Duration (Weeks)
                   </label>
-                  <span className="text-sm font-bold text-black tabular-nums">
+                  <span className="text-sm font-bold text-black dark:text-white tabular-nums">
                     {durationWeeks} {durationWeeks === 1 ? 'Week' : 'Weeks'}
                   </span>
                 </div>
@@ -728,7 +728,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       setDurationWeeks(Math.max(1, Math.min(52, Number(e.target.value) || 1)));
                       setOverrideSessions(undefined);
                     }}
-                    className="w-24 px-3 py-1.5 text-sm font-semibold tabular-nums bg-white border border-neutral-300 rounded-lg text-black"
+                    className="w-24 px-3 py-1.5 text-sm font-semibold tabular-nums bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white"
                   />
                   <div className="flex flex-wrap gap-2">
                     {[4, 6, 8, 10, 12, 16].map(wks => (
@@ -741,8 +741,8 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                         }}
                         className={`px-2.5 py-1 text-xs font-medium rounded-md border tabular-nums transition-colors ${
                           durationWeeks === wks && !overrideSessions
-                            ? 'bg-black text-white border-black'
-                            : 'bg-white text-neutral-700 border-neutral-300 hover:border-black'
+                            ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                            : 'bg-white dark:bg-black text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
                         }`}
                       >
                         {wks} wks
@@ -756,7 +756,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
             {/* Secondary Schedule Controls */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-black mb-1.5">
+                <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                   Circle Cadence
                 </label>
                 <select
@@ -765,7 +765,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                     setCadence(e.target.value as BlcCadence);
                     setOverrideSessions(undefined);
                   }}
-                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-neutral-300 rounded-lg text-black"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white"
                 >
                   <option value="weekly">Weekly (1 / week)</option>
                   <option value="twice_weekly">Twice Weekly (2 / week)</option>
@@ -782,21 +782,21 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       onChange={e =>
                         setSessionsPerWeek(Math.max(1, Math.min(7, Number(e.target.value) || 1)))
                       }
-                      className="w-16 px-2 py-1 text-xs bg-white border border-neutral-300 rounded tabular-nums"
+                      className="w-16 px-2 py-1 text-xs bg-white dark:bg-black text-black dark:text-white border border-neutral-300 dark:border-neutral-700 rounded tabular-nums"
                     />
-                    <span className="text-[11px] text-neutral-600">sessions / week</span>
+                    <span className="text-[11px] text-neutral-600 dark:text-neutral-400">sessions / week</span>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-black mb-1.5">
+                <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                   Reading Speed (WPM)
                 </label>
                 <select
                   value={readingSpeedWpm}
                   onChange={e => setReadingSpeedWpm(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-neutral-300 rounded-lg text-black"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white"
                 >
                   <option value={150}>150 WPM · Careful Study</option>
                   <option value={200}>200 WPM · Balanced</option>
@@ -805,13 +805,13 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-black mb-1.5">
+                <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                   Live Meeting Length
                 </label>
                 <select
                   value={meetingDurationMinutes}
                   onChange={e => setMeetingDurationMinutes(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-medium bg-white border border-neutral-300 rounded-lg text-black"
+                  className="w-full px-3 py-2 text-xs font-medium bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white"
                 >
                   <option value={45}>45 min Session Agenda</option>
                   <option value={60}>60 min Session Agenda</option>
@@ -821,37 +821,37 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-black mb-1.5">
+                <label className="block text-xs font-semibold text-black dark:text-white mb-1.5">
                   Start Date (Optional)
                 </label>
                 <input
                   type="date"
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
-                  className="w-full px-3 py-1.5 text-xs font-medium bg-white border border-neutral-300 rounded-lg text-black tabular-nums"
+                  className="w-full px-3 py-1.5 text-xs font-medium bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white tabular-nums"
                 />
               </div>
             </div>
 
             {/* Output Language Option (Planning Phase) */}
-            <div className="bg-white border border-neutral-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <span className="block text-xs font-semibold text-black">
+                <span className="block text-xs font-semibold text-black dark:text-white">
                   Curriculum &amp; Content Writing Language
                 </span>
-                <span className="block text-[11px] text-neutral-600">
+                <span className="block text-[11px] text-neutral-600 dark:text-neutral-400">
                   Keep the book&apos;s main language ({detectedBookLanguage}) or compose the entire session curriculum and reading content in scholarly Urdu (اردو).
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 xs:grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-neutral-100 rounded-lg border border-neutral-300 shrink-0">
+              <div className="grid grid-cols-1 xs:grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 bg-neutral-100 dark:bg-neutral-900 rounded-lg border border-neutral-300 dark:border-neutral-700 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPlanLanguageMode('auto')}
                   className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
                     planLanguageMode === 'auto'
-                      ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   Match Book ({detectedBookLanguage})
@@ -861,8 +861,8 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   onClick={() => setPlanLanguageMode('urdu')}
                   className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
                     planLanguageMode === 'urdu'
-                      ? 'bg-black text-white'
-                      : 'text-neutral-700 hover:text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white'
                   }`}
                 >
                   Write in Urdu (اردو)
@@ -871,20 +871,20 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
             </div>
 
             {/* Literal Reading Text & Inline Discussion Prompts Option */}
-            <div className="bg-white border border-neutral-200 rounded-lg p-4 space-y-3">
+            <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <label className="flex items-start gap-3 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeLiteralText}
                     onChange={e => setIncludeLiteralText(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 accent-black rounded"
+                    className="mt-0.5 w-4 h-4 accent-black dark:accent-white rounded"
                   />
                   <div className="space-y-0.5">
-                    <span className="block text-xs font-semibold text-black">
+                    <span className="block text-xs font-semibold text-black dark:text-white">
                       Output Literal Session Reading Text &amp; PNG Cards
                     </span>
-                    <span className="block text-[11px] text-neutral-600">
+                    <span className="block text-[11px] text-neutral-600 dark:text-neutral-400">
                       Divides each session&apos;s exact assigned pages into clean, readable folios with one-click PNG export for members.
                     </span>
                   </div>
@@ -892,13 +892,13 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
 
                 {includeLiteralText && (
                   <div className="shrink-0 sm:w-56">
-                    <label className="block text-[11px] font-semibold text-neutral-600 mb-1">
+                    <label className="block text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
                       Default Part Size
                     </label>
                     <select
                       value={literalPartSize}
                       onChange={e => setLiteralPartSize(e.target.value as BlcLiteralPartSize)}
-                      className="w-full px-2.5 py-1.5 text-xs font-medium bg-white border border-neutral-300 rounded-lg text-black"
+                      className="w-full px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg text-black dark:text-white"
                     >
                       <option value="compact">Compact (~145 words · Mobile PNG)</option>
                       <option value="standard">Readable (~230 words · Balanced)</option>
@@ -909,19 +909,19 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
               </div>
 
               {includeLiteralText && (
-                <div className="pt-2.5 border-t border-neutral-200">
+                <div className="pt-2.5 border-t border-neutral-200 dark:border-neutral-800">
                   <label className="flex items-start gap-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={injectDiscussionPrompts}
                       onChange={e => setInjectDiscussionPrompts(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 accent-black rounded"
+                      className="mt-0.5 w-4 h-4 accent-black dark:accent-white rounded"
                     />
                     <div className="space-y-0.5">
-                      <span className="block text-xs font-semibold text-black">
+                      <span className="block text-xs font-semibold text-black dark:text-white">
                         Inject Discussion Prompts Directly Inside Reading Content
                       </span>
-                      <span className="block text-[11px] text-neutral-600">
+                      <span className="block text-[11px] text-neutral-600 dark:text-neutral-400">
                         Places each session&apos;s discussion prompts inside compact side callout boxes alongside relevant passages.
                       </span>
                     </div>
@@ -932,40 +932,40 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
           </div>
 
           {/* Calculated Telemetry Bar + Session Count Fine-Tuner */}
-          <div className="bg-black text-white rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-black dark:bg-white text-white dark:text-black rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 flex-1">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">Total Sessions</p>
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600">Total Sessions</p>
                 <p className="text-xl font-bold tabular-nums mt-0.5">{sessionPreviews.length}</p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">Total Duration</p>
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600">Total Duration</p>
                 <p className="text-xl font-bold tabular-nums mt-0.5">
                   {metrics.estimatedWeeks} {metrics.estimatedWeeks === 1 ? 'Week' : 'Weeks'}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">Read / Session</p>
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600">Read / Session</p>
                 <p className="text-xl font-bold tabular-nums mt-0.5">
                   ~{metrics.estimatedMinutesPerSession} min
                 </p>
               </div>
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-neutral-400">Scope / Session</p>
+                <p className="text-[11px] uppercase tracking-wider text-neutral-400 dark:text-neutral-600">Scope / Session</p>
                 <p className="text-xl font-bold tabular-nums mt-0.5">
                   ~{metrics.avgPagesPerSession} pp.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-neutral-800 lg:pl-5 shrink-0">
-              <span className="text-xs text-neutral-300 mr-1">Adjust Sessions:</span>
+            <div className="flex items-center gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-neutral-800 dark:border-neutral-200 lg:pl-5 shrink-0">
+              <span className="text-xs text-neutral-300 dark:text-neutral-700 mr-1">Adjust Sessions:</span>
               <button
                 type="button"
                 onClick={() =>
                   setOverrideSessions(Math.max(1, sessionPreviews.length - 1))
                 }
-                className="w-7 h-7 rounded-md bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-white"
+                className="w-7 h-7 rounded-md bg-neutral-800 dark:bg-neutral-200 hover:bg-neutral-700 dark:hover:bg-neutral-300 flex items-center justify-center text-white dark:text-black"
                 aria-label="Decrease session count"
               >
                 <Minus className="w-3.5 h-3.5" />
@@ -978,7 +978,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                 onClick={() =>
                   setOverrideSessions(Math.min(parsedBook.totalPages, sessionPreviews.length + 1))
                 }
-                className="w-7 h-7 rounded-md bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-white"
+                className="w-7 h-7 rounded-md bg-neutral-800 dark:bg-neutral-200 hover:bg-neutral-700 dark:hover:bg-neutral-300 flex items-center justify-center text-white dark:text-black"
                 aria-label="Increase session count"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -987,7 +987,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                 <button
                   type="button"
                   onClick={() => setOverrideSessions(undefined)}
-                  className="text-[11px] text-white hover:underline ml-1"
+                  className="text-[11px] text-white dark:text-black hover:underline ml-1"
                 >
                   Auto
                 </button>
@@ -996,22 +996,22 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
           </div>
 
           {/* Live Smart Session Partition Preview */}
-          <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-3.5 bg-neutral-50 border-b border-neutral-200 flex items-center justify-between">
+          <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden">
+            <div className="px-5 py-3.5 bg-neutral-50 dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-black" />
-                <h3 className="text-sm font-semibold text-black">
+                <Layers className="w-4 h-4 text-black dark:text-white" />
+                <h3 className="text-sm font-semibold text-black dark:text-white">
                   Smart Chapter &amp; Page Partition Preview
                 </h3>
               </div>
-              <span className="text-xs text-neutral-600 tabular-nums">
+              <span className="text-xs text-neutral-600 dark:text-neutral-400 tabular-nums">
                 {sessionPreviews.length} sessions · {parsedBook.totalPages} pages covered
               </span>
             </div>
 
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="bg-white sticky top-0 border-b border-neutral-200 text-[11px] uppercase tracking-wider text-neutral-500">
+                <thead className="bg-white dark:bg-black sticky top-0 border-b border-neutral-200 dark:border-neutral-800 text-[11px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                   <tr>
                     <th className="py-2.5 px-4 font-semibold">Session</th>
                     {startDate && <th className="py-2.5 px-4 font-semibold">Date</th>}
@@ -1021,27 +1021,27 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                     <th className="py-2.5 px-4 font-semibold text-right">Est. Read</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200">
+                <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
                   {sessionPreviews.map(part => (
-                    <tr key={part.sessionNumber} className="hover:bg-neutral-50">
-                      <td className="py-2.5 px-4 font-semibold text-black tabular-nums whitespace-nowrap">
+                    <tr key={part.sessionNumber} className="hover:bg-neutral-50 dark:hover:bg-neutral-950">
+                      <td className="py-2.5 px-4 font-semibold text-black dark:text-white tabular-nums whitespace-nowrap">
                         Session {part.sessionNumber}
                       </td>
                       {startDate && (
-                        <td className="py-2.5 px-4 text-neutral-600 tabular-nums whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-neutral-600 dark:text-neutral-400 tabular-nums whitespace-nowrap">
                           {part.scheduledDate || '—'}
                         </td>
                       )}
-                      <td className="py-2.5 px-4 text-black">
+                      <td className="py-2.5 px-4 text-black dark:text-white">
                         {part.chaptersCovered.join(' · ')}
                       </td>
-                      <td className="py-2.5 px-4 font-medium text-neutral-700 tabular-nums whitespace-nowrap">
+                      <td className="py-2.5 px-4 font-medium text-neutral-700 dark:text-neutral-300 tabular-nums whitespace-nowrap">
                         pp. {part.startPage}–{part.endPage}
                       </td>
-                      <td className="py-2.5 px-4 text-right text-neutral-600 tabular-nums whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-right text-neutral-600 dark:text-neutral-400 tabular-nums whitespace-nowrap">
                         {part.wordCount.toLocaleString()}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-semibold text-black tabular-nums whitespace-nowrap">
+                      <td className="py-2.5 px-4 text-right font-semibold text-black dark:text-white tabular-nums whitespace-nowrap">
                         ~{part.estimatedReadingMinutes} min
                       </td>
                     </tr>
@@ -1055,7 +1055,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="min-h-[42px] px-4 py-2 text-xs font-medium text-neutral-700 hover:text-black bg-white border border-neutral-300 rounded-lg flex items-center justify-center gap-1.5"
+              className="min-h-[42px] px-4 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg flex items-center justify-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Back to Book Details
@@ -1068,9 +1068,9 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                 setPartialOverview(null);
                 runBatchedGeneration(0);
               }}
-              className="min-h-[44px] px-5 py-2.5 text-sm font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg transition-colors flex items-center justify-center gap-2"
+              className="min-h-[44px] px-5 py-2.5 text-sm font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-lg transition-colors flex items-center justify-center gap-2"
             >
-              <Sparkles className="w-4 h-4 text-white shrink-0" />
+              <Sparkles className="w-4 h-4 text-black shrink-0" />
               <span>Generate {sessionPreviews.length}-Session BLC Curriculum</span>
             </button>
           </div>
@@ -1080,23 +1080,23 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
       {/* STEP 3: Generating Curriculum */}
       {step === 3 && (
         <div className="py-8 sm:py-12">
-          <div className="max-w-xl mx-auto bg-neutral-50 border border-neutral-200 rounded-2xl p-5 sm:p-8 text-center space-y-5">
+          <div className="max-w-xl mx-auto bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-8 text-center space-y-5">
             {isGenerating ? (
               <>
-                <Loader2 className="w-10 h-10 text-black animate-spin mx-auto" />
+                <Loader2 className="w-10 h-10 text-black dark:text-white animate-spin mx-auto" />
                 <div>
-                  <h2 className="text-lg font-bold text-black">
+                  <h2 className="text-lg font-bold text-black dark:text-white">
                     Building Your Wisdom Lounge BLC Plan
                   </h2>
-                  <p className="text-sm text-neutral-600 mt-1">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
                     {genProgress.currentRangeLabel || 'Preparing reading excerpts...'}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <div className="w-full h-2.5 bg-neutral-200 rounded-full overflow-hidden">
+                  <div className="w-full h-2.5 bg-neutral-200 dark:bg-neutral-800 border border-black/15 dark:border-white/15 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-black transition-all duration-300"
+                      className="h-full bg-[#F7F04C] transition-all duration-300"
                       style={{
                         width: `${Math.max(
                           8,
@@ -1109,25 +1109,25 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                       }}
                     />
                   </div>
-                  <p className="text-xs text-neutral-500 tabular-nums">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                     {genProgress.completedSessions} of {genProgress.totalSessions} sessions synthesized
                   </p>
                 </div>
 
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   Extracting topics, key arguments, anchored quotes, pre-session reflection prompts, facilitator cues, and time-boxed agendas.
                 </p>
               </>
             ) : genError ? (
               <div className="space-y-4">
-                <AlertCircle className="w-10 h-10 text-black mx-auto" />
+                <AlertCircle className="w-10 h-10 text-black dark:text-white mx-auto" />
                 <div>
-                  <h2 className="text-lg font-bold text-black">
+                  <h2 className="text-lg font-bold text-black dark:text-white">
                     Generation Interrupted
                   </h2>
-                  <p className="text-sm text-neutral-700 mt-1">{genError}</p>
+                  <p className="text-sm text-neutral-700 dark:text-neutral-300 mt-1">{genError}</p>
                   {partialSessions.length > 0 && (
-                    <p className="text-xs text-neutral-600 mt-2 tabular-nums">
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-2 tabular-nums">
                       {partialSessions.length} of {sessionPreviews.length} sessions are already completed and preserved.
                     </p>
                   )}
@@ -1137,7 +1137,7 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="px-4 py-2 text-xs font-medium text-black bg-white border border-neutral-300 rounded-lg flex items-center gap-1.5"
+                    className="px-4 py-2 text-xs font-medium text-black dark:text-white bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg flex items-center gap-1.5"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back to Pacing
@@ -1145,9 +1145,9 @@ export const BlcSetupWizard: React.FC<BlcSetupWizardProps> = ({
                   <button
                     type="button"
                     onClick={() => runBatchedGeneration(partialSessions.length)}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg flex items-center gap-1.5"
+                    className="px-4 py-2 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-lg flex items-center gap-1.5"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 text-white" />
+                    <RefreshCw className="w-3.5 h-3.5 text-black" />
                     {partialSessions.length > 0
                       ? `Resume from Session ${partialSessions.length + 1}`
                       : 'Retry Generation'}

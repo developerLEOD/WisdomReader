@@ -7,13 +7,16 @@ import {
   Loader2,
   LogIn,
   LogOut,
+  Moon,
   PenTool,
   Plus,
   SlidersHorizontal,
+  Sun,
   User as UserIcon,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 export type AppTab = 'library' | 'studio' | 'blc' | 'wisdom';
 
@@ -34,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { isUrdu, toggleLanguage, t, reducedMotion, toggleReducedMotion } = useLanguage();
   const { user, authReady, isSigningIn, signInWithGoogle, signOutUser } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -73,27 +77,27 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* Minimal Fixed Top Bar (Pure Black & White) */}
-      <header className="no-print fixed top-0 inset-x-0 z-40 h-14 md:h-16 bg-white/95 backdrop-blur-md border-b border-neutral-200 px-4 sm:px-6 lg:px-8 flex items-center">
-        <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-3">
+      {/* Minimal Fixed Top Bar (Pure Black & White / Inverted Dark) */}
+      <header className="no-print fixed top-0 inset-x-0 z-40 h-14 md:h-16 bg-white/95 dark:bg-black/95 backdrop-blur-md border-b border-black dark:border-white/25 px-3 sm:px-6 lg:px-8 flex items-center transition-colors duration-200">
+        <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
           {/* Left: Brand */}
           <button
             type="button"
             onClick={() => (onNavigateHero ? onNavigateHero() : onNavigate('library'))}
             className="text-start leading-none shrink-0 cursor-pointer min-h-[44px] flex flex-col justify-center"
           >
-            <span className="font-bold text-base sm:text-lg tracking-[-0.03em] text-black block whitespace-nowrap">
+            <span className="font-bold text-[15px] sm:text-lg tracking-[-0.03em] text-black dark:text-white block whitespace-nowrap">
               {t.brandTitle}
             </span>
-            <span className="hidden lg:block text-[10px] text-neutral-500 mt-0.5">
+            <span className="hidden lg:block text-[10px] text-neutral-500 dark:text-neutral-400 mt-0.5">
               By The Wisdom Lounge
             </span>
           </button>
 
-          {/* Center: Open Book Title / Desktop Horizontal Nav */}
+          {/* Center: Open Book Title (tablet+) / Desktop Horizontal Nav */}
           <div className="flex items-center gap-6 min-w-0">
             <span
-              className="md:hidden font-semibold text-sm text-black truncate max-w-[140px]"
+              className="hidden sm:inline-block md:hidden font-semibold text-sm text-black dark:text-white truncate max-w-[160px]"
               title={centerContextLabel}
             >
               {centerContextLabel}
@@ -102,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="hidden md:flex items-center gap-6 min-w-0">
               {selectedBookTitle && activeTab !== 'library' && (
                 <span
-                  className="hidden xl:inline-block font-semibold text-xs text-black truncate max-w-[200px] border-e border-neutral-200 pe-5"
+                  className="hidden xl:inline-block font-semibold text-xs text-black dark:text-white truncate max-w-[200px] border-e border-neutral-200 dark:border-neutral-800 pe-5"
                   title={selectedBookTitle}
                 >
                   {selectedBookTitle}
@@ -118,10 +122,10 @@ export const Header: React.FC<HeaderProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => onNavigate(item.id)}
-                      className={`min-h-[44px] inline-flex items-center gap-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`min-h-[44px] inline-flex items-center gap-1.5 border-b-[3px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         active
-                          ? 'border-black text-black font-semibold'
-                          : 'border-transparent text-neutral-500 hover:text-black'
+                          ? 'border-[#F7F04C] text-black dark:text-white font-semibold'
+                          : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -133,31 +137,41 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Right: Language Toggle, Add Book CTA & Account Popover */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Right: Theme Toggle, Language Toggle, Add Book CTA & Account Popover */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+              title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {isDark ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
+            </button>
+
             <button
               type="button"
               onClick={toggleLanguage}
-              className={`min-h-[44px] px-2.5 sm:px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+              className={`min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                 isUrdu
-                  ? 'bg-black text-white border-black'
-                  : 'bg-white text-black border-neutral-300 hover:border-black'
+                  ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
+                  : 'bg-white text-black border-neutral-300 hover:border-black dark:bg-black dark:text-white dark:border-neutral-700 dark:hover:border-white'
               }`}
               title={isUrdu ? 'Switch to English (LTR)' : 'Switch to Urdu (RTL)'}
               aria-label="Toggle English or Urdu"
             >
-              <Languages className="w-4 h-4 shrink-0" />
+              <Languages className="w-4 h-4 shrink-0 hidden sm:block" />
               <span>{isUrdu ? 'اردو' : 'EN'}</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenImport}
-              className="min-h-[44px] px-3 sm:px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              aria-label="Add Book"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-4 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black dark:border-[#F7F04C] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Add Book</span>
-              <span className="sm:hidden">Book</span>
             </button>
 
             <div className="relative" ref={menuRef}>
@@ -167,12 +181,12 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => setAccountMenuOpen(v => !v)}
                   aria-expanded={accountMenuOpen}
                   aria-label="Account and settings"
-                  className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-lg border border-neutral-300 bg-white hover:border-black text-black text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2 sm:px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {isSigningIn ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-black" />
+                    <Loader2 className="w-4 h-4 animate-spin text-black dark:text-white" />
                   ) : (
-                    <UserIcon className="w-4 h-4 text-black shrink-0" />
+                    <UserIcon className="w-4 h-4 text-black dark:text-white shrink-0" />
                   )}
                   <span className="hidden lg:inline max-w-[96px] truncate">
                     {user ? user.displayName?.split(' ')[0] || 'Account' : 'Account'}
@@ -181,13 +195,13 @@ export const Header: React.FC<HeaderProps> = ({
               )}
 
               {accountMenuOpen && (
-                <div className="absolute end-0 mt-2 w-60 rounded-xl border border-neutral-200 bg-white shadow-lg p-2 space-y-1 z-50 text-xs">
+                <div className="absolute end-0 mt-2 w-60 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-lg p-2 space-y-1 z-50 text-xs">
                   {user ? (
-                    <div className="px-2.5 py-2 border-b border-neutral-200">
-                      <p className="font-semibold text-black truncate">
+                    <div className="px-2.5 py-2 border-b border-neutral-200 dark:border-neutral-800">
+                      <p className="font-semibold text-black dark:text-white truncate">
                         {user.displayName || 'Wisdom Reader'}
                       </p>
-                      <p className="text-[11px] text-neutral-500 truncate">{user.email}</p>
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">{user.email}</p>
                     </div>
                   ) : (
                     <button
@@ -197,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
                         void signInWithGoogle();
                       }}
                       disabled={isSigningIn}
-                      className="w-full min-h-[44px] px-3 rounded-lg bg-black hover:bg-neutral-800 text-white font-semibold flex items-center gap-2 cursor-pointer"
+                      className="w-full min-h-[44px] px-3 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black font-semibold flex items-center gap-2 cursor-pointer transition-colors"
                     >
                       <LogIn className="w-4 h-4" />
                       <span>Sign In with Google</span>
@@ -206,14 +220,28 @@ export const Header: React.FC<HeaderProps> = ({
 
                   <button
                     type="button"
-                    onClick={toggleReducedMotion}
-                    className="w-full min-h-[44px] px-3 rounded-lg hover:bg-neutral-100 text-black font-medium flex items-center justify-between cursor-pointer"
+                    onClick={toggleTheme}
+                    className="w-full min-h-[44px] px-3 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900 text-black dark:text-white font-medium flex items-center justify-between cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2">
-                      <SlidersHorizontal className="w-4 h-4 text-black" />
+                      {isDark ? <Sun className="w-4 h-4 text-black dark:text-white" /> : <Moon className="w-4 h-4 text-black dark:text-white" />}
+                      <span>Appearance</span>
+                    </span>
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">
+                      {isDark ? 'Dark' : 'Light'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleReducedMotion}
+                    className="w-full min-h-[44px] px-3 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900 text-black dark:text-white font-medium flex items-center justify-between cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-black dark:text-white" />
                       <span>Reduced Motion</span>
                     </span>
-                    <span className="text-[11px] font-semibold text-neutral-600">
+                    <span className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400">
                       {reducedMotion ? 'On' : 'Off'}
                     </span>
                   </button>
@@ -225,7 +253,7 @@ export const Header: React.FC<HeaderProps> = ({
                         setAccountMenuOpen(false);
                         void signOutUser();
                       }}
-                      className="w-full min-h-[44px] px-3 rounded-lg hover:bg-neutral-100 text-black font-medium flex items-center gap-2 cursor-pointer border-t border-neutral-200 pt-1"
+                      className="w-full min-h-[44px] px-3 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900 text-black dark:text-white font-medium flex items-center gap-2 cursor-pointer border-t border-neutral-200 dark:border-neutral-800 pt-1"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Sign Out</span>
@@ -244,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Minimal Fixed Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Primary mobile navigation"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 backdrop-blur-md border-t border-neutral-200 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 dark:bg-black/98 backdrop-blur-md border-t border-black dark:border-white/25 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
       >
         {navItems.map(item => {
           const Icon = item.icon;
@@ -254,11 +282,13 @@ export const Header: React.FC<HeaderProps> = ({
               key={item.id}
               type="button"
               onClick={() => onNavigate(item.id)}
-              className={`min-h-[52px] min-w-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors cursor-pointer ${
-                active ? 'text-black font-semibold' : 'text-neutral-500'
+              className={`min-h-[52px] min-w-[44px] border-t-[3px] flex flex-col items-center justify-center gap-0.5 text-[11px] transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#F7F04C] text-black dark:text-white font-semibold bg-neutral-100/70 dark:bg-neutral-900/70'
+                  : 'border-transparent text-neutral-600 dark:text-neutral-400'
               }`}
             >
-              <Icon className={`w-5 h-5 ${active ? 'text-black' : 'text-neutral-500'}`} />
+              <Icon className={`w-5 h-5 ${active ? 'text-black dark:text-[#F7F04C]' : 'text-neutral-500 dark:text-neutral-400'}`} />
               <span>{item.shortLabel}</span>
             </button>
           );

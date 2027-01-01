@@ -89,7 +89,7 @@ function createDomNodeForReaderBlock(
     head.style.borderColor = palette.border;
     head.className = `pb-1.5 mb-1.5 border-b flex items-center gap-1.5 ${
       scriptKind === 'urdu'
-        ? 'font-urdu text-[13px] leading-[1.6] justify-start'
+        ? 'font-urdu text-[15.5px] leading-[1.9] justify-start'
         : scriptKind === 'arabic'
         ? 'font-arabic text-[12px] leading-[1.5] justify-start font-bold'
         : 'font-serif-body text-[10px] uppercase tracking-[0.14em] font-semibold'
@@ -106,7 +106,7 @@ function createDomNodeForReaderBlock(
     const p = document.createElement('p');
     p.className = `${scriptFontClass} ${
       scriptKind === 'urdu'
-        ? 'text-[14.5px] leading-[1.95] text-right'
+        ? 'text-[17px] leading-[2.25] text-right'
         : scriptKind === 'arabic'
         ? 'text-[13.5px] leading-[1.85] text-right'
         : 'text-[12.5px] leading-[1.55] italic text-left'
@@ -152,7 +152,7 @@ function createDomNodeForReaderBlock(
     h6.style.color = palette.textPrimary;
     h6.className =
       scriptKind === 'urdu'
-        ? 'font-urdu text-[22px] leading-[1.95] font-normal'
+        ? 'font-urdu text-[25px] leading-[2.15] font-normal'
         : scriptKind === 'arabic'
         ? 'font-arabic text-[20px] leading-[1.9] font-bold'
         : 'font-serif-display text-[20px] leading-[1.28] font-semibold tracking-tight';
@@ -168,7 +168,7 @@ function createDomNodeForReaderBlock(
     p.style.borderColor = palette.border;
     p.className = `${ratio === '16:9' ? 'pt-1 pb-1' : 'pt-2 pb-1'} border-b flex items-center gap-2 ${
       scriptKind === 'urdu'
-        ? 'font-urdu text-[18.5px] leading-[1.95] text-right font-normal'
+        ? 'font-urdu text-[21.5px] leading-[2.2] text-right font-normal'
         : scriptKind === 'arabic'
         ? 'font-arabic text-[16.5px] leading-[1.85] text-right font-bold'
         : 'font-serif-display italic text-[16.5px] leading-[1.42] font-semibold text-left'
@@ -192,7 +192,7 @@ function createDomNodeForReaderBlock(
     bq.style.color = palette.textPrimary;
     bq.className = `my-1.5 mx-2 px-4 py-2.5 border-t border-b ${
       scriptKind === 'urdu'
-        ? 'font-urdu text-[18px] leading-[2.12] text-right'
+        ? 'font-urdu text-[20.5px] leading-[2.32] text-right'
         : scriptKind === 'arabic'
         ? 'font-arabic text-[16.5px] leading-[2.0] text-center'
         : 'font-serif-body italic text-[14px] leading-[1.72] text-left'
@@ -210,7 +210,7 @@ function createDomNodeForReaderBlock(
       intro.style.color = palette.textPrimary;
       intro.className = `${scriptFontClass} ${
         scriptKind === 'urdu'
-          ? 'text-[18px] leading-[2.1] text-right'
+          ? 'text-[20px] leading-[2.3] text-right'
           : scriptKind === 'arabic'
           ? 'text-[16px] leading-[1.9] text-right'
           : 'text-[14.5px] leading-[1.7] font-medium text-left'
@@ -222,7 +222,7 @@ function createDomNodeForReaderBlock(
     const ul = document.createElement('ul');
     ul.className = `space-y-1.5 ${scriptFontClass} ${
       scriptKind === 'urdu'
-        ? 'pr-4 text-[18px] leading-[2.1] text-right'
+        ? 'pr-4 text-[20px] leading-[2.3] text-right'
         : scriptKind === 'arabic'
         ? 'pr-4 text-[16px] leading-[1.9] text-right'
         : 'pl-4 text-[14px] leading-[1.72] text-left'
@@ -234,7 +234,7 @@ function createDomNodeForReaderBlock(
       li.className = 'flex items-start gap-2';
       const bullet = document.createElement('span');
       bullet.style.color = palette.accent;
-      bullet.className = `shrink-0 ${scriptKind === 'urdu' ? 'mt-1 text-xs' : 'mt-1.5 text-[10px]'}`;
+      bullet.className = `shrink-0 ${scriptKind === 'urdu' ? 'mt-1.5 text-xs' : 'mt-1.5 text-[10px]'}`;
       bullet.textContent = '❖';
       const span = document.createElement('span');
       span.className = 'flex-1';
@@ -253,7 +253,7 @@ function createDomNodeForReaderBlock(
   p.style.color = palette.textPrimary;
   p.className = `${scriptFontClass} ${
     scriptKind === 'urdu'
-      ? `${ratio === '16:9' ? 'text-[18.5px] leading-[2.12]' : 'text-[19px] leading-[2.2]'} text-right`
+      ? `${ratio === '16:9' ? 'text-[19.5px] leading-[2.26]' : 'text-[21px] leading-[2.36]'} text-right`
       : scriptKind === 'arabic'
       ? `${ratio === '16:9' ? 'text-[16.5px] leading-[1.95]' : 'text-[17px] leading-[2.02]'} text-right`
       : `${ratio === '16:9' ? 'text-[14.5px] leading-[1.76]' : 'text-[15px] leading-[1.82]'} ${
@@ -435,6 +435,220 @@ export function paginatePartsToCanvasBoundary(options: {
         continue;
       }
 
+      if (part.isCheckpointPage) {
+        const isLandscape = ratio === '16:9';
+        const sample = `${part.checkpointSectionTitle || ''} ${part.checkpointDeductionQuestion || ''} ${(part.checkpointRecallSummary || []).join(' ')}`;
+        const isUrduSlide = sessionHasUrduContext || hasAnyUrduLetters(sample);
+        const isRtlSlide = isUrduSlide || hasRtlScript(sample);
+
+        const mainHeading = isUrduSlide ? 'یادداشت اور استنباط' : 'Memorization & Deduction';
+        const recallTitle = isUrduSlide ? 'اہم نکات' : 'Key Concepts Learned';
+        const lifeTitle = isUrduSlide ? 'زندگی سے ربط' : 'Connect to Life';
+        const anchorTitle = isUrduSlide ? 'ذہن میں رکھیں' : 'Keep in Mind';
+        const sectionSubtitle = stripEditorialMarkers(
+          part.checkpointSectionTitle || part.chapterName || ''
+        ).trim();
+        const recallItems = (part.checkpointRecallSummary || []).slice(0, 3);
+        const deductionQuestion = stripEditorialMarkers(part.checkpointDeductionQuestion || '').trim();
+        const deductionCue = stripEditorialMarkers(part.checkpointDeductionCue || '').trim();
+        const memoryAnchor = stripEditorialMarkers(part.checkpointMemoryAnchor || '').trim();
+        const showAnchor =
+          Boolean(memoryAnchor) &&
+          memoryAnchor.toLowerCase() !== deductionQuestion.toLowerCase() &&
+          !recallItems.some(i => i.toLowerCase() === memoryAnchor.toLowerCase());
+
+        // Helper to measure exact pixel height of a checkpoint configuration inside the inner frame
+        const measureCheckpointFits = (
+          layout: 'stacked' | 'two_column',
+          role: 'combined' | 'recall' | 'deduction'
+        ): boolean => {
+          titleContainer.style.display = 'none';
+          flowRoot.innerHTML = '';
+          const availHeight = Math.max(120, bodySlot.clientHeight - 4);
+          const wrap = document.createElement('div');
+          wrap.dir = isRtlSlide ? 'rtl' : 'ltr';
+          wrap.className = `flex flex-col ${isLandscape ? 'gap-2.5' : 'gap-4'}`;
+
+          // Header
+          const head = document.createElement('div');
+          head.className = `${isLandscape ? 'pb-2' : 'pb-3'} border-b text-center space-y-1`;
+          const h5 = document.createElement('h5');
+          h5.className = isUrduSlide
+            ? `${isLandscape ? 'text-[23px] leading-[2.05]' : 'text-[26px] leading-[2.12]'} font-urdu font-normal`
+            : `${isLandscape ? 'text-[20px] leading-[1.2]' : 'text-[23px] leading-[1.22]'} font-serif-display font-semibold`;
+          h5.textContent =
+            role === 'recall'
+              ? isUrduSlide
+                ? 'یادداشت — اہم نکات'
+                : 'Memorization — Key Concepts'
+              : role === 'deduction'
+              ? isUrduSlide
+                ? 'استنباط — زندگی سے ربط'
+                : 'Deduction — Connect to Life'
+              : mainHeading;
+          head.appendChild(h5);
+          if (sectionSubtitle) {
+            const sub = document.createElement('p');
+            sub.className = isUrduSlide
+              ? 'font-urdu text-[17.5px] leading-[2.0] line-clamp-1'
+              : 'text-xs font-medium line-clamp-1';
+            sub.textContent = sectionSubtitle;
+            head.appendChild(sub);
+          }
+          wrap.appendChild(head);
+
+          const buildRecallEl = () => {
+            const sec = document.createElement('div');
+            sec.className = isLandscape ? 'space-y-1.5' : 'space-y-2.5';
+            const lbl = document.createElement('div');
+            lbl.className = `pb-1 border-b ${
+              isUrduSlide ? 'font-urdu text-[18.5px] leading-[1.95]' : 'text-xs font-semibold uppercase tracking-[0.14em]'
+            }`;
+            lbl.textContent = `◆ ${recallTitle}`;
+            sec.appendChild(lbl);
+            const ul = document.createElement('ul');
+            ul.className = `${isLandscape ? 'space-y-1.5' : 'space-y-2'} ${
+              isUrduSlide
+                ? `font-urdu ${layout === 'two_column' ? 'text-[17.5px] leading-[2.18]' : isLandscape ? 'text-[18px] leading-[2.18]' : 'text-[19.5px] leading-[2.26]'} text-right`
+                : `${layout === 'two_column' ? 'text-[13px] leading-[1.52]' : isLandscape ? 'text-[13.5px] leading-[1.55]' : 'text-[14.5px] leading-[1.62]'} text-left`
+            }`;
+            recallItems.forEach((item, idx) => {
+              const li = document.createElement('li');
+              li.textContent = `${idx + 1}. ${item}`;
+              ul.appendChild(li);
+            });
+            sec.appendChild(ul);
+            return sec;
+          };
+
+          const buildDeductionEl = () => {
+            const sec = document.createElement('div');
+            sec.className = 'space-y-2.5';
+            const box = document.createElement('div');
+            box.className = `border ${layout === 'two_column' ? 'px-4 py-3 space-y-1.5' : isLandscape ? 'px-4 py-2.5 space-y-1' : 'px-5 py-4 space-y-2'}`;
+            const lbl = document.createElement('div');
+            lbl.className = isUrduSlide
+              ? 'font-urdu text-[18px] leading-[1.95]'
+              : 'text-[11px] font-semibold uppercase tracking-[0.14em]';
+            lbl.textContent = `✦ ${lifeTitle}`;
+            const q = document.createElement('p');
+            q.className = isUrduSlide
+              ? `font-urdu ${layout === 'two_column' ? 'text-[18px] leading-[2.2]' : isLandscape ? 'text-[18.5px] leading-[2.18]' : 'text-[20px] leading-[2.28]'} text-right`
+              : `${layout === 'two_column' ? 'text-[13.5px] leading-[1.55]' : isLandscape ? 'text-[14px] leading-[1.55]' : 'text-[15px] leading-[1.62]'} font-medium text-left`;
+            q.textContent = deductionQuestion;
+            box.appendChild(lbl);
+            box.appendChild(q);
+            if (deductionCue) {
+              const cue = document.createElement('p');
+              cue.className = isUrduSlide
+                ? 'font-urdu text-[16px] leading-[2.05] text-right'
+                : 'text-xs italic leading-relaxed text-left';
+              cue.textContent = deductionCue;
+              box.appendChild(cue);
+            }
+            sec.appendChild(box);
+            if (showAnchor && !isLandscape) {
+              const anc = document.createElement('div');
+              anc.className = 'pt-2 border-t space-y-1';
+              const aLbl = document.createElement('p');
+              aLbl.className = isUrduSlide
+                ? 'font-urdu text-[15.5px] leading-[1.9]'
+                : 'text-[10.5px] font-semibold uppercase tracking-[0.16em]';
+              aLbl.textContent = anchorTitle;
+              const aBody = document.createElement('p');
+              aBody.className = isUrduSlide
+                ? 'font-urdu text-[17.5px] leading-[2.16] text-right'
+                : 'text-[13px] italic leading-relaxed text-left';
+              aBody.textContent = `“${memoryAnchor}”`;
+              anc.appendChild(aLbl);
+              anc.appendChild(aBody);
+              sec.appendChild(anc);
+            }
+            return sec;
+          };
+
+          if (role === 'recall') {
+            wrap.appendChild(buildRecallEl());
+          } else if (role === 'deduction') {
+            wrap.appendChild(buildDeductionEl());
+          } else if (layout === 'two_column') {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-2 gap-4 items-start';
+            grid.appendChild(buildRecallEl());
+            grid.appendChild(buildDeductionEl());
+            wrap.appendChild(grid);
+          } else {
+            wrap.appendChild(buildRecallEl());
+            wrap.appendChild(buildDeductionEl());
+          }
+
+          flowRoot.appendChild(wrap);
+          const measuredHeight = wrap.getBoundingClientRect().height;
+          flowRoot.innerHTML = '';
+          return measuredHeight <= availHeight;
+        };
+
+        // 1. On landscape prefer 2-column (uses the empty left/opposite side immediately!)
+        if (isLandscape && measureCheckpointFits('two_column', 'combined')) {
+          slides.push({
+            ...part,
+            checkpointLayout: 'two_column',
+            checkpointSlideRole: 'combined',
+            sourceFolioNumber: part.partNumber,
+            slideSplitIndex: 1,
+            slideSplitTotal: 1,
+          });
+          continue;
+        }
+
+        // 2. Try single stacked layout
+        if (!isLandscape && measureCheckpointFits('stacked', 'combined')) {
+          slides.push({
+            ...part,
+            checkpointLayout: 'stacked',
+            checkpointSlideRole: 'combined',
+            sourceFolioNumber: part.partNumber,
+            slideSplitIndex: 1,
+            slideSplitTotal: 1,
+          });
+          continue;
+        }
+
+        // 3. Overflowed stacked -> try placing Deduction in the empty left/opposite side of the SAME slide
+        if (measureCheckpointFits('two_column', 'combined')) {
+          slides.push({
+            ...part,
+            checkpointLayout: 'two_column',
+            checkpointSlideRole: 'combined',
+            sourceFolioNumber: part.partNumber,
+            slideSplitIndex: 1,
+            slideSplitTotal: 1,
+          });
+          continue;
+        }
+
+        // 4. Still too tall -> split cleanly onto 2 dedicated slides (Recall -> Deduction) so nothing clips
+        slides.push({
+          ...part,
+          contextualTitle: isUrduSlide ? 'یادداشت — اہم نکات' : 'Memorization — Key Concepts',
+          checkpointLayout: 'stacked',
+          checkpointSlideRole: 'recall',
+          sourceFolioNumber: part.partNumber,
+          slideSplitIndex: 1,
+          slideSplitTotal: 2,
+        });
+        slides.push({
+          ...part,
+          contextualTitle: isUrduSlide ? 'استنباط — زندگی سے ربط' : 'Deduction — Connect to Life',
+          checkpointLayout: 'stacked',
+          checkpointSlideRole: 'deduction',
+          sourceFolioNumber: part.partNumber,
+          slideSplitIndex: 2,
+          slideSplitTotal: 2,
+        });
+        continue;
+      }
+
       if (
         part.isSessionCoverPage ||
         part.isBookIndexPage ||
@@ -457,7 +671,7 @@ export function paginatePartsToCanvasBoundary(options: {
         titleH5.dir = titleScript === 'latin' ? 'ltr' : 'rtl';
         titleH5.className =
           titleScript === 'urdu'
-            ? `${ratio === '16:9' ? 'text-[21px] leading-[1.82]' : 'text-[24px] leading-[1.95]'} font-urdu font-normal`
+            ? `${ratio === '16:9' ? 'text-[23px] leading-[2.05]' : 'text-[26px] leading-[2.15]'} font-urdu font-normal`
             : titleScript === 'arabic'
             ? `${ratio === '16:9' ? 'text-[19.5px] leading-[1.75]' : 'text-[22px] leading-[1.85]'} font-arabic font-bold`
             : `${ratio === '16:9' ? 'text-[21px] leading-[1.2]' : 'text-[24px] leading-[1.22]'} font-serif-display font-semibold tracking-tight`;

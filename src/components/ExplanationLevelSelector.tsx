@@ -54,7 +54,7 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
+      <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-900 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800">
         {EXPLANATION_LEVELS.map(item => {
           const isSelected = selectedLevel === item.level;
           const info = getLevelInfo(item.level);
@@ -67,8 +67,8 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
               title={`${info.name}: ${info.desc}`}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 isSelected
-                  ? 'bg-black text-white'
-                  : 'text-neutral-600 hover:text-black hover:bg-neutral-200/70'
+                  ? 'bg-black dark:bg-white text-white dark:text-black'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white hover:bg-neutral-200/70 dark:hover:bg-neutral-800/70'
               } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               {getLevelIcon(item.level)}
@@ -85,11 +85,11 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-medium text-black flex items-center gap-1.5">
-          <Layers className="w-4 h-4 text-black" />
+        <label className="text-xs font-medium text-black dark:text-white flex items-center gap-1.5">
+          <Layers className="w-4 h-4 text-black dark:text-white" />
           <span>{t.depthOfExplanation}</span>
         </label>
-        <span className="text-[11px] text-neutral-600 font-medium">
+        <span className="text-[11px] text-neutral-600 dark:text-neutral-400 font-medium">
           {activeInfo.tagline}
         </span>
       </div>
@@ -105,12 +105,12 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
               onClick={() => !disabled && onChange(item.level)}
               className={`p-3 rounded-xl border transition-all text-left flex items-start gap-3 cursor-pointer ${
                 isSelected
-                  ? 'bg-black border-black text-white'
-                  : 'bg-white border-neutral-200 text-black hover:border-black'
+                  ? 'bg-black dark:bg-white border-black dark:border-white text-white dark:text-black'
+                  : 'bg-white dark:bg-black border-neutral-200 dark:border-neutral-800 text-black dark:text-white hover:border-black dark:hover:border-white'
               } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
               <div className={`p-2 rounded-lg shrink-0 mt-0.5 ${
-                isSelected ? 'bg-white/15 text-white' : 'bg-neutral-100 text-black'
+                isSelected ? 'bg-white/15 dark:bg-black/15 text-white dark:text-black' : 'bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white'
               }`}>
                 {getLevelIcon(item.level)}
               </div>
@@ -118,18 +118,18 @@ export const ExplanationLevelSelector: React.FC<ExplanationLevelSelectorProps> =
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center justify-between gap-1">
                   <span className={`font-bold text-xs ${
-                    isSelected ? 'text-white' : 'text-black'
+                    isSelected ? 'text-white dark:text-black' : 'text-black dark:text-white'
                   }`}>
                     {info.name}
                   </span>
                   <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-600'
+                    isSelected ? 'bg-white/20 dark:bg-black/15 text-white dark:text-black' : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400'
                   }`}>
                     {info.tagline}
                   </span>
                 </div>
                 <p className={`text-[11px] leading-relaxed line-clamp-2 ${
-                  isSelected ? 'text-neutral-300' : 'text-neutral-600'
+                  isSelected ? 'text-neutral-300 dark:text-neutral-700' : 'text-neutral-600 dark:text-neutral-400'
                 }`}>
                   {info.desc}
                 </p>

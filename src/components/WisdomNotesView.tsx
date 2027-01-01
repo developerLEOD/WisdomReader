@@ -405,14 +405,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
       .slice(0, 40) || 'wisdom-notes';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-black dark:border-white/25">
         <div className="space-y-1 min-w-0">
-          <h1 className="font-bold text-2xl sm:text-3xl tracking-tight text-black leading-tight">
+          <h1 className="font-bold text-2xl sm:text-3xl tracking-tight text-black dark:text-white leading-tight">
             {bookTitle}
           </h1>
-          <p className="text-xs text-neutral-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
             <span>{author}</span>
             {deck && (
               <>
@@ -440,12 +440,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     'all-posts'
                   )
                 }
-                className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-xs font-semibold text-black dark:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
                 {copiedId === 'all-posts' ? (
-                  <Check className="w-3.5 h-3.5 text-black" />
+                  <Check className="w-3.5 h-3.5 text-black dark:text-white" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5 text-black" />
+                  <Copy className="w-3.5 h-3.5 text-black dark:text-white" />
                 )}
                 <span>{copiedId === 'all-posts' ? 'Copied All' : 'Copy All'}</span>
               </button>
@@ -453,9 +453,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleDownloadFile(exportWisdomNotesText(deck), `${safeFileSlug}-wisdom-notes.txt`)}
-                className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-xs font-semibold text-black dark:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-black" />
+                <Download className="w-3.5 h-3.5 text-black dark:text-white" />
                 <span>Export .txt</span>
               </button>
             </>
@@ -464,7 +464,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           <button
             type="button"
             onClick={() => setShowConfig(v => !v)}
-            className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="min-h-[44px] px-4 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{deck ? (showConfig ? 'Hide Generator' : 'New Deck') : 'New Note Deck'}</span>
@@ -473,12 +473,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
       </div>
 
       {!isBlcAuthorized && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-neutral-200 text-xs text-neutral-600">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400">
           <span>Sign in with an authorized Google account to persist Wisdom Notes across devices.</span>
           <button
             type="button"
             onClick={signInWithGoogle}
-            className="min-h-[44px] px-4 rounded-lg border border-neutral-300 bg-neutral-100 hover:border-black text-black font-semibold whitespace-nowrap w-fit cursor-pointer"
+            className="min-h-[44px] px-4 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 hover:border-black dark:hover:border-white text-black dark:text-white font-semibold whitespace-nowrap w-fit cursor-pointer"
           >
             Sign In with Google
           </button>
@@ -486,13 +486,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
       )}
 
       {errorMsg && (
-        <div className="p-3.5 rounded-lg bg-neutral-100 border border-black text-xs text-black flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-black shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-lg bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white text-xs text-black dark:text-white flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
           <span className="flex-1">{errorMsg}</span>
           <button
             type="button"
             onClick={() => setErrorMsg(null)}
-            className="text-neutral-600 hover:text-black cursor-pointer"
+            className="text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
             aria-label="Dismiss error"
           >
             <X className="w-4 h-4" />
@@ -502,18 +502,18 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
       {/* Generator Panel */}
       {showConfig && (
-        <section className="border border-neutral-200 bg-neutral-50 rounded-xl p-4 sm:p-6 space-y-5">
+        <section className="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 rounded-xl p-4 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="font-bold text-xl text-black">
+              <h2 className="font-bold text-xl text-black dark:text-white">
                 Curate Multi-Paragraph Wisdom Notes
               </h2>
-              <p className="text-xs text-neutral-600 mt-0.5">
+              <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
                 Selects significant passages across the entire book (~97% original wording) in The Wisdom Lounge format with a cadence schedule.
               </p>
             </div>
             {isSaving && (
-              <span className="text-xs text-black inline-flex items-center gap-1.5">
+              <span className="text-xs text-black dark:text-white inline-flex items-center gap-1.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 Saving...
               </span>
@@ -521,7 +521,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           </div>
 
           <div className="space-y-2">
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-600">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
               Text Source
             </label>
             <div className="flex flex-wrap gap-2">
@@ -531,8 +531,8 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   onClick={() => setSourceOption('auto_analysis')}
                   className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                     sourceOption === 'auto_analysis'
-                      ? 'bg-black text-white border-black'
-                      : 'bg-white text-black border-neutral-300 hover:border-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                      : 'bg-white dark:bg-black text-black dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
                   }`}
                 >
                   Analysis Extract ({Math.round(analysisSource.text.length / 1000)}k chars)
@@ -545,8 +545,8 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   onClick={() => setSourceOption('blc_pages')}
                   className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                     sourceOption === 'blc_pages'
-                      ? 'bg-black text-white border-black'
-                      : 'bg-white text-black border-neutral-300 hover:border-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                      : 'bg-white dark:bg-black text-black dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
                   }`}
                 >
                   {blcPagesLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -561,8 +561,8 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 onClick={() => setSourceOption('custom')}
                 className={`min-h-[44px] px-3.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
                   sourceOption === 'custom'
-                    ? 'bg-black text-white border-black'
-                    : 'bg-white text-black border-neutral-300 hover:border-black'
+                    ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                    : 'bg-white dark:bg-black text-black dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
                 }`}
               >
                 Paste Excerpt
@@ -575,12 +575,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 onChange={e => setCustomSourceText(e.target.value)}
                 rows={6}
                 placeholder="Paste substantive passages from the book to curate verbatim Wisdom Notes..."
-                className="w-full mt-2 rounded-lg border border-neutral-300 bg-white p-3 text-sm text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                className="w-full mt-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black p-3 text-sm text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
               />
             )}
 
             {sourceOption !== 'custom' && activeSource.text.length < 120 && !blcPagesLoading && (
-              <p className="text-xs text-neutral-700 pt-1">
+              <p className="text-xs text-neutral-700 dark:text-neutral-300 pt-1">
                 No extracted text found in this source yet. Choose &ldquo;Paste Excerpt&rdquo;
                 {onOpenImport ? ' or upload the manuscript.' : '.'}
               </p>
@@ -589,13 +589,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider text-[11px]">
                 Number of Notes
               </span>
               <select
                 value={postCount}
                 onChange={e => setPostCount(Number(e.target.value))}
-                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white focus:outline-none focus:border-black dark:focus:border-white"
               >
                 {[5, 8, 10, 12, 15, 20].map(n => (
                   <option key={n} value={n}>
@@ -606,13 +606,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             </label>
 
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider text-[11px]">
                 Posting Cadence
               </span>
               <select
                 value={cadence}
                 onChange={e => setCadence(e.target.value as WisdomNotesCadence)}
-                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white focus:outline-none focus:border-black dark:focus:border-white"
               >
                 <option value="daily">Daily</option>
                 <option value="every_other_day">Every other day</option>
@@ -623,19 +623,19 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             </label>
 
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider text-[11px]">
                 Start Date
               </span>
               <input
                 type="date"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
-                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white focus:outline-none focus:border-black dark:focus:border-white"
               />
             </label>
 
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider text-[11px]">
                 Preferred Time
               </span>
               <input
@@ -643,20 +643,20 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 value={preferredTime}
                 onChange={e => setPreferredTime(e.target.value)}
                 placeholder="08:30 AM"
-                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
               />
             </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <label className="space-y-1.5 text-xs">
-              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider text-[11px]">
                 Language
               </span>
               <select
                 value={languageMode}
                 onChange={e => setLanguageMode(e.target.value as WisdomNotesLanguageMode)}
-                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black focus:outline-none focus:border-black"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white focus:outline-none focus:border-black dark:focus:border-white"
               >
                 <option value="auto">Auto (match book)</option>
                 <option value="en">English</option>
@@ -665,7 +665,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             </label>
 
             <label className="sm:col-span-2 space-y-1.5 text-xs">
-              <span className="font-semibold text-neutral-600 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider text-[11px]">
                 Optional Focus
               </span>
               <input
@@ -673,20 +673,20 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 value={focusNotes}
                 onChange={e => setFocusNotes(e.target.value)}
                 placeholder="e.g., passages on sincerity, stewardship, and community"
-                className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
               />
             </label>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-            <p className="text-[11px] text-neutral-500">
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
               Formatted strictly in The Wisdom Lounge structure · Multi-paragraph depth
             </p>
             <button
               type="button"
               onClick={handleGenerate}
               disabled={isGenerating}
-              className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+              className="min-h-[44px] px-5 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] border border-black disabled:opacity-60 text-black text-xs font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
             >
               {isGenerating ? (
                 <>
@@ -706,11 +706,11 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
       {/* Helpful non-empty placeholder when no deck exists yet */}
       {!deck && !showConfig && (
-        <div className="border border-dashed border-neutral-300 bg-neutral-50 rounded-xl p-8 text-center space-y-3">
-          <p className="font-bold text-xl text-black">
+        <div className="border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-xl p-8 text-center space-y-3">
+          <p className="font-bold text-xl text-black dark:text-white">
             No notes created yet — click New Note Deck to begin
           </p>
-          <p className="text-sm text-neutral-600 max-w-md mx-auto">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-md mx-auto">
             Curate substantive multi-paragraph excerpts directly from “{bookTitle}” with a complete sharing schedule.
           </p>
         </div>
@@ -720,15 +720,15 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
       {deck && (
         <div className="space-y-5">
           {/* Subviews: Notes vs Posting Schedule */}
-          <div className="flex items-center justify-between gap-4 border-b border-neutral-200">
+          <div className="flex items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800">
             <div className="flex items-center gap-6">
               <button
                 type="button"
                 onClick={() => setSubTab('posts')}
-                className={`min-h-[44px] text-sm inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer -mb-px ${
+                className={`min-h-[44px] text-sm inline-flex items-center gap-2 border-b-[3px] transition-colors whitespace-nowrap cursor-pointer -mb-px ${
                   subTab === 'posts'
-                    ? 'border-black text-black font-semibold'
-                    : 'border-transparent text-neutral-500 hover:text-black'
+                    ? 'border-[#F7F04C] text-black dark:text-white font-semibold'
+                    : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                 }`}
               >
                 <FileText className="w-4 h-4" />
@@ -738,10 +738,10 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSubTab('schedule')}
-                className={`min-h-[44px] text-sm inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer -mb-px ${
+                className={`min-h-[44px] text-sm inline-flex items-center gap-2 border-b-[3px] transition-colors whitespace-nowrap cursor-pointer -mb-px ${
                   subTab === 'schedule'
-                    ? 'border-black text-black font-semibold'
-                    : 'border-transparent text-neutral-500 hover:text-black'
+                    ? 'border-[#F7F04C] text-black dark:text-white font-semibold'
+                    : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                 }`}
               >
                 <Calendar className="w-4 h-4" />
@@ -758,14 +758,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                       setConfirmDelete(false);
                       void onDeleteDeck(deck.id);
                     }}
-                    className="min-h-[40px] px-3 rounded-lg bg-black text-white font-semibold cursor-pointer"
+                    className="min-h-[40px] px-3 rounded-lg bg-black dark:bg-white text-white dark:text-black font-semibold cursor-pointer"
                   >
                     Delete
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="min-h-[40px] px-2.5 text-neutral-600 hover:text-black cursor-pointer"
+                    className="min-h-[40px] px-2.5 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -774,7 +774,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-[44px] px-2 text-xs text-neutral-500 hover:text-black inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[44px] px-2 text-xs text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white inline-flex items-center gap-1 cursor-pointer"
                   title="Delete Wisdom Notes deck"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -785,7 +785,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           </div>
 
           {deck.strategySummary && (
-            <p className="text-sm text-neutral-600 leading-relaxed max-w-3xl">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-3xl">
               {deck.strategySummary}
             </p>
           )}
@@ -848,19 +848,19 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 {/* Search / Filter / Expand Toolbar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-neutral-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-neutral-500 dark:text-neutral-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={noteSearch}
                       onChange={e => setNoteSearch(e.target.value)}
                       placeholder="Find a note by topic or phrase..."
-                      className="w-full min-h-[44px] ps-9 pe-8 rounded-lg border border-neutral-300 bg-white text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                      className="w-full min-h-[44px] ps-9 pe-8 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                     />
                     {noteSearch && (
                       <button
                         type="button"
                         onClick={() => setNoteSearch('')}
-                        className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-neutral-500 hover:text-black cursor-pointer"
+                        className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
                         aria-label="Clear note search"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -869,7 +869,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-2">
-                    <div className="inline-flex items-center rounded-lg border border-neutral-300 bg-neutral-100 p-0.5 text-xs">
+                    <div className="inline-flex items-center rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 p-0.5 text-xs">
                       {(['all', 'planned', 'posted'] as const).map(mode => (
                         <button
                           key={mode}
@@ -877,8 +877,8 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                           onClick={() => setStatusFilter(mode)}
                           className={`min-h-[38px] px-3 rounded-md font-semibold capitalize transition-colors cursor-pointer ${
                             statusFilter === mode
-                              ? 'bg-black text-white'
-                              : 'text-neutral-600 hover:text-black'
+                              ? 'bg-black dark:bg-white text-white dark:text-black'
+                              : 'text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white'
                           }`}
                         >
                           {mode}
@@ -889,7 +889,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     <button
                       type="button"
                       onClick={toggleExpandAll}
-                      className="min-h-[44px] px-3 text-xs font-semibold text-black hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                      className="min-h-[44px] px-3 text-xs font-semibold text-black dark:text-white hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                     >
                       {allExpanded ? (
                         <>
@@ -907,13 +907,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 </div>
 
                 {filteredPosts.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-neutral-500 border-y border-neutral-200">
+                  <p className="py-12 text-center text-sm text-neutral-500 dark:text-neutral-400 border-y border-neutral-200 dark:border-neutral-800">
                     No Wisdom Notes match your current search or filter.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     {/* LEFT PANE: Collapsed List by Default */}
-                    <div className="lg:col-span-5 border border-neutral-200 rounded-xl overflow-hidden divide-y divide-neutral-200 bg-white">
+                    <div className="lg:col-span-5 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-black">
                       {filteredPosts.map(post => {
                         const sch = scheduleByPostId.get(post.id);
                         const isExpanded = expandedPostIds.has(post.id) || editingPostId === post.id;
@@ -945,30 +945,30 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                               }}
                               className={`px-3.5 py-3 flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
                                 isActiveDesktop || isExpanded
-                                  ? 'bg-neutral-100'
-                                  : 'hover:bg-neutral-50'
+                                  ? 'bg-neutral-100 dark:bg-neutral-900'
+                                  : 'hover:bg-neutral-50 dark:hover:bg-neutral-950'
                               }`}
                             >
                               <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                                <span className="text-xs font-bold text-black tabular-nums pt-0.5 shrink-0 w-5">
+                                <span className="text-xs font-bold text-black dark:text-white tabular-nums pt-0.5 shrink-0 w-5">
                                   {String(post.order).padStart(2, '0')}
                                 </span>
 
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                   <h3
                                     dir={isRtl ? 'rtl' : 'ltr'}
-                                    className={`font-semibold text-sm text-black leading-snug ${
+                                    className={`font-semibold text-sm text-black dark:text-white leading-snug ${
                                       sch?.posted ? 'line-through opacity-50' : ''
                                     } ${isRtl ? 'font-urdu text-right' : 'truncate'}`}
                                   >
                                     {post.topic}
                                   </h3>
-                                  <p className="text-[11px] text-neutral-500 flex flex-wrap items-center gap-x-1.5 tabular-nums">
+                                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 tabular-nums">
                                     {sch && <span>{sch.scheduledDate}</span>}
                                     {sch && <span>·</span>}
                                     <span>{wordCount} words</span>
                                     <span>·</span>
-                                    <span className={sch?.posted ? 'text-black font-semibold' : ''}>
+                                    <span className={sch?.posted ? 'text-black dark:text-white font-semibold' : ''}>
                                       {sch?.posted ? 'Posted' : 'Planned'}
                                     </span>
                                   </p>
@@ -985,12 +985,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   onClick={() => handleTogglePosted(post.id)}
                                   title={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
                                   aria-label={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
-                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 cursor-pointer"
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 cursor-pointer"
                                 >
                                   {sch?.posted ? (
-                                    <CheckCircle2 className="w-4 h-4 text-black" />
+                                    <CheckCircle2 className="w-4 h-4 text-black dark:text-white" />
                                   ) : (
-                                    <Circle className="w-4 h-4 text-neutral-400" />
+                                    <Circle className="w-4 h-4 text-neutral-400 dark:text-neutral-500" />
                                   )}
                                 </button>
 
@@ -999,7 +999,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   onClick={() => handleStartEdit(post)}
                                   title="Edit note"
                                   aria-label="Edit note"
-                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 text-neutral-600 hover:text-black cursor-pointer"
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
                                 >
                                   <Edit3 className="w-4 h-4" />
                                 </button>
@@ -1009,10 +1009,10 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   onClick={() => handleCopy(post.formattedPost, post.id)}
                                   title="Copy formatted note"
                                   aria-label="Copy formatted note"
-                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 text-neutral-600 hover:text-black cursor-pointer"
+                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
                                 >
                                   {copiedId === post.id ? (
-                                    <Check className="w-4 h-4 text-black" />
+                                    <Check className="w-4 h-4 text-black dark:text-white" />
                                   ) : (
                                     <Copy className="w-4 h-4" />
                                   )}
@@ -1022,20 +1022,20 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
                             {/* Mobile Inline Accordion Body */}
                             {isExpanded && (
-                              <div className="lg:hidden border-t border-neutral-200 bg-white">
+                              <div className="lg:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black">
                                 {isEditing ? (
                                   <div className="p-4 space-y-3">
                                     <label className="block space-y-1 text-xs">
-                                      <span className="font-semibold text-neutral-700">Topic</span>
+                                      <span className="font-semibold text-neutral-700 dark:text-neutral-300">Topic</span>
                                       <input
                                         type="text"
                                         value={editTopic}
                                         onChange={e => setEditTopic(e.target.value)}
-                                        className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black"
+                                        className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white"
                                       />
                                     </label>
                                     <label className="block space-y-1 text-xs">
-                                      <span className="font-semibold text-neutral-700">
+                                      <span className="font-semibold text-neutral-700 dark:text-neutral-300">
                                         Paragraphs (blank line separates paragraphs)
                                       </span>
                                       <textarea
@@ -1043,7 +1043,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                         onChange={e => setEditParagraphsText(e.target.value)}
                                         rows={10}
                                         dir={isRtl ? 'rtl' : 'ltr'}
-                                        className={`w-full rounded-lg border border-neutral-300 bg-white p-3 text-sm leading-relaxed text-black ${
+                                        className={`w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black p-3 text-sm leading-relaxed text-black dark:text-white ${
                                           isRtl ? 'font-urdu text-right' : ''
                                         }`}
                                       />
@@ -1052,14 +1052,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => setEditingPostId(null)}
-                                        className="min-h-[44px] px-3 text-xs text-neutral-600 cursor-pointer"
+                                        className="min-h-[44px] px-3 text-xs text-neutral-600 dark:text-neutral-400 cursor-pointer"
                                       >
                                         Cancel
                                       </button>
                                       <button
                                         type="button"
                                         onClick={() => handleSaveEdit(post.id)}
-                                        className="min-h-[44px] px-4 rounded-lg bg-black text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                        className="min-h-[44px] px-4 rounded-lg bg-black dark:bg-white text-white dark:text-black text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                       >
                                         <Save className="w-3.5 h-3.5" />
                                         <span>Save</span>
@@ -1070,9 +1070,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   <div className="p-5 space-y-3">
                                     <div
                                       dir={isRtl ? 'rtl' : 'ltr'}
-                                      className={`whitespace-pre-wrap text-[15px] leading-[1.75] text-black ${
+                                      className={`whitespace-pre-wrap text-[15px] leading-[1.75] text-black dark:text-white ${
                                         isRtl
-                                          ? 'font-urdu text-right leading-[2.1]'
+                                          ? 'font-urdu text-[19px] text-right leading-[2.35]'
                                           : 'text-left'
                                       }`}
                                     >
@@ -1088,14 +1088,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     </div>
 
                     {/* RIGHT PANE (Desktop): Active Note Reader & Editor Folio */}
-                    <div className="hidden lg:block lg:col-span-7 border border-neutral-200 rounded-xl bg-white min-h-[420px]">
+                    <div className="hidden lg:block lg:col-span-7 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-black min-h-[420px]">
                       {!activeDesktopPost ? (
                         <div className="p-12 text-center space-y-3 flex flex-col items-center justify-center min-h-[420px]">
-                          <FileText className="w-8 h-8 text-black" />
-                          <h3 className="font-bold text-2xl text-black">
+                          <FileText className="w-8 h-8 text-black dark:text-white" />
+                          <h3 className="font-bold text-2xl text-black dark:text-white">
                             All {filteredPosts.length} Notes Minimized
                           </h3>
-                          <p className="text-sm text-neutral-600 max-w-md">
+                          <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-md">
                             Select any topic from the list on the left to inspect its full multi-paragraph Wisdom Lounge format, or click &ldquo;Expand All&rdquo;.
                           </p>
                         </div>
@@ -1108,9 +1108,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
                         return (
                           <div>
-                            <div className="px-6 py-3.5 border-b border-neutral-200 bg-neutral-50 flex items-center justify-between gap-3">
-                              <div className="text-xs text-neutral-600 flex flex-wrap items-center gap-x-2 tabular-nums">
-                                <span className="font-bold text-black">
+                            <div className="px-6 py-3.5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 flex items-center justify-between gap-3">
+                              <div className="text-xs text-neutral-600 dark:text-neutral-400 flex flex-wrap items-center gap-x-2 tabular-nums">
+                                <span className="font-bold text-black dark:text-white">
                                   Note {String(activeDesktopPost.order).padStart(2, '0')}
                                 </span>
                                 {sch && (
@@ -1139,7 +1139,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                       ? setEditingPostId(null)
                                       : handleStartEdit(activeDesktopPost)
                                   }
-                                  className="min-h-[40px] px-3 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
+                                  className="min-h-[40px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-xs font-semibold text-black dark:text-white inline-flex items-center gap-1.5 cursor-pointer"
                                 >
                                   {isEditing ? <X className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
                                   <span>{isEditing ? 'Cancel' : 'Edit'}</span>
@@ -1150,7 +1150,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   onClick={() =>
                                     handleCopy(activeDesktopPost.formattedPost, activeDesktopPost.id)
                                   }
-                                  className="min-h-[40px] px-3.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                  className="min-h-[40px] px-3.5 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                                 >
                                   {copiedId === activeDesktopPost.id ? (
                                     <Check className="w-3.5 h-3.5" />
@@ -1165,16 +1165,16 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                             {isEditing ? (
                               <div className="p-6 space-y-4">
                                 <label className="block space-y-1 text-xs">
-                                  <span className="font-semibold text-neutral-700">Topic</span>
+                                  <span className="font-semibold text-neutral-700 dark:text-neutral-300">Topic</span>
                                   <input
                                     type="text"
                                     value={editTopic}
                                     onChange={e => setEditTopic(e.target.value)}
-                                    className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black"
+                                    className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-sm text-black dark:text-white"
                                   />
                                 </label>
                                 <label className="block space-y-1 text-xs">
-                                  <span className="font-semibold text-neutral-700">
+                                  <span className="font-semibold text-neutral-700 dark:text-neutral-300">
                                     Paragraphs (separate with blank lines — ✦ added automatically)
                                   </span>
                                   <textarea
@@ -1182,7 +1182,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                     onChange={e => setEditParagraphsText(e.target.value)}
                                     rows={14}
                                     dir={isRtl ? 'rtl' : 'ltr'}
-                                    className={`w-full rounded-lg border border-neutral-300 bg-white p-3.5 text-sm leading-relaxed text-black ${
+                                    className={`w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black p-3.5 text-sm leading-relaxed text-black dark:text-white ${
                                       isRtl ? 'font-urdu text-right' : ''
                                     }`}
                                   />
@@ -1191,7 +1191,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleSaveEdit(activeDesktopPost.id)}
-                                    className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                    className="min-h-[44px] px-5 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                                   >
                                     <Save className="w-3.5 h-3.5" />
                                     <span>Save Format</span>
@@ -1201,9 +1201,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                             ) : (
                               <div
                                 dir={isRtl ? 'rtl' : 'ltr'}
-                                className={`p-7 sm:p-8 whitespace-pre-wrap text-base leading-[1.8] text-black ${
+                                className={`p-7 sm:p-8 whitespace-pre-wrap text-base leading-[1.8] text-black dark:text-white ${
                                   isRtl
-                                    ? 'font-urdu text-right leading-[2.15]'
+                                    ? 'font-urdu text-[20px] text-right leading-[2.38]'
                                     : 'text-left'
                                 }`}
                               >
@@ -1223,14 +1223,14 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
           {/* TAB 2: POSTING SCHEDULE */}
           {subTab === 'schedule' && (
             <div className="space-y-5">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
                   <label className="space-y-1 text-xs">
-                    <span className="font-semibold text-neutral-700">Repeat Cadence</span>
+                    <span className="font-semibold text-neutral-700 dark:text-neutral-300">Repeat Cadence</span>
                     <select
                       value={cadence}
                       onChange={e => setCadence(e.target.value as WisdomNotesCadence)}
-                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black"
+                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-xs text-black dark:text-white"
                     >
                       <option value="daily">Daily</option>
                       <option value="every_other_day">Every other day</option>
@@ -1240,21 +1240,21 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                     </select>
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-semibold text-neutral-700">Start Date</span>
+                    <span className="font-semibold text-neutral-700 dark:text-neutral-300">Start Date</span>
                     <input
                       type="date"
                       value={startDate}
                       onChange={e => setStartDate(e.target.value)}
-                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black"
+                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-xs text-black dark:text-white"
                     />
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-semibold text-neutral-700">Preferred Time</span>
+                    <span className="font-semibold text-neutral-700 dark:text-neutral-300">Preferred Time</span>
                     <input
                       type="text"
                       value={preferredTime}
                       onChange={e => setPreferredTime(e.target.value)}
-                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black"
+                      className="w-full min-h-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black px-3 text-xs text-black dark:text-white"
                     />
                   </label>
                 </div>
@@ -1263,7 +1263,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   <button
                     type="button"
                     onClick={handleRecomputeSchedule}
-                    className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-xs font-semibold text-black dark:text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Reschedule</span>
@@ -1272,7 +1272,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleCopy(exportWisdomNotesScheduleOnly(deck), 'schedule')}
-                    className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    className="min-h-[44px] px-4 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     {copiedId === 'schedule' ? (
                       <Check className="w-3.5 h-3.5" />
@@ -1285,7 +1285,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
               </div>
 
               {/* Clean Tabular/List Schedule */}
-              <div className="divide-y divide-neutral-200 border-y border-neutral-200">
+              <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
                 {deck.schedule.map(item => {
                   const post = deck.posts.find(p => p.id === item.postId);
                   return (
@@ -1297,18 +1297,18 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleTogglePosted(item.postId)}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 shrink-0 cursor-pointer -mt-1"
+                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-900 shrink-0 cursor-pointer -mt-1"
                           aria-label={item.posted ? 'Mark as planned' : 'Mark as posted'}
                         >
                           {item.posted ? (
-                            <CheckCircle2 className="w-5 h-5 text-black" />
+                            <CheckCircle2 className="w-5 h-5 text-black dark:text-white" />
                           ) : (
-                            <Circle className="w-5 h-5 text-neutral-400" />
+                            <Circle className="w-5 h-5 text-neutral-400 dark:text-neutral-500" />
                           )}
                         </button>
 
                         <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-black font-semibold tabular-nums">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-black dark:text-white font-semibold tabular-nums">
                             <span>{item.scheduledDate}</span>
                             <span>·</span>
                             <span>{item.dayOfWeek}</span>
@@ -1316,13 +1316,13 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                             <span>{item.timeSlot}</span>
                           </div>
                           <h3
-                            className={`font-bold text-lg text-black leading-snug ${
+                            className={`font-bold text-lg text-black dark:text-white leading-snug ${
                               item.posted ? 'line-through opacity-50' : ''
                             }`}
                           >
                             {item.order}. {post?.topic || 'Untitled Note'}
                           </h3>
-                          <p className="text-xs text-neutral-600 leading-relaxed">
+                          <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
                             {item.channel} — {item.rationale}
                           </p>
                         </div>
@@ -1332,7 +1332,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCopy(post.formattedPost, `sch-${post.id}`)}
-                          className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-xs font-semibold text-black dark:text-white inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center cursor-pointer"
                         >
                           {copiedId === `sch-${post.id}` ? (
                             <Check className="w-3.5 h-3.5" />

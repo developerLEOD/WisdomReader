@@ -15,8 +15,10 @@ import { AnalysisStudio } from './components/AnalysisStudio';
 import { ImportModal } from './components/ImportModal';
 import { BlcPlannerView } from './components/BlcPlannerView';
 import { WisdomNotesView } from './components/WisdomNotesView';
+import { GlobalMagneticButtons } from './components/GlobalMagneticButtons';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { db } from './lib/firebase';
 import {
   deleteWisdomNotesDeck,
@@ -71,7 +73,7 @@ function AppContent() {
         const list: BlcPlan[] = [];
         snapshot.forEach(d => {
           const data = d.data() as BlcPlan;
-          if (data && data.id && (!data.userId || data.userId === user.uid)) {
+          if (data && data.id) {
             list.push(data);
           }
         });
@@ -318,7 +320,7 @@ function AppContent() {
   return (
     <div
       dir={isUrdu ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-white text-black font-sans-ui flex flex-col selection:bg-black selection:text-white"
+      className="min-h-screen bg-white dark:bg-black text-black dark:text-white font-sans-ui flex flex-col selection:bg-[#F7F04C] selection:text-black transition-colors duration-200"
     >
       <Header
         activeTab={activeTab}
@@ -361,17 +363,17 @@ function AppContent() {
             />
           ) : (
             <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
-              <Feather className="w-8 h-8 text-black mx-auto" />
-              <h2 className="font-bold text-2xl text-black">
+              <Feather className="w-8 h-8 text-black dark:text-white mx-auto" />
+              <h2 className="font-bold text-2xl text-black dark:text-white">
                 Select or Upload a Book First
               </h2>
-              <p className="text-sm text-neutral-600">
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">
                 Wisdom Notes are extracted verbatim from your chosen book and formatted for The Wisdom Lounge.
               </p>
               <button
                 type="button"
                 onClick={() => setIsImportOpen(true)}
-                className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[44px] px-5 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <Upload className="w-4 h-4" />
                 <span>Upload Book</span>
@@ -385,17 +387,17 @@ function AppContent() {
           />
         ) : (
           <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
-            <PenTool className="w-8 h-8 text-black mx-auto" />
-            <h2 className="font-bold text-2xl text-black">
+            <PenTool className="w-8 h-8 text-black dark:text-white mx-auto" />
+            <h2 className="font-bold text-2xl text-black dark:text-white">
               {activeEntry ? `No Analysis Yet for “${activeEntry.title}”` : 'No Book Selected'}
             </h2>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
               Upload the manuscript to generate chapter expositions, scholarly concepts, and modern remedies.
             </p>
             <button
               type="button"
               onClick={() => setIsImportOpen(true)}
-              className="min-h-[44px] px-5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Upload className="w-4 h-4" />
               <span>Upload &amp; Analyze</span>
@@ -405,7 +407,7 @@ function AppContent() {
       </main>
 
       {/* Minimal Footer */}
-      <footer className="no-print border-t border-neutral-200 bg-white py-6 mb-14 md:mb-0 text-center text-xs text-neutral-500 px-4">
+      <footer className="no-print border-t border-black dark:border-white/25 bg-white dark:bg-black py-6 mb-14 md:mb-0 text-center text-xs text-neutral-600 dark:text-neutral-400 px-4">
         <p>{t.footerTitle}</p>
       </footer>
 
@@ -421,10 +423,13 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <LanguageProvider>
-        <AppContent />
-      </LanguageProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <LanguageProvider>
+          <GlobalMagneticButtons />
+          <AppContent />
+        </LanguageProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

@@ -3014,4 +3014,353 @@ export function injectDiscussionPromptsIntoParts(
   return resultParts;
 }
 
+function cleanCheckpointSentence(raw: string, maxChars = 190): string {
+  const cleaned = raw
+    .replace(/\[\[|\]\]/g, '')
+    .replace(/\{\{|\}\}/g, '')
+    .replace(/__|\*\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length <= maxChars) return cleaned;
+  const sliced = cleaned.slice(0, maxChars);
+  const lastBreak = Math.max(
+    sliced.lastIndexOf('۔'),
+    sliced.lastIndexOf('. '),
+    sliced.lastIndexOf('، '),
+    sliced.lastIndexOf(' ')
+  );
+  return `${(lastBreak > 50 ? sliced.slice(0, lastBreak) : sliced).trim()}…`;
+}
+
+function extractInlineMarkedPhrases(text: string): string[] {
+  const matches: string[] = [];
+  const regex = /\[\[([^\]]+)\]\]|\{\{([^}]+)\}\}|\*\*([^*]+)\*\*/g;
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(text)) !== null) {
+    const phrase = (m[1] || m[2] || m[3] || '').replace(/\s+/g, ' ').trim();
+    if (phrase.length >= 16 && phrase.length <= 185) {
+      matches.push(phrase);
+    }
+  }
+  return matches;
+}
+
+function extractLeadingSentence(text: string): string {
+  const cleaned = text
+    .replace(/\[\[|\]\]|\{\{|\}\}|\*\*/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return '';
+  const match = cleaned.match(/^.+?[.!?۔](?:\s|$)/);
+  const first = (match ? match[0] : cleaned).trim();
+  return cleanCheckpointSentence(first, 175);
+}
+
+/**
+ * Inserts a dedicated Memorization & Deduction folio slide immediately after each section
+ * (before the next section title page and at the end of the final section).
+ * Pulls key concepts directly from the preceding folios of that section plus a life-connecting deduction question.
+ */
+export function injectSectionCheckpointsIntoParts(
+  parts: BlcLiteralReadingPart[],
+  options: {
+    sessionTopics?: Array<{
+      topicTitle: string;
+      summary: string;
+      keyExtractions?: string[];
+      keyPassages?: Array<{ quote: string; pageRef: string }>;
+    }>;
+    discussionPrompts?: BlcDiscussionPrompt[];
+    reflectionQuestions?: string[];
+    isUrdu?: boolean;
+  } = {}
+): BlcLiteralReadingPart[] {
+  if (!parts || parts.length === 0) return parts;
+
+  // Strip any previously injected checkpoint slides so this stays completely idempotent
+  const sourceParts = parts.filter(p => !p.isCheckpointPage);
+  const isUrdu = Boolean(options.isUrdu);
+  const prompts = (options.discussionPrompts || []).filter(p => p?.question?.trim());
+  const reflections = (options.reflectionQuestions || []).filter(q => q?.trim());
+  const topics = (options.sessionTopics || []).filter(t => t?.topicTitle?.trim());
+
+  interface SectionGroup {
+    title: string;
+    startPage: number;
+    endPage: number;
+    readingParts: BlcLiteralReadingPart[];
+    afterIndex: number;
+  }
+
+  const sections: SectionGroup[] = [];
+  let activeTitle = '';
+  let activeReading: BlcLiteralReadingPart[] = [];
+  let lastReadingIdx = -1;
+
+  const flushSection = () => {
+    if (activeReading.length === 0) return;
+    const firstPage = activeReading[0].startPage;
+    const lastPage = activeReading[activeReading.length - 1].endPage;
+    const fallbackTitle = isUrdu ? 'اس حصے کا خلاصہ' : 'Section Review';
+    const resolvedTitle =
+      activeTitle.trim() ||
+      activeReading.find(p => p.chapterName)?.chapterName ||
+      activeReading.find(p => p.contextualTitle)?.contextualTitle ||
+      fallbackTitle;
+
+    sections.push({
+      title: resolvedTitle,
+      startPage: firstPage,
+      endPage: lastPage,
+      readingParts: activeReading,
+      afterIndex: lastReadingIdx,
+    });
+    activeReading = [];
+  };
+
+  sourceParts.forEach((part, idx) => {
+    if (part.isSessionCoverPage || part.isBookIndexPage || part.isOpeningDuaPage) {
+      return;
+    }
+    if (part.isChapterTitlePage) {
+      flushSection();
+      activeTitle = (part.chapterCaption || part.chapterName || part.contextualTitle || '').trim();
+      return;
+    }
+    const candidateSection = (part.chapterName || part.chapterCaption || '').trim();
+    if (
+      activeReading.length > 0 &&
+      candidateSection &&
+      activeTitle &&
+      !titlesDuplicateEachOther(candidateSection, activeTitle)
+    ) {
+      flushSection();
+      activeTitle = candidateSection;
+    } else if (!activeTitle && candidateSection) {
+      activeTitle = candidateSection;
+    }
+    activeReading.push(part);
+    lastReadingIdx = idx;
+  });
+  flushSection();
+
+  if (sections.length === 0) {
+    return sourceParts;
+  }
+
+  const usedPromptIdx = new Set<number>();
+  const usedTopicIdx = new Set<number>();
+
+  const buildCheckpointForSection = (section: SectionGroup, sIdx: number): BlcLiteralReadingPart => {
+    const recallItems: string[] = [];
+    const seenNormalized = new Set<string>();
+    const pushRecall = (raw?: string) => {
+      if (!raw || recallItems.length >= 3) return;
+      const cleaned = cleanCheckpointSentence(raw, 165);
+      if (cleaned.length < 16) return;
+      const norm = cleaned.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+      if (!norm || seenNormalized.has(norm)) return;
+      seenNormalized.add(norm);
+      recallItems.push(cleaned);
+    };
+
+    const sectionSample = `${section.title} ${section.readingParts
+      .map(p => p.plainText || '')
+      .join(' ')}`.toLowerCase();
+    const sectionHasRtl = /[\u0600-\u06FF]/.test(sectionSample);
+    const sectionTerms = extractSearchTerms(sectionSample);
+
+    // 1. Prefer best-matching session topic key extractions in the same script
+    let bestTopicIdx = -1;
+    let bestTopicScore = 0;
+    topics.forEach((t, tIdx) => {
+      if (usedTopicIdx.has(tIdx)) return;
+      const topicText = `${t.topicTitle} ${t.summary} ${(t.keyExtractions || []).join(' ')}`;
+      const topicHasRtl = /[\u0600-\u06FF]/.test(topicText);
+      if (sectionHasRtl !== topicHasRtl) return;
+
+      const tTerms = extractSearchTerms(topicText);
+      let hits = 0;
+      for (const term of tTerms) {
+        if (sectionSample.includes(term)) hits++;
+      }
+      if (hits > bestTopicScore) {
+        bestTopicScore = hits;
+        bestTopicIdx = tIdx;
+      }
+    });
+
+    if (bestTopicIdx >= 0 && bestTopicScore >= 2) {
+      usedTopicIdx.add(bestTopicIdx);
+      const matched = topics[bestTopicIdx];
+      (matched.keyExtractions || []).slice(0, 2).forEach(ext => pushRecall(ext));
+      if (recallItems.length < 2 && matched.summary) {
+        pushRecall(extractLeadingSentence(matched.summary));
+      }
+    }
+
+    // 2. Pull subheadings, highlights, and list items directly from preceding folios
+    let memoryAnchor = '';
+    for (const rp of section.readingParts) {
+      for (const block of rp.blocks || []) {
+        if (block.type === 'quote' && !memoryAnchor && block.text.trim().length >= 20) {
+          memoryAnchor = cleanCheckpointSentence(block.text, 195);
+        }
+        if (block.type === 'subheading' || block.type === 'heading') {
+          if (!titlesDuplicateEachOther(block.text, section.title)) {
+            pushRecall(block.text);
+          }
+        }
+        if (block.type === 'list' && block.items && block.items.length > 0) {
+          block.items.slice(0, 2).forEach(item => pushRecall(item));
+        }
+        const marked = extractInlineMarkedPhrases(block.text);
+        marked.forEach(phrase => {
+          if (!memoryAnchor && phrase.length >= 28 && phrase.length <= 165) {
+            memoryAnchor = cleanCheckpointSentence(phrase, 175);
+          }
+          pushRecall(phrase);
+        });
+      }
+    }
+
+    // 3. Fall back to crisp leading sentences from the section's folios if still under 3
+    if (recallItems.length < 3) {
+      for (const rp of section.readingParts) {
+        const para = (rp.blocks || []).find(
+          b => b.type === 'paragraph' && b.text.trim().length >= 40
+        );
+        if (para) {
+          pushRecall(extractLeadingSentence(para.text));
+        }
+        if (recallItems.length >= 3) break;
+      }
+    }
+
+    if (!memoryAnchor && recallItems.length > 0) {
+      memoryAnchor = recallItems[0];
+    }
+
+    // Match the strongest life-connecting deduction question for this section
+    let deductionQuestion = '';
+    let deductionCue = '';
+    let bestPromptIdx = -1;
+    let bestPromptScore = -1;
+
+    prompts.forEach((p, pIdx) => {
+      if (usedPromptIdx.has(pIdx)) return;
+      const pHasRtl = /[\u0600-\u06FF]/.test(p.question);
+      if (sectionHasRtl !== pHasRtl) return;
+
+      const pTerms = extractSearchTerms(`${p.question} ${p.facilitatorCue || ''}`);
+      let score = p.category === 'Practical Application' ? 4 : p.category === 'Critical Reflection' ? 2 : 0;
+      for (const term of pTerms) {
+        if (sectionTerms.includes(term) || sectionSample.includes(term)) score += 3;
+      }
+      if (score > bestPromptScore) {
+        bestPromptScore = score;
+        bestPromptIdx = pIdx;
+      }
+    });
+
+    if (bestPromptIdx >= 0) {
+      usedPromptIdx.add(bestPromptIdx);
+      deductionQuestion = cleanCheckpointSentence(prompts[bestPromptIdx].question, 210);
+      if (prompts[bestPromptIdx].facilitatorCue) {
+        deductionCue = cleanCheckpointSentence(prompts[bestPromptIdx].facilitatorCue, 145);
+      }
+    } else if (reflections[sIdx]) {
+      deductionQuestion = cleanCheckpointSentence(reflections[sIdx], 210);
+    } else {
+      deductionQuestion = isUrdu || sectionHasRtl
+        ? `”${cleanCheckpointSentence(section.title, 70)}“ سے آپ نے کون سا ایک عملی اصول اخذ کیا جسے آج اپنی روزمرہ زندگی میں نافذ کیا جا سکتا ہے؟`
+        : `From “${cleanCheckpointSentence(section.title, 70)}”, what single principle stands out that you can test in daily life this week?`;
+    }
+
+    const useUrduLabels = isUrdu || sectionHasRtl;
+    const checkpointHeading = useUrduLabels ? 'یادداشت اور استنباط' : 'Memorization & Deduction';
+    const recallLabel = useUrduLabels ? 'اہم نکات' : 'Key Concepts Learned';
+    const lifeLabel = useUrduLabels ? 'زندگی سے ربط' : 'Connect to Life';
+
+    const blocks: BlcLiteralBlock[] = [
+      {
+        type: 'subheading',
+        pageNumber: section.endPage,
+        text: recallLabel,
+      },
+      {
+        type: 'list',
+        pageNumber: section.endPage,
+        text: '',
+        items: recallItems,
+      },
+      {
+        type: 'subheading',
+        pageNumber: section.endPage,
+        text: lifeLabel,
+      },
+      {
+        type: 'quote',
+        pageNumber: section.endPage,
+        text: deductionQuestion,
+      },
+    ];
+
+    const plainTextParts = [
+      `${checkpointHeading} — ${section.title}`,
+      `${recallLabel}:\n${recallItems.map(i => `• ${i}`).join('\n')}`,
+      `${lifeLabel}:\n${deductionQuestion}`,
+    ];
+    if (deductionCue) {
+      plainTextParts.push(deductionCue);
+    }
+    if (memoryAnchor) {
+      plainTextParts.push(memoryAnchor);
+    }
+    const plainText = plainTextParts.join('\n\n');
+    const wordCount = plainText.split(/\s+/).filter(Boolean).length;
+
+    return {
+      partNumber: 0,
+      totalParts: 0,
+      contextualTitle: checkpointHeading,
+      chapterName: section.title,
+      isCheckpointPage: true,
+      checkpointSectionTitle: section.title,
+      checkpointRecallSummary: recallItems,
+      checkpointDeductionQuestion: deductionQuestion,
+      checkpointDeductionCue: deductionCue || undefined,
+      checkpointMemoryAnchor: memoryAnchor || undefined,
+      startPage: section.startPage,
+      endPage: section.endPage,
+      wordCount,
+      estimatedReadingMinutes: 2,
+      paragraphs: [{ pageNumber: section.endPage, text: deductionQuestion }],
+      blocks,
+      plainText,
+    };
+  };
+
+  const checkpointAfterIdx = new Map<number, BlcLiteralReadingPart>();
+  sections.forEach((sec, sIdx) => {
+    checkpointAfterIdx.set(sec.afterIndex, buildCheckpointForSection(sec, sIdx));
+  });
+
+  const combined: BlcLiteralReadingPart[] = [];
+  sourceParts.forEach((part, idx) => {
+    combined.push(part);
+    const cp = checkpointAfterIdx.get(idx);
+    if (cp) {
+      combined.push(cp);
+    }
+  });
+
+  const total = combined.length;
+  return combined.map((part, idx) => ({
+    ...part,
+    partNumber: idx + 1,
+    totalParts: total,
+  }));
+}
+
 

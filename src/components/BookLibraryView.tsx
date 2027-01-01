@@ -1,17 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BookOpen,
+  ArrowDown,
+  ArrowUp,
   CalendarRange,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   Feather,
   Languages,
   Layers,
   PenTool,
-  Plus,
   Search,
   Square,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import { BookAnalysis } from '../types/book';
@@ -27,6 +28,15 @@ interface BookLibraryViewProps {
   onCombineBooks?: (selectedBooks: BookAnalysis[]) => void;
 }
 
+const CARD_POSE_CLASSES = [
+  '-rotate-[5.5deg] translate-y-2',
+  '-rotate-[2deg] -translate-y-1',
+  '-rotate-[0.8deg] translate-y-1.5',
+  'rotate-[4.5deg] -translate-y-1',
+];
+
+const CARD_ENTRY_ROTATE_DEG = [10, 8, 12, 14];
+
 export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
   entries,
   activeBookKey,
@@ -35,12 +45,19 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
   onDeleteBook,
   onCombineBooks,
 }) => {
-  const { isUrdu, toggleLanguage, t } = useLanguage();
+  const { isUrdu, toggleLanguage, t, reducedMotion } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedBookIds, setSelectedBookIds] = useState<string[]>([]);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // Scroll choreography state
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [showCardsPhase, setShowCardsPhase] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -64,6 +81,74 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
     });
   }, [entries, searchQuery, selectedCategory]);
 
+  // Listen to scroll to swap EXPLORE THE LIBRARY -> overlapping fanned book deck
+  useEffect(() => {
+    if (entries.length === 0) {
+      setShowCardsPhase(false);
+      return;
+    }
+
+    const updateProgress = () => {
+      const el = stageRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const headerOffset = window.innerWidth >= 768 ? 64 : 56;
+      const scrollable = Math.max(1, el.offsetHeight - (window.innerHeight - headerOffset));
+      const scrolled = Math.max(0, Math.min(scrollable, headerOffset - rect.top));
+      const progress = scrolled / scrollable;
+      setShowCardsPhase(progress >= 0.2);
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, [entries.length]);
+
+  // Track horizontal overflow on the book deck
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el) return;
+
+    const updateOverflow = () => {
+      setCanScrollLeft(el.scrollLeft > 8);
+      setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+    };
+
+    updateOverflow();
+    el.addEventListener('scroll', updateOverflow, { passive: true });
+    window.addEventListener('resize', updateOverflow, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', updateOverflow);
+      window.removeEventListener('resize', updateOverflow);
+    };
+  }, [filteredEntries.length, showCardsPhase]);
+
+  const scrollToCards = () => {
+    const el = stageRef.current;
+    if (!el) return;
+    const headerOffset = window.innerWidth >= 768 ? 64 : 56;
+    const targetTop =
+      window.scrollY +
+      el.getBoundingClientRect().top -
+      headerOffset +
+      Math.max(1, el.offsetHeight - (window.innerHeight - headerOffset)) * 0.55;
+    window.scrollTo({ top: targetTop, behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
+
+  const scrollToHero = () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
+
+  const panCarousel = (direction: -1 | 1) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * 340, behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
+
   const toggleBookSelection = (analysisId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setSelectedBookIds(prev =>
@@ -81,340 +166,515 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      {/* Minimal Monochrome Header */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
-        <div className="space-y-1">
-          <h1 className="font-bold text-3xl sm:text-4xl tracking-tight text-black leading-tight">
-            Library
-          </h1>
-          <p className="text-sm text-neutral-600 max-w-2xl">
-            Select a book once to open its Analysis Studio, Planner, or Wisdom Notes.
-          </p>
-        </div>
+  const activeFilterCount =
+    (searchQuery.trim() ? 1 : 0) + (selectedCategory !== 'All' ? 1 : 0);
 
-        <div className="flex items-center gap-2 shrink-0">
-          {entries.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(v => !v)}
-              className="md:hidden min-h-[44px] px-3.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Search className="w-4 h-4" />
-              <span>Filter</span>
-            </button>
-          )}
+  // Empty Library: Pure Reference 1 Hero Stage
+  if (entries.length === 0) {
+    return (
+      <section className="min-h-[calc(100vh-7.5rem)] md:min-h-[calc(100vh-6rem)] bg-white dark:bg-black flex flex-col items-center justify-center px-4 sm:px-8 py-12">
+        <div className="relative inline-block max-w-full -rotate-[2.5deg]">
+          <h1 className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.86] select-none text-[13vw] sm:text-[10.5vw] lg:text-[9.5vw] xl:text-[128px]">
+            <span className="block">EXPLORE THE</span>
+            <span className="block">LIBRARY</span>
+          </h1>
 
           <button
             type="button"
             onClick={onOpenImport}
-            className="min-h-[44px] px-4 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
+            className="absolute right-0 sm:right-2 md:right-4 bottom-0 translate-y-[65%] sm:translate-y-[38%] min-h-[44px] px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black/15 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-xs sm:text-sm font-bold uppercase tracking-[-0.015em] whitespace-nowrap cursor-pointer rotate-[2.5deg] hover:scale-[1.04] active:scale-[0.97] transition-transform duration-200"
           >
-            <Plus className="w-4 h-4" />
-            <span>Upload Book</span>
+            UPLOAD A BOOK
           </button>
         </div>
+
+        <p className="mt-20 sm:mt-16 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center max-w-sm">
+          Upload a PDF, EPUB, TXT, or Markdown book to start analyzing, planning circles, and saving notes.
+        </p>
       </section>
+    );
+  }
 
-      {/* Search & Category Filter Strip */}
-      {entries.length > 0 && (
+  return (
+    <div
+      ref={stageRef}
+      dir="ltr"
+      className="relative w-full h-[185vh] md:h-[195vh] bg-white dark:bg-black"
+    >
+      {/* Sticky full-viewport stage keeping Header untouched */}
+      <div className="sticky top-14 md:top-16 h-[calc(100vh-3.5rem)] md:h-[calc(100vh-4rem)] w-full overflow-hidden flex items-center justify-center bg-white dark:bg-black">
+        {/* LAYER 1: Reference 1 — EXPLORE THE LIBRARY */}
         <div
-          className={`${
-            mobileFiltersOpen ? 'flex' : 'hidden md:flex'
-          } flex-col md:flex-row gap-3 md:items-center justify-between`}
+          aria-hidden={showCardsPhase}
+          style={{
+            opacity: showCardsPhase ? 0 : 1,
+            transform: showCardsPhase
+              ? reducedMotion
+                ? 'rotate(-2.5deg)'
+                : 'rotate(-5deg) translate3d(0px, -56px, 0px) scale(0.92)'
+              : 'rotate(-2.5deg) translate3d(0px, 0px, 0px) scale(1)',
+            filter: showCardsPhase && !reducedMotion ? 'blur(10px)' : 'blur(0px)',
+          }}
+          className={`animated-text absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-8 ${
+            showCardsPhase ? 'pointer-events-none' : 'pointer-events-auto'
+          }`}
         >
-          {categories.length > 1 ? (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 scrollbar-none touch-pan-x">
-              <label className="sr-only" htmlFor="library-category-select">
-                Category filter
-              </label>
-              <select
-                id="library-category-select"
-                value={selectedCategory}
-                onChange={e => setSelectedCategory(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black focus:outline-none focus:border-black"
-              >
-                {categories.map(cat => (
-                  <option key={cat} value={cat}>
-                    {cat === 'All' ? t.allBooks : cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <div />
-          )}
+          <div className="relative inline-block max-w-full">
+            <h1
+              onClick={scrollToCards}
+              className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.86] select-none cursor-pointer text-[13vw] sm:text-[10.5vw] lg:text-[9.5vw] xl:text-[128px]"
+            >
+              <span className="block">EXPLORE THE</span>
+              <span className="block">LIBRARY</span>
+            </h1>
 
-          <div className="relative w-full md:w-80 shrink-0">
-            <Search className="w-4 h-4 text-neutral-500 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder={t.searchPlaceholder}
-              className="min-h-[44px] w-full bg-white border border-neutral-300 rounded-lg ps-9 pe-8 py-2 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black transition-colors"
-            />
-            {searchQuery && (
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="absolute right-0 sm:right-2 md:right-4 bottom-0 translate-y-[65%] sm:translate-y-[38%] min-h-[44px] px-6 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black/15 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-xs sm:text-sm font-bold uppercase tracking-[-0.015em] whitespace-nowrap cursor-pointer rotate-[2.5deg] hover:scale-[1.04] active:scale-[0.97] transition-transform duration-200"
+            >
+              UPLOAD A BOOK
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={scrollToCards}
+            className="absolute bottom-20 md:bottom-8 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors cursor-pointer min-h-[44px] px-3"
+          >
+            <span>Scroll to view {entries.length} {entries.length === 1 ? 'book' : 'books'}</span>
+            <ArrowDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* LAYER 2: Reference 2 — Overlapping Alternating Yellow & Black Book Deck */}
+        <div
+          aria-hidden={!showCardsPhase}
+          className={`absolute inset-0 flex flex-col items-center justify-center pt-4 pb-20 md:pb-8 ${
+            showCardsPhase ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          {/* Multi-Book Combined Action Strip (when 2+ selected) */}
+          {selectedBookIds.length >= 2 && (
+            <div
+              style={{
+                opacity: showCardsPhase ? 1 : 0,
+                transform: showCardsPhase ? 'translate3d(0,0,0)' : 'translate3d(0,-16px,0)',
+              }}
+              className="animated-text mb-3 sm:mb-4 mx-4 px-4 py-2.5 rounded-full bg-black dark:bg-white text-white dark:text-black flex items-center gap-3 shadow-lg z-40"
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              <span className="text-xs font-semibold tabular-nums whitespace-nowrap">
+                {selectedBookIds.length} selected
+              </span>
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear book search"
-                className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-neutral-500 hover:text-black cursor-pointer"
+                onClick={() => setSelectedBookIds([])}
+                className="text-xs text-white/75 dark:text-black/75 hover:text-white dark:hover:text-black cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                {t.btnClear}
+              </button>
+              <button
+                type="button"
+                onClick={handleRunCombined}
+                className="min-h-[34px] px-3.5 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black text-xs font-bold whitespace-nowrap cursor-pointer"
+              >
+                Combine
+              </button>
+            </div>
+          )}
+
+          {/* Optional Search & Category Filter Bar */}
+          {filtersOpen && (
+            <div className="mb-3 sm:mb-4 mx-4 w-[min(560px,calc(100vw-32px))] flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-2xl bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md border border-black dark:border-white/30 shadow-lg z-40">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-neutral-500 dark:text-neutral-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                  className="min-h-[40px] w-full bg-white dark:bg-black border border-black/20 dark:border-white/25 rounded-lg ps-9 pe-8 py-1.5 text-xs text-black dark:text-white placeholder-neutral-400 focus:outline-none focus:border-black dark:focus:border-[#F7F04C]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear book search"
+                    className="absolute end-1.5 top-1/2 -translate-y-1/2 p-1 text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {categories.length > 1 && (
+                <select
+                  aria-label="Category filter"
+                  value={selectedCategory}
+                  onChange={e => setSelectedCategory(e.target.value)}
+                  className="min-h-[40px] rounded-lg border border-black/20 dark:border-white/25 bg-white dark:bg-black px-3 text-xs font-semibold text-black dark:text-white focus:outline-none"
+                >
+                  {categories.map(cat => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? t.allBooks : cat}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                aria-label="Close filter"
+                className="min-h-[40px] min-w-[40px] rounded-lg border border-black/15 dark:border-white/20 flex items-center justify-center text-black dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 cursor-pointer shrink-0 self-end sm:self-auto"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Overlapping Alternating Fanned Cards Deck */}
+          <div className="relative w-full flex items-center justify-center">
+            {canScrollLeft && showCardsPhase && (
+              <button
+                type="button"
+                onClick={() => panCarousel(-1)}
+                aria-label="Previous books"
+                className="hidden md:flex absolute left-4 z-40 min-h-[44px] min-w-[44px] rounded-full bg-white/90 dark:bg-black/90 border border-black dark:border-white/40 text-black dark:text-white items-center justify-center shadow-lg hover:bg-[#F7F04C] hover:text-black cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            )}
+
+            <div
+              ref={carouselRef}
+              className="w-full overflow-x-auto scrollbar-none touch-pan-x snap-x snap-mandatory md:snap-none px-6 sm:px-10 md:px-14 py-8 sm:py-12"
+            >
+              {filteredEntries.length === 0 ? (
+                <div className="text-center py-12 space-y-2">
+                  <p className="text-sm font-semibold text-black dark:text-white">
+                    No books match your search.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('All');
+                    }}
+                    className="min-h-[40px] px-4 rounded-full border border-black dark:border-white text-xs font-semibold text-black dark:text-white cursor-pointer"
+                  >
+                    Clear filter
+                  </button>
+                </div>
+              ) : (
+                <div
+                  className={`flex flex-nowrap items-center ${
+                    filteredEntries.length <= 4 ? 'md:justify-center' : 'justify-start'
+                  } w-max min-w-full mx-auto`}
+                >
+                  {filteredEntries.map((entry, idx) => {
+                    const analysis = entry.analysis;
+                    const isSelectedForCombine = Boolean(
+                      analysis && selectedBookIds.includes(analysis.id)
+                    );
+                    const isCurrent = entry.bookKey === activeBookKey;
+                    const isYellow = idx % 2 === 0;
+                    const poseClass = CARD_POSE_CLASSES[idx % CARD_POSE_CLASSES.length];
+                    const entryDeg = CARD_ENTRY_ROTATE_DEG[idx % CARD_ENTRY_ROTATE_DEG.length];
+
+                    const metaParts: string[] = [];
+                    if (entry.chapterCount) metaParts.push(`${entry.chapterCount} ch`);
+                    if (entry.sessionCount) metaParts.push(`${entry.sessionCount} sessions`);
+                    if (entry.wisdomPostCount) metaParts.push(`${entry.wisdomPostCount} notes`);
+                    if (metaParts.length === 0 && entry.wordCount) {
+                      metaParts.push(`${Math.round(entry.wordCount / 1000)}k words`);
+                    }
+
+                    const enterDelay = showCardsPhase
+                      ? `${Math.min(idx * 85, 500)}ms`
+                      : `${Math.max(0, (3 - Math.min(idx, 3)) * 45)}ms`;
+
+                    return (
+                      <div
+                        key={entry.bookKey}
+                        style={{
+                          transitionDelay: enterDelay,
+                          zIndex: idx + 1,
+                          opacity: showCardsPhase ? 1 : 0,
+                          transform: showCardsPhase
+                            ? 'translate3d(0px, 0px, 0px) rotate(0deg) scale(1)'
+                            : reducedMotion
+                            ? 'translate3d(0px, 0px, 0px)'
+                            : `translate3d(calc(58vw + ${idx * 110}px), 26px, 0px) rotate(${entryDeg}deg) scale(0.92)`,
+                          filter:
+                            showCardsPhase || reducedMotion ? 'blur(0px)' : 'blur(6px)',
+                        }}
+                        className={`animated-text relative shrink-0 snap-center first:ml-0 ${
+                          idx === 0 ? '' : '-ml-5 sm:-ml-8 lg:-ml-11'
+                        } hover:z-40 focus-within:z-40`}
+                      >
+                        <article
+                          onClick={() =>
+                            onOpenBookModule(
+                              entry,
+                              entry.analysis ? 'studio' : entry.blcPlan ? 'blc' : 'wisdom'
+                            )
+                          }
+                          className={`group w-[268px] sm:w-[295px] lg:w-[320px] min-h-[245px] sm:min-h-[268px] p-5 sm:p-6 flex flex-col justify-between gap-4 cursor-pointer select-none transition-all duration-300 ease-[cubic-bezier(0.1,1.21,0.74,0.95)] ${poseClass} hover:rotate-0 hover:-translate-y-4 hover:scale-[1.04] focus-within:rotate-0 focus-within:-translate-y-4 ${
+                            isYellow
+                              ? 'bg-[#F7F04C] text-black border border-black/15 shadow-[0_18px_40px_-14px_rgba(0,0,0,0.32)]'
+                              : 'bg-black dark:bg-white text-white dark:text-black border border-black dark:border-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45)] dark:shadow-[0_18px_40px_-14px_rgba(255,255,255,0.16)]'
+                          } ${
+                            isSelectedForCombine
+                              ? 'ring-3 ring-black dark:ring-[#F7F04C] ring-offset-2 ring-offset-white dark:ring-offset-black'
+                              : isCurrent
+                              ? 'ring-2 ring-black/40 dark:ring-[#F7F04C]'
+                              : ''
+                          }`}
+                        >
+                          {/* Top Row: Title + Controls */}
+                          <div className="space-y-2.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1">
+                                <h2 className="font-black text-xl sm:text-2xl tracking-[-0.03em] leading-[1.05] line-clamp-3">
+                                  {entry.title}
+                                </h2>
+                                <p
+                                  className={`text-xs font-medium mt-1.5 truncate ${
+                                    isYellow
+                                      ? 'text-black/70'
+                                      : 'text-white/70 dark:text-black/70'
+                                  }`}
+                                >
+                                  {entry.author}
+                                </p>
+                              </div>
+
+                              {/* Subtle Action Icons */}
+                              <div
+                                className="flex items-center gap-0.5 shrink-0 -mt-1 -me-1"
+                                onClick={e => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={toggleLanguage}
+                                  title={
+                                    isUrdu ? 'Switch content to English' : 'Switch content to Urdu'
+                                  }
+                                  aria-label="Toggle book language"
+                                  className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                                    isYellow
+                                      ? 'hover:bg-black/10 text-black/75 hover:text-black'
+                                      : 'hover:bg-white/15 dark:hover:bg-black/10 text-white/75 dark:text-black/75 hover:text-white dark:hover:text-black'
+                                  }`}
+                                >
+                                  <Languages className="w-3.5 h-3.5" />
+                                </button>
+
+                                {analysis && (
+                                  <button
+                                    type="button"
+                                    onClick={e => toggleBookSelection(analysis.id, e)}
+                                    title={
+                                      isSelectedForCombine
+                                        ? 'Deselect'
+                                        : 'Select for combined analysis'
+                                    }
+                                    aria-label="Select book for combined analysis"
+                                    className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                                      isYellow
+                                        ? 'hover:bg-black/10 text-black/75 hover:text-black'
+                                        : 'hover:bg-white/15 dark:hover:bg-black/10 text-white/75 dark:text-black/75 hover:text-white dark:hover:text-black'
+                                    }`}
+                                  >
+                                    {isSelectedForCombine ? (
+                                      <CheckSquare className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <Square className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                )}
+
+                                {analysis && onDeleteBook && (
+                                  confirmDeleteId === analysis.id ? (
+                                    <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-white text-black border border-black text-[10px]">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setConfirmDeleteId(null);
+                                          onDeleteBook(analysis.id);
+                                        }}
+                                        className="font-bold cursor-pointer px-1"
+                                      >
+                                        Del
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setConfirmDeleteId(null)}
+                                        className="text-neutral-600 cursor-pointer px-1"
+                                      >
+                                        No
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteId(analysis.id)}
+                                      title="Remove analysis from library"
+                                      aria-label="Remove book"
+                                      className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                                        isYellow
+                                          ? 'hover:bg-black/10 text-black/70 hover:text-black'
+                                          : 'hover:bg-white/15 dark:hover:bg-black/10 text-white/70 dark:text-black/70 hover:text-white dark:hover:text-black'
+                                      }`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )
+                                )}
+                              </div>
+                            </div>
+
+                            {metaParts.length > 0 && (
+                              <p
+                                className={`text-[11px] font-medium tabular-nums ${
+                                  isYellow
+                                    ? 'text-black/65'
+                                    : 'text-white/65 dark:text-black/65'
+                                }`}
+                              >
+                                {metaParts.join(' · ')}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Bottom Row: Quick-launch modules */}
+                          <div
+                            className={`grid grid-cols-3 gap-1.5 pt-3 border-t ${
+                              isYellow
+                                ? 'border-black/20'
+                                : 'border-white/20 dark:border-black/20'
+                            }`}
+                            onClick={e => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => onOpenBookModule(entry, 'studio')}
+                              className={`min-h-[38px] px-1.5 rounded text-[11px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors border ${
+                                isYellow
+                                  ? entry.analysis
+                                    ? 'bg-black text-[#F7F04C] border-black hover:bg-neutral-800'
+                                    : 'bg-black/5 text-black border-black/20 hover:bg-black hover:text-[#F7F04C]'
+                                  : entry.analysis
+                                  ? 'bg-[#F7F04C] text-black border-[#F7F04C] hover:bg-[#FCF65E] dark:bg-black dark:text-[#F7F04C] dark:border-black'
+                                  : 'bg-white/10 text-white border-white/20 hover:bg-[#F7F04C] hover:text-black dark:bg-black/5 dark:text-black dark:border-black/20 dark:hover:bg-black dark:hover:text-white'
+                              }`}
+                            >
+                              <PenTool className="w-3 h-3 shrink-0" />
+                              <span>Study</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => onOpenBookModule(entry, 'blc')}
+                              className={`min-h-[38px] px-1.5 rounded text-[11px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors border ${
+                                isYellow
+                                  ? entry.blcPlan
+                                    ? 'bg-black text-[#F7F04C] border-black hover:bg-neutral-800'
+                                    : 'bg-black/5 text-black border-black/20 hover:bg-black hover:text-[#F7F04C]'
+                                  : entry.blcPlan
+                                  ? 'bg-[#F7F04C] text-black border-[#F7F04C] hover:bg-[#FCF65E] dark:bg-black dark:text-[#F7F04C] dark:border-black'
+                                  : 'bg-white/10 text-white border-white/20 hover:bg-[#F7F04C] hover:text-black dark:bg-black/5 dark:text-black dark:border-black/20 dark:hover:bg-black dark:hover:text-white'
+                              }`}
+                            >
+                              <CalendarRange className="w-3 h-3 shrink-0" />
+                              <span>Plan</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => onOpenBookModule(entry, 'wisdom')}
+                              className={`min-h-[38px] px-1.5 rounded text-[11px] font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors border ${
+                                isYellow
+                                  ? entry.wisdomDeck
+                                    ? 'bg-black text-[#F7F04C] border-black hover:bg-neutral-800'
+                                    : 'bg-black/5 text-black border-black/20 hover:bg-black hover:text-[#F7F04C]'
+                                  : entry.wisdomDeck
+                                  ? 'bg-[#F7F04C] text-black border-[#F7F04C] hover:bg-[#FCF65E] dark:bg-black dark:text-[#F7F04C] dark:border-black'
+                                  : 'bg-white/10 text-white border-white/20 hover:bg-[#F7F04C] hover:text-black dark:bg-black/5 dark:text-black dark:border-black/20 dark:hover:bg-black dark:hover:text-white'
+                              }`}
+                            >
+                              <Feather className="w-3 h-3 shrink-0" />
+                              <span>Notes</span>
+                            </button>
+                          </div>
+                        </article>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {canScrollRight && showCardsPhase && (
+              <button
+                type="button"
+                onClick={() => panCarousel(1)}
+                aria-label="Next books"
+                className="hidden md:flex absolute right-4 z-40 min-h-[44px] min-w-[44px] rounded-full bg-white/90 dark:bg-black/90 border border-black dark:border-white/40 text-black dark:text-white items-center justify-center shadow-lg hover:bg-[#F7F04C] hover:text-black cursor-pointer transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" />
               </button>
             )}
           </div>
-        </div>
-      )}
 
-      {/* Multi-Book Combined Action Strip */}
-      {selectedBookIds.length >= 2 && (
-        <div className="bg-black text-white rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Layers className="w-5 h-5 text-white shrink-0" />
-            <div className="min-w-0">
-              <p className="font-bold text-base">
-                {selectedBookIds.length} {t.selectedForCombined}
-              </p>
-              <p className="text-xs text-neutral-300 truncate">{t.selectedDesc}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSelectedBookIds([])}
-              className="min-h-[44px] px-3 text-xs text-neutral-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>{t.btnClear}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleRunCombined}
-              className="min-h-[44px] px-4 text-xs font-bold text-black bg-white hover:bg-neutral-200 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <span>Combine Books</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Empty State */}
-      {entries.length === 0 ? (
-        <div className="border border-dashed border-neutral-300 bg-neutral-50 rounded-xl p-8 sm:p-12 text-center space-y-5">
-          <BookOpen className="w-9 h-9 text-black mx-auto" />
-          <div className="max-w-md mx-auto space-y-1.5">
-            <h2 className="font-bold text-2xl text-black">
-              {t.emptyLibraryTitle}
-            </h2>
-            <p className="text-sm text-neutral-600 leading-relaxed">
-              Upload a manuscript once (PDF, EPUB, TXT, or Markdown) to study its chapters, plan a learning circle, and craft Wisdom Notes.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenImport}
-            className="min-h-[44px] px-5 bg-black hover:bg-neutral-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-2 cursor-pointer"
+          {/* Reference 2 Bottom Centered Yellow Pill + Minimal Search & Back-to-Top Controls */}
+          <div
+            style={{
+              transitionDelay: showCardsPhase ? '240ms' : '0ms',
+              opacity: showCardsPhase ? 1 : 0,
+              transform: showCardsPhase
+                ? 'translate3d(0px, 0px, 0px) scale(1)'
+                : 'translate3d(0px, 28px, 0px) scale(0.92)',
+              filter: showCardsPhase || reducedMotion ? 'blur(0px)' : 'blur(4px)',
+            }}
+            className="animated-text mt-3 sm:mt-5 flex items-center justify-center gap-2.5 px-4"
           >
-            <Upload className="w-4 h-4" />
-            <span>{t.emptyLibraryBtn}</span>
-          </button>
+            <button
+              type="button"
+              onClick={scrollToHero}
+              aria-label="Scroll back to top"
+              title="Back to top"
+              className="min-h-[44px] min-w-[44px] rounded-full border border-black/20 dark:border-white/25 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <ArrowUp className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenImport}
+              className="min-h-[46px] px-7 py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black/15 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.25)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.28)] text-xs sm:text-sm font-bold uppercase tracking-[-0.015em] whitespace-nowrap cursor-pointer hover:scale-[1.03] active:scale-[0.97] transition-transform duration-200"
+            >
+              UPLOAD A BOOK
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(v => !v)}
+              aria-label="Search or filter books"
+              title="Search or filter"
+              className={`min-h-[44px] min-w-[44px] rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
+                filtersOpen || activeFilterCount > 0
+                  ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                  : 'bg-white dark:bg-black text-black dark:text-white border-black/20 dark:border-white/25 hover:border-black dark:hover:border-white'
+              }`}
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredEntries.map(entry => {
-            const analysis = entry.analysis;
-            const isSelectedForCombine = Boolean(analysis && selectedBookIds.includes(analysis.id));
-            const isCurrent = entry.bookKey === activeBookKey;
-
-            const metaParts: string[] = [];
-            if (entry.chapterCount) metaParts.push(`${entry.chapterCount} ch`);
-            if (entry.sessionCount) metaParts.push(`${entry.sessionCount} sessions`);
-            if (entry.wisdomPostCount) metaParts.push(`${entry.wisdomPostCount} notes`);
-            if (metaParts.length === 0 && entry.wordCount) {
-              metaParts.push(`${Math.round(entry.wordCount / 1000)}k words`);
-            }
-
-            return (
-              <article
-                key={entry.bookKey}
-                onClick={() =>
-                  onOpenBookModule(
-                    entry,
-                    entry.analysis ? 'studio' : entry.blcPlan ? 'blc' : 'wisdom'
-                  )
-                }
-                className={`border rounded-xl p-5 bg-white flex flex-col justify-between gap-4 transition-colors cursor-pointer ${
-                  isSelectedForCombine
-                    ? 'border-black ring-1 ring-black'
-                    : isCurrent
-                    ? 'border-black'
-                    : 'border-neutral-200 hover:border-black'
-                }`}
-              >
-                <div className="space-y-3">
-                  {/* Card Top Row */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <div
-                        dir="ltr"
-                        className="w-10 h-14 rounded bg-black text-white shrink-0 flex flex-col items-center justify-center select-none"
-                        aria-hidden="true"
-                      >
-                        <BookOpen className="w-4 h-4 text-white" />
-                      </div>
-
-                      <div className="min-w-0">
-                        <h2 className="font-bold text-lg text-black leading-snug line-clamp-2">
-                          {entry.title}
-                        </h2>
-                        <p className="text-xs text-neutral-500 mt-0.5 truncate">
-                          {entry.author}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-0.5 shrink-0 -mt-1 -me-1">
-                      <button
-                        type="button"
-                        onClick={e => {
-                          e.stopPropagation();
-                          toggleLanguage();
-                        }}
-                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 text-neutral-500 hover:text-black cursor-pointer"
-                        title={isUrdu ? 'Switch content to English' : 'Switch content to Urdu'}
-                        aria-label="Toggle book language"
-                      >
-                        <Languages className="w-4 h-4" />
-                      </button>
-
-                      {analysis && (
-                        <button
-                          type="button"
-                          onClick={e => toggleBookSelection(analysis.id, e)}
-                          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 text-neutral-500 cursor-pointer"
-                          title={isSelectedForCombine ? 'Deselect' : 'Select for combined analysis'}
-                          aria-label="Select book for combined analysis"
-                        >
-                          {isSelectedForCombine ? (
-                            <CheckSquare className="w-4 h-4 text-black" />
-                          ) : (
-                            <Square className="w-4 h-4" />
-                          )}
-                        </button>
-                      )}
-
-                      {analysis && onDeleteBook && (
-                        confirmDeleteId === analysis.id ? (
-                          <div
-                            onClick={e => e.stopPropagation()}
-                            className="flex items-center gap-1 bg-neutral-100 border border-neutral-300 px-2 py-1 rounded-lg text-[11px]"
-                          >
-                            <button
-                              type="button"
-                              onClick={e => {
-                                e.stopPropagation();
-                                setConfirmDeleteId(null);
-                                onDeleteBook(analysis.id);
-                              }}
-                              className="font-bold text-black px-1 cursor-pointer min-h-[32px]"
-                            >
-                              Delete
-                            </button>
-                            <button
-                              type="button"
-                              onClick={e => {
-                                e.stopPropagation();
-                                setConfirmDeleteId(null);
-                              }}
-                              className="text-neutral-600 px-1 cursor-pointer min-h-[32px]"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={e => {
-                              e.stopPropagation();
-                              setConfirmDeleteId(analysis.id);
-                            }}
-                            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg hover:bg-neutral-100 text-neutral-400 hover:text-black cursor-pointer"
-                            title="Remove analysis from library"
-                            aria-label="Remove book"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-
-                  {analysis?.executiveSummary?.thesis && (
-                    <p className="text-xs text-neutral-600 leading-relaxed line-clamp-3">
-                      &ldquo;{analysis.executiveSummary.thesis}&rdquo;
-                    </p>
-                  )}
-
-                  {metaParts.length > 0 && (
-                    <p className="text-[11px] text-neutral-500 tabular-nums">
-                      {metaParts.join(' · ')}
-                    </p>
-                  )}
-                </div>
-
-                {/* Quick-launch buttons */}
-                <div
-                  className="grid grid-cols-3 gap-2 pt-3 border-t border-neutral-200"
-                  onClick={e => e.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onOpenBookModule(entry, 'studio')}
-                    className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border ${
-                      entry.analysis
-                        ? 'bg-neutral-100 hover:bg-neutral-200 text-black border-neutral-300'
-                        : 'border-neutral-200 text-neutral-600 hover:border-black hover:text-black'
-                    }`}
-                  >
-                    <PenTool className="w-3.5 h-3.5 shrink-0" />
-                    <span>Analysis</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenBookModule(entry, 'blc')}
-                    className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border ${
-                      entry.blcPlan
-                        ? 'bg-neutral-100 hover:bg-neutral-200 text-black border-neutral-300'
-                        : 'border-neutral-200 text-neutral-600 hover:border-black hover:text-black'
-                    }`}
-                  >
-                    <CalendarRange className="w-3.5 h-3.5 shrink-0" />
-                    <span>Planner</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onOpenBookModule(entry, 'wisdom')}
-                    className={`min-h-[44px] px-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors border ${
-                      entry.wisdomDeck
-                        ? 'bg-black hover:bg-neutral-800 text-white border-black'
-                        : 'border-neutral-200 text-neutral-600 hover:border-black hover:text-black'
-                    }`}
-                  >
-                    <Feather className="w-3.5 h-3.5 shrink-0" />
-                    <span>Notes</span>
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+      </div>
     </div>
   );
 };

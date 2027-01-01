@@ -11,6 +11,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocFromServer,
   getDocs,
   query,
@@ -20,9 +21,22 @@ import {
 
 const LEGACY_IDB_NAME = 'wisdom_reader_blc_db';
 const LEGACY_BLC_LOCAL_STORAGE_KEY = 'wisdom_reader_blc_plans';
-const MAX_FIRESTORE_CHUNK_BYTES = 600_000;
+// Safe UTF-8 byte ceiling per Firestore doc (Urdu/Arabic chars take 2-3 bytes each in UTF-8)
+const MAX_FIRESTORE_CHUNK_BYTES = 420_000;
+const utf8Encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
 let legacyCacheCleared = false;
+
+/**
+ * Computes exact UTF-8 byte size so multi-byte Urdu/Arabic books never exceed Firestore's 1 MB limit.
+ */
+function getUtf8ByteLength(value: unknown): number {
+  const json = JSON.stringify(value);
+  if (utf8Encoder) {
+    return utf8Encoder.encode(json).length;
+  }
+  return json.length * 3;
+}
 
 /**
  * Purges any legacy localStorage / IndexedDB BLC caches so BLCs live strictly in Firestore.
@@ -52,20 +66,20 @@ function assertAuthorizedDbAccess(): void {
   }
 }
 
-function splitPagesIntoChunks(pages: ParsedPage[]): ParsedPage[][] {
-  const chunks: ParsedPage[][] = [];
-  let current: ParsedPage[] = [];
+function splitItemsIntoUtf8Chunks<T>(items: T[]): T[][] {
+  const chunks: T[][] = [];
+  let current: T[] = [];
   let currentBytes = 0;
 
-  for (const page of pages) {
-    const pageBytes = JSON.stringify(page).length;
-    if (current.length > 0 && currentBytes + pageBytes > MAX_FIRESTORE_CHUNK_BYTES) {
+  for (const item of items) {
+    const itemBytes = getUtf8ByteLength(item) + 2;
+    if (current.length > 0 && currentBytes + itemBytes > MAX_FIRESTORE_CHUNK_BYTES) {
       chunks.push(current);
-      current = [page];
-      currentBytes = pageBytes;
+      current = [item];
+      currentBytes = itemBytes;
     } else {
-      current.push(page);
-      currentBytes += pageBytes;
+      current.push(item);
+      currentBytes += itemBytes;
     }
   }
 
@@ -76,15 +90,46 @@ function splitPagesIntoChunks(pages: ParsedPage[]): ParsedPage[][] {
   return chunks;
 }
 
+async function readDocResilient(docRef: ReturnType<typeof doc>) {
+  try {
+    return await getDocFromServer(docRef);
+  } catch {
+    return await getDoc(docRef);
+  }
+}
+
+async function cleanupOrphanChunks(previousChunkIds: string[], activeChunkIds: string[]): Promise<void> {
+  const activeSet = new Set(activeChunkIds);
+  const staleIds = previousChunkIds.filter(id => id && !activeSet.has(id));
+  if (staleIds.length === 0) return;
+
+  await Promise.all(
+    staleIds.map(id =>
+      deleteDoc(doc(db, 'blcCachedPages', id)).catch(() => {
+        // best-effort orphan cleanup
+      })
+    )
+  );
+}
+
 export async function saveBlcBookPages(planId: string, pages: ParsedPage[]): Promise<void> {
   clearLegacyLocalBlcCache();
   assertAuthorizedDbAccess();
 
   const updatedAt = Date.now();
-  const totalBytes = JSON.stringify(pages).length;
+  const totalBytes = getUtf8ByteLength(pages);
 
   try {
     const mainRef = doc(db, 'blcCachedPages', planId);
+    let previousChunkIds: string[] = [];
+    try {
+      const existingSnap = await getDoc(mainRef);
+      if (existingSnap.exists() && Array.isArray(existingSnap.data()?.chunkIds)) {
+        previousChunkIds = existingSnap.data().chunkIds as string[];
+      }
+    } catch {
+      previousChunkIds = [];
+    }
 
     if (totalBytes <= MAX_FIRESTORE_CHUNK_BYTES) {
       await setDoc(
@@ -94,15 +139,16 @@ export async function saveBlcBookPages(planId: string, pages: ParsedPage[]): Pro
           planId,
           pages,
           chunkIds: [],
+          totalPages: pages.length,
           updatedAt,
-        }),
-        { merge: true }
+        })
       );
+      await cleanupOrphanChunks(previousChunkIds, []);
       return;
     }
 
-    // Large books exceed Firestore's 1 MB document limit: split cleanly across chunk docs
-    const pageChunks = splitPagesIntoChunks(pages);
+    // Large or multi-byte Urdu books exceed Firestore's 1 MB document limit: split cleanly by UTF-8 bytes
+    const pageChunks = splitItemsIntoUtf8Chunks(pages);
     const chunkIds: string[] = [];
 
     for (let i = 0; i < pageChunks.length; i++) {
@@ -127,9 +173,11 @@ export async function saveBlcBookPages(planId: string, pages: ParsedPage[]): Pro
         planId,
         pages: [],
         chunkIds,
+        totalPages: pages.length,
         updatedAt,
       })
     );
+    await cleanupOrphanChunks(previousChunkIds, chunkIds);
   } catch (err) {
     const info = buildFirestoreErrorInfo(err, OperationType.WRITE, `blcCachedPages/${planId}`);
     console.error('Firestore Error:', JSON.stringify(info));
@@ -146,7 +194,7 @@ export async function loadBlcBookPages(planId: string): Promise<ParsedPage[] | n
 
   try {
     const cacheRef = doc(db, 'blcCachedPages', planId);
-    const snap = await getDocFromServer(cacheRef);
+    const snap = await readDocResilient(cacheRef);
     if (!snap.exists()) {
       return null;
     }
@@ -155,9 +203,11 @@ export async function loadBlcBookPages(planId: string): Promise<ParsedPage[] | n
     const chunkIds = Array.isArray(data?.chunkIds) ? (data.chunkIds as string[]) : [];
 
     if (chunkIds.length > 0) {
+      const chunkSnaps = await Promise.all(
+        chunkIds.map(chunkId => readDocResilient(doc(db, 'blcCachedPages', chunkId)))
+      );
       const combinedPages: ParsedPage[] = [];
-      for (const chunkId of chunkIds) {
-        const chunkSnap = await getDocFromServer(doc(db, 'blcCachedPages', chunkId));
+      for (const chunkSnap of chunkSnaps) {
         if (chunkSnap.exists()) {
           const chunkPages = chunkSnap.data()?.pages;
           if (Array.isArray(chunkPages)) {
@@ -165,7 +215,8 @@ export async function loadBlcBookPages(planId: string): Promise<ParsedPage[] | n
           }
         }
       }
-      return combinedPages.length > 0 ? combinedPages : null;
+      if (combinedPages.length === 0) return null;
+      return combinedPages.sort((a, b) => a.pageNumber - b.pageNumber);
     }
 
     const pages = data?.pages as ParsedPage[] | undefined;
@@ -191,8 +242,58 @@ export async function saveFormattedSessionParts(
   assertAuthorizedDbAccess();
 
   const key = makeFormattedKey(planId, sessionNumber);
+  const updatedAt = Date.now();
+  const totalBytes = getUtf8ByteLength(parts);
+
   try {
     const cacheRef = doc(db, 'blcCachedPages', key);
+    let previousChunkIds: string[] = [];
+    try {
+      const existingSnap = await getDoc(cacheRef);
+      if (existingSnap.exists() && Array.isArray(existingSnap.data()?.partChunkIds)) {
+        previousChunkIds = existingSnap.data().partChunkIds as string[];
+      }
+    } catch {
+      previousChunkIds = [];
+    }
+
+    if (totalBytes <= MAX_FIRESTORE_CHUNK_BYTES) {
+      await setDoc(
+        cacheRef,
+        sanitizeForFirestore({
+          id: key,
+          planId,
+          sessionNumber,
+          partSize,
+          parts,
+          partChunkIds: [],
+          updatedAt,
+        })
+      );
+      await cleanupOrphanChunks(previousChunkIds, []);
+      return;
+    }
+
+    // Chunk formatted parts across docs using UTF-8 bytes (critical for Urdu books)
+    const partChunks = splitItemsIntoUtf8Chunks(parts);
+    const partChunkIds: string[] = [];
+
+    for (let i = 0; i < partChunks.length; i++) {
+      const chunkId = `${key}__pchunk_${i}`;
+      partChunkIds.push(chunkId);
+      await setDoc(
+        doc(db, 'blcCachedPages', chunkId),
+        sanitizeForFirestore({
+          id: chunkId,
+          planId,
+          sessionNumber,
+          chunkIndex: i,
+          parts: partChunks[i],
+          updatedAt,
+        })
+      );
+    }
+
     await setDoc(
       cacheRef,
       sanitizeForFirestore({
@@ -200,11 +301,12 @@ export async function saveFormattedSessionParts(
         planId,
         sessionNumber,
         partSize,
-        parts,
-        updatedAt: Date.now(),
-      }),
-      { merge: true }
+        parts: [],
+        partChunkIds,
+        updatedAt,
+      })
     );
+    await cleanupOrphanChunks(previousChunkIds, partChunkIds);
   } catch (err) {
     const info = buildFirestoreErrorInfo(err, OperationType.WRITE, `blcCachedPages/${key}`);
     console.error('Firestore Error:', JSON.stringify(info));
@@ -225,12 +327,37 @@ export async function loadFormattedSessionParts(
   const key = makeFormattedKey(planId, sessionNumber);
   try {
     const cacheRef = doc(db, 'blcCachedPages', key);
-    const snap = await getDocFromServer(cacheRef);
-    if (snap.exists() && snap.data()?.parts) {
-      const data = snap.data();
-      if (Array.isArray(data.parts) && data.parts.length > 0) {
-        return { partSize: data.partSize || 'standard', parts: data.parts };
+    const snap = await readDocResilient(cacheRef);
+    if (!snap.exists()) {
+      return null;
+    }
+
+    const data = snap.data();
+    const partChunkIds = Array.isArray(data?.partChunkIds)
+      ? (data.partChunkIds as string[])
+      : [];
+
+    if (partChunkIds.length > 0) {
+      const chunkSnaps = await Promise.all(
+        partChunkIds.map(chunkId => readDocResilient(doc(db, 'blcCachedPages', chunkId)))
+      );
+      const combinedParts: BlcLiteralReadingPart[] = [];
+      for (const chunkSnap of chunkSnaps) {
+        if (chunkSnap.exists()) {
+          const chunkParts = chunkSnap.data()?.parts;
+          if (Array.isArray(chunkParts)) {
+            combinedParts.push(...(chunkParts as BlcLiteralReadingPart[]));
+          }
+        }
       }
+      if (combinedParts.length > 0) {
+        return { partSize: data?.partSize || 'standard', parts: combinedParts };
+      }
+      return null;
+    }
+
+    if (data?.parts && Array.isArray(data.parts) && data.parts.length > 0) {
+      return { partSize: data.partSize || 'standard', parts: data.parts };
     }
     return null;
   } catch (err) {

@@ -128,7 +128,7 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
   };
 
   return (
-    <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 md:p-5 space-y-3">
+    <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 md:p-5 space-y-3">
       {audioUrl && (
         <audio
           ref={audioRef}
@@ -142,14 +142,14 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-7 h-7 rounded-md bg-black text-white flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 rounded-md bg-black dark:bg-white text-white dark:text-black flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h4 className="font-bold text-sm text-black truncate">
+            <h4 className="font-bold text-sm text-black dark:text-white truncate">
               Executive Speech Digest
             </h4>
-            <p className="text-[11px] text-neutral-500 truncate">
+            <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
               Audio summary playback
             </p>
           </div>
@@ -163,7 +163,7 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
             setAudioUrl(null);
           }}
           disabled={isLoading}
-          className="w-full sm:w-auto min-h-[34px] bg-white border border-neutral-300 rounded-md px-2.5 py-1 text-xs text-black focus:outline-none"
+          className="w-full sm:w-auto min-h-[34px] bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-md px-2.5 py-1 text-xs text-black dark:text-white focus:outline-none"
         >
           <option value="Kore">Voice: Kore (Calm & Clear)</option>
           <option value="Fenrir">Voice: Fenrir (Warm Deep)</option>
@@ -173,25 +173,25 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
       </div>
 
       {/* Controls Bar */}
-      <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 bg-white p-3 rounded-lg border border-neutral-200">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 bg-white dark:bg-black p-3 rounded-lg border border-neutral-200 dark:border-neutral-800">
         {/* Play/Pause Main Button */}
         <button
           onClick={generateAndPlayAudio}
           disabled={isLoading}
-          className="w-10 h-10 rounded-full bg-black text-white hover:bg-neutral-800 flex items-center justify-center shrink-0 transition-all disabled:opacity-50"
+          className="w-10 h-10 rounded-full bg-black dark:bg-white text-white dark:text-black hover:bg-neutral-800 dark:hover:bg-neutral-200 flex items-center justify-center shrink-0 transition-all disabled:opacity-50 cursor-pointer"
         >
           {isLoading ? (
-            <Loader2 className="w-5 h-5 animate-spin text-white" />
+            <Loader2 className="w-5 h-5 animate-spin text-white dark:text-black" />
           ) : isPlaying ? (
-            <Pause className="w-5 h-5 text-white" />
+            <Pause className="w-5 h-5 text-white dark:text-black" />
           ) : (
-            <Play className="w-5 h-5 text-white ml-0.5" />
+            <Play className="w-5 h-5 text-white dark:text-black ml-0.5" />
           )}
         </button>
 
         {/* Time & Progress Bar */}
         <div className="flex-1 min-w-[140px] flex flex-col gap-1">
-          <div className="flex items-center justify-between text-[11px] text-neutral-500">
+          <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
             <span>{formatTime(currentTime)}</span>
             <span>{duration > 0 ? formatTime(duration) : 'Voice Digest'}</span>
           </div>
@@ -202,18 +202,18 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
             value={currentTime}
             onChange={handleSeek}
             disabled={!audioUrl}
-            className="w-full accent-black h-1.5 bg-neutral-200 rounded-lg cursor-pointer disabled:cursor-not-allowed"
+            className="w-full accent-black dark:accent-white h-1.5 bg-neutral-200 dark:bg-neutral-800 rounded-lg cursor-pointer disabled:cursor-not-allowed"
           />
         </div>
 
         {/* Speed Controls */}
-        <div className="flex items-center gap-1.5 shrink-0 text-xs text-neutral-600 w-full sm:w-auto justify-end pt-1 sm:pt-0 border-t sm:border-t-0 border-neutral-200">
+        <div className="flex items-center gap-1.5 shrink-0 text-xs text-neutral-600 dark:text-neutral-400 w-full sm:w-auto justify-end pt-1 sm:pt-0 border-t sm:border-t-0 border-neutral-200 dark:border-neutral-800">
           {[1.0, 1.25, 1.5].map(s => (
             <button
               key={s}
               onClick={() => changeSpeed(s)}
-              className={`min-h-[30px] px-2 py-0.5 rounded text-[11px] ${
-                playbackSpeed === s ? 'bg-black text-white font-semibold' : 'hover:bg-neutral-100'
+              className={`min-h-[30px] px-2 py-0.5 rounded text-[11px] cursor-pointer ${
+                playbackSpeed === s ? 'bg-black dark:bg-white text-white dark:text-black font-semibold' : 'hover:bg-neutral-100 dark:hover:bg-neutral-900'
               }`}
             >
               {s}x
@@ -221,7 +221,7 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
           ))}
           <button
             onClick={toggleMute}
-            className="min-h-[30px] min-w-[30px] flex items-center justify-center p-1 hover:text-black transition-colors ml-1"
+            className="min-h-[30px] min-w-[30px] flex items-center justify-center p-1 hover:text-black dark:hover:text-white transition-colors ml-1 cursor-pointer"
             aria-label={isMuted ? 'Unmute' : 'Mute'}
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -230,7 +230,7 @@ export const AudioDigestPlayer: React.FC<AudioDigestPlayerProps> = ({
       </div>
 
       {errorMsg && (
-        <p className="text-xs text-black bg-neutral-100 p-2 rounded border border-black">
+        <p className="text-xs text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 p-2 rounded border border-black dark:border-white">
           {errorMsg}
         </p>
       )}

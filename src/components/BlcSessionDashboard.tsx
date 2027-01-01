@@ -24,6 +24,7 @@ import {
   parseBookPages,
 } from '../utils/blcBookParser';
 import { BlcLiteralReaderPanel } from './BlcLiteralReaderPanel';
+import { useAuth } from '../context/AuthContext';
 
 interface BlcSessionDashboardProps {
   plan: BlcPlan;
@@ -71,9 +72,17 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   const roadmapContainerRef = useRef<HTMLDivElement>(null);
   const upgradedBookIndexIdsRef = useRef<Set<string>>(new Set());
 
+  const { user, authReady, isBlcAuthorized } = useAuth();
   const isRoadmapExpanded = isRoadmapHovered || isRoadmapPinned;
 
   useEffect(() => {
+    if (!authReady) return;
+    if (!user || !isBlcAuthorized) {
+      setLiteralPages(null);
+      setIsLoadingPages(false);
+      return;
+    }
+
     let cancelled = false;
     setIsLoadingPages(true);
     loadBlcBookPages(plan.id)
@@ -107,7 +116,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [plan.id]);
+  }, [plan.id, authReady, user?.uid, isBlcAuthorized]);
 
   useEffect(() => {
     const exists = plan.sessions.some(s => s.sessionNumber === selectedSessionNum);
@@ -182,7 +191,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   }
 
   return (
-    <div className="relative space-y-5 pl-12 sm:pl-14 2xl:pl-0">
+    <div className="relative space-y-4 sm:space-y-5 pl-0 md:pl-14 2xl:pl-0">
       {/* Subtle touch backdrop when pinned open */}
       <div
         aria-hidden="true"
@@ -190,12 +199,12 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
           setIsRoadmapPinned(false);
           setIsRoadmapHovered(false);
         }}
-        className={`fixed inset-0 z-30 bg-black/10 backdrop-blur-[2px] lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed inset-0 z-30 bg-black/20 dark:bg-white/10 backdrop-blur-[2px] lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isRoadmapExpanded ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
 
-      {/* Floating Frosted Side Pill & Expandable Curved Roadmap Panel */}
+      {/* Floating Frosted Side Pill (bottom-left horizontal on mobile, vertical side pill on md+) & Expandable Curved Roadmap Panel */}
       <div
         ref={roadmapContainerRef}
         onPointerLeave={e => {
@@ -203,7 +212,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
             setIsRoadmapHovered(false);
           }
         }}
-        className={`fixed left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-40 ${
+        className={`fixed bottom-[calc(64px+env(safe-area-inset-bottom))] left-3 md:bottom-auto md:left-4 md:top-1/2 md:-translate-y-1/2 z-40 ${
           isRoadmapExpanded ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
       >
@@ -218,41 +227,44 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
           onClick={() => setIsRoadmapPinned(true)}
           aria-expanded={isRoadmapExpanded}
           aria-label="Open Session Roadmap"
-          className={`pointer-events-auto min-w-[44px] px-2.5 py-3.5 rounded-full bg-white/75 hover:bg-white/90 backdrop-blur-xl border border-black/15 hover:border-black/30 shadow-[0_10px_30px_-6px_rgba(0,0,0,0.14)] flex flex-col items-center gap-2 text-black cursor-pointer origin-left transition-all duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`pointer-events-auto min-h-[44px] md:min-w-[44px] px-3.5 py-2 md:px-2.5 md:py-3.5 rounded-full bg-white/90 dark:bg-neutral-950/90 hover:bg-white dark:hover:bg-neutral-900 backdrop-blur-xl border border-black/25 dark:border-white/25 hover:border-black dark:hover:border-[#F7F04C] shadow-[0_10px_30px_-6px_rgba(0,0,0,0.2)] dark:shadow-[0_10px_30px_-6px_rgba(247,240,76,0.12)] flex flex-row md:flex-col items-center gap-2 text-black dark:text-white cursor-pointer origin-bottom-left md:origin-left transition-all duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isRoadmapExpanded
-              ? 'opacity-0 scale-75 -translate-x-3 pointer-events-none'
-              : 'opacity-100 scale-100 translate-x-0'
+              ? 'opacity-0 scale-75 translate-y-2 md:translate-y-0 md:-translate-x-3 pointer-events-none'
+              : 'opacity-100 scale-100 translate-y-0 md:translate-x-0'
           }`}
         >
-          <ListOrdered className="w-4 h-4 text-black shrink-0" />
+          <ListOrdered className="w-4 h-4 text-black dark:text-white shrink-0" />
+          <span className="md:hidden text-xs font-semibold tracking-wide text-black dark:text-white select-none">
+            Roadmap
+          </span>
           <span
-            className="text-[11px] font-semibold tracking-wide text-black select-none"
+            className="hidden md:inline text-[11px] font-semibold tracking-wide text-black dark:text-white select-none"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
           >
             Roadmap
           </span>
-          <span className="text-[10px] font-semibold tabular-nums text-neutral-600">
+          <span className="text-[11px] md:text-[10px] font-bold tabular-nums bg-[#F7F04C] text-black px-1.5 py-0.5 rounded-full">
             {activeSession.sessionNumber}/{totalSessions}
           </span>
-          <ChevronRight className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
+          <ChevronRight className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 shrink-0" />
         </button>
 
         {/* Expanded Frosted Side Panel */}
         <aside
           aria-label="Session Roadmap"
-          className={`absolute left-0 top-1/2 -translate-y-1/2 w-[min(320px,calc(100vw-20px))] sm:w-[340px] max-h-[76vh] flex flex-col rounded-[28px] bg-white/80 backdrop-blur-2xl border border-black/15 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.2)] overflow-hidden origin-left transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute left-0 bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 w-[min(320px,calc(100vw-24px))] sm:w-[340px] max-h-[68vh] md:max-h-[76vh] flex flex-col rounded-[28px] bg-white/90 dark:bg-neutral-950/90 backdrop-blur-2xl border border-black/15 dark:border-white/15 shadow-[0_24px_64px_-14px_rgba(0,0,0,0.25)] dark:shadow-[0_24px_64px_-14px_rgba(255,255,255,0.08)] overflow-hidden origin-bottom-left md:origin-left transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isRoadmapExpanded
-              ? 'opacity-100 scale-100 translate-x-0 rounded-[28px] pointer-events-auto'
-              : 'opacity-0 scale-[0.78] -translate-x-5 rounded-[44px] pointer-events-none'
+              ? 'opacity-100 scale-100 translate-y-0 md:translate-x-0 rounded-[28px] pointer-events-auto'
+              : 'opacity-0 scale-[0.78] translate-y-4 md:translate-y-0 md:-translate-x-5 rounded-[44px] pointer-events-none'
           }`}
         >
           {/* Panel Header */}
-          <div className="px-5 py-4 border-b border-black/10 flex items-center justify-between gap-3 shrink-0">
+          <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
             <div className="min-w-0">
-              <span className="text-sm font-bold text-black block truncate">
+              <span className="text-sm font-bold text-black dark:text-white block truncate">
                 Session Roadmap
               </span>
-              <span className="text-[11px] text-neutral-600 tabular-nums">
+              <span className="text-[11px] text-neutral-600 dark:text-neutral-400 tabular-nums">
                 {completedCount}/{totalSessions} completed · {progressPct}%
               </span>
             </div>
@@ -264,7 +276,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                 setIsRoadmapHovered(false);
               }}
               aria-label="Collapse Session Roadmap"
-              className="min-w-[36px] min-h-[36px] rounded-full bg-black/5 hover:bg-black/10 text-black flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              className="min-w-[36px] min-h-[36px] rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-black dark:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -286,8 +298,8 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                   }}
                   className={`flex items-start gap-2.5 p-3 rounded-2xl transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-black text-white'
-                      : 'hover:bg-black/5 text-black'
+                      ? 'bg-black dark:bg-white text-white dark:text-black'
+                      : 'hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-white'
                   }`}
                 >
                   <button
@@ -297,22 +309,22 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                       onToggleSessionComplete(plan.id, session.sessionNumber);
                     }}
                     title={session.completed ? 'Mark upcoming' : 'Mark completed'}
-                    className={`mt-0.5 shrink-0 transition-colors ${
-                      isSelected ? 'text-white hover:text-neutral-200' : 'text-black hover:text-neutral-600'
+                    className={`mt-0.5 shrink-0 transition-colors cursor-pointer ${
+                      isSelected ? 'text-white dark:text-black hover:text-neutral-200 dark:hover:text-neutral-700' : 'text-black dark:text-white hover:text-neutral-600 dark:hover:text-neutral-300'
                     }`}
                     aria-label={`Toggle completion for Session ${session.sessionNumber}`}
                   >
                     {session.completed ? (
-                      <CheckSquare className="w-4 h-4" />
+                      <CheckSquare className={`w-4 h-4 ${isSelected ? 'text-[#F7F04C] dark:text-black' : 'text-black dark:text-[#F7F04C]'}`} />
                     ) : (
-                      <Square className={`w-4 h-4 ${isSelected ? 'text-white/70' : 'text-neutral-400'}`} />
+                      <Square className={`w-4 h-4 ${isSelected ? 'text-white/70 dark:text-black/70' : 'text-neutral-400 dark:text-neutral-500'}`} />
                     )}
                   </button>
 
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div
                       className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
-                        isSelected ? 'text-white/75' : 'text-neutral-500'
+                        isSelected ? 'text-white/75 dark:text-black/75' : 'text-neutral-500 dark:text-neutral-400'
                       }`}
                     >
                       <span className="font-medium">
@@ -328,11 +340,11 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                       className={`text-xs sm:text-[13px] leading-snug ${
                         session.completed
                           ? isSelected
-                            ? 'line-through text-white/75'
-                            : 'line-through text-neutral-500'
+                            ? 'line-through text-white/75 dark:text-black/75'
+                            : 'line-through text-neutral-500 dark:text-neutral-400'
                           : isSelected
-                          ? 'text-white font-semibold'
-                          : 'text-black font-medium'
+                          ? 'text-white dark:text-black font-semibold'
+                          : 'text-black dark:text-white font-medium'
                       }`}
                     >
                       {session.title}
@@ -346,25 +358,25 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
       </div>
 
       {/* Circle Completion Bar */}
-      <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-lg sm:text-xl font-bold text-black tracking-tight truncate">
+          <h2 className="text-lg sm:text-xl font-bold text-black dark:text-white tracking-tight truncate">
             {plan.circleName}
           </h2>
-          <p className="text-xs text-neutral-500 truncate mt-0.5">{plan.bookTitle}</p>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">{plan.bookTitle}</p>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 md:gap-4 shrink-0">
           <div className="w-full sm:w-56 space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-medium text-black tabular-nums">
+            <div className="flex items-center justify-between text-xs font-medium text-black dark:text-white tabular-nums">
               <span>Circle Completion</span>
               <span>
                 {completedCount}/{totalSessions} ({progressPct}%)
               </span>
             </div>
-            <div className="w-full h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-neutral-200 dark:bg-neutral-800 border border-black/15 dark:border-white/15 rounded-full overflow-hidden">
               <div
-                className="h-full bg-black transition-all duration-300"
+                className="h-full bg-[#F7F04C] transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -375,26 +387,26 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
               type="button"
               onClick={() => setConfirmDelete(true)}
               title="Delete circle"
-              className="min-h-[38px] px-2.5 text-neutral-500 hover:text-black bg-white hover:bg-neutral-100 border border-neutral-300 rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs self-start sm:self-auto"
+              className="min-h-[38px] px-2.5 text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg transition-colors flex items-center justify-center gap-1.5 text-xs self-start sm:self-auto cursor-pointer"
               aria-label="Delete circle"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span className="sm:hidden">Delete</span>
             </button>
           ) : (
-            <div className="min-h-[38px] flex items-center justify-center gap-2 bg-neutral-100 border border-black px-3 rounded-lg self-start sm:self-auto">
-              <span className="text-xs font-medium text-black">Delete?</span>
+            <div className="min-h-[38px] flex items-center justify-center gap-2 bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white px-3 rounded-lg self-start sm:self-auto">
+              <span className="text-xs font-medium text-black dark:text-white">Delete?</span>
               <button
                 type="button"
                 onClick={() => onDeletePlan(plan.id)}
-                className="text-xs font-bold text-black hover:underline"
+                className="text-xs font-bold text-black dark:text-white hover:underline cursor-pointer"
               >
                 Yes
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="text-xs text-neutral-600 hover:underline"
+                className="text-xs text-neutral-600 dark:text-neutral-400 hover:underline cursor-pointer"
               >
                 No
               </button>
@@ -406,20 +418,20 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
       {/* Active Session Workspace (Full Clean Width) */}
       <div className="space-y-4">
         {/* Session Header & View Switch */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-4">
+        <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <h3
                 dir={isUrduText(activeSession.title) ? 'rtl' : 'ltr'}
                 className={`${
                   isUrduText(activeSession.title)
-                    ? 'font-urdu text-xl sm:text-2xl leading-[1.9] text-right'
+                    ? 'font-urdu text-[24px] sm:text-[28px] leading-[2.2] text-right font-normal'
                     : 'text-xl sm:text-2xl font-bold leading-snug tracking-tight'
-                } text-black`}
+                } text-black dark:text-white`}
               >
                 {activeSession.title}
               </h3>
-              <p className="text-xs text-neutral-500 tabular-nums">
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
                 Session {activeSession.sessionNumber}/{totalSessions} · pp. {activeSession.startPage}–
                 {activeSession.endPage}
                 {activeSession.scheduledDate ? ` · ${activeSession.scheduledDate}` : ''}
@@ -429,59 +441,61 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
             <button
               type="button"
               onClick={() => onToggleSessionComplete(plan.id, activeSession.sessionNumber)}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 shrink-0 ${
+              className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer ${
                 activeSession.completed
-                  ? 'bg-black text-white border-black'
-                  : 'bg-white text-black border-neutral-300 hover:border-black'
+                  ? 'bg-[#F7F04C] text-black border-black'
+                  : 'bg-white dark:bg-black text-black dark:text-white border-black/30 dark:border-white/30 hover:border-black dark:hover:border-[#F7F04C]'
               }`}
             >
               {activeSession.completed ? (
                 <>
-                  <CheckSquare className="w-3.5 h-3.5 text-white" />
+                  <CheckSquare className="w-3.5 h-3.5 text-black" />
                   <span>Completed</span>
                 </>
               ) : (
                 <>
-                  <Square className="w-3.5 h-3.5 text-neutral-700" />
+                  <Square className="w-3.5 h-3.5 text-neutral-700 dark:text-neutral-300" />
                   <span>Mark Complete</span>
                 </>
               )}
             </button>
           </div>
 
-          <div className="pt-3 border-t border-neutral-200 grid grid-cols-2 gap-2">
+          <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setSessionViewTab('curriculum')}
-              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 ${
+              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 sessionViewTab === 'curriculum'
-                  ? 'bg-black text-white border-black'
-                  : 'bg-neutral-50 text-black border-neutral-300 hover:border-black'
+                  ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                  : 'bg-neutral-50 dark:bg-neutral-950 text-black dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
               }`}
             >
               <ListChecks
                 className={`w-4 h-4 shrink-0 ${
-                  sessionViewTab === 'curriculum' ? 'text-white' : 'text-neutral-700'
+                  sessionViewTab === 'curriculum' ? 'text-white dark:text-black' : 'text-neutral-700 dark:text-neutral-300'
                 }`}
               />
-              <span className="truncate">Session Plan &amp; Prompts</span>
+              <span className="hidden sm:inline truncate">Session Plan &amp; Prompts</span>
+              <span className="sm:hidden truncate">Plan &amp; Prompts</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSessionViewTab('literal_text')}
-              className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 ${
+              className={`min-h-[42px] px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 sessionViewTab === 'literal_text'
-                  ? 'bg-black text-white border-black'
-                  : 'bg-neutral-50 text-black border-neutral-300 hover:border-black'
+                  ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                  : 'bg-neutral-50 dark:bg-neutral-950 text-black dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
               }`}
             >
               <ImageIcon
                 className={`w-4 h-4 shrink-0 ${
-                  sessionViewTab === 'literal_text' ? 'text-white' : 'text-neutral-700'
+                  sessionViewTab === 'literal_text' ? 'text-white dark:text-black' : 'text-neutral-700 dark:text-neutral-300'
                 }`}
               />
-              <span className="truncate">Literal &amp; PNG Cards</span>
+              <span className="hidden sm:inline truncate">Literal &amp; PNG Cards</span>
+              <span className="sm:hidden truncate">Cards &amp; Study</span>
             </button>
           </div>
         </div>
@@ -506,12 +520,12 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
         ) : (
           <div className="space-y-4">
             {/* Session Plan */}
-            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-4">
-              <h4 className="text-base font-bold text-black border-b border-neutral-200 pb-2.5">
+            <section className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-4">
+              <h4 className="text-base font-bold text-black dark:text-white border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
                 Session Plan
               </h4>
 
-              <div className="divide-y divide-neutral-200">
+              <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
                 {activeSession.topics.map((topic, tIdx) => {
                   const topicUrdu = isUrduText(
                     `${topic.topicTitle} ${topic.keyExtractions?.join(' ') || topic.summary}`
@@ -524,13 +538,13 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                       className="py-3.5 first:pt-1 last:pb-1 space-y-2"
                     >
                       <div className="flex items-baseline gap-2">
-                        <span className="text-xs font-semibold text-neutral-400 tabular-nums">
+                        <span className="text-xs font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">
                           {tIdx + 1}.
                         </span>
                         <h5
-                          className={`text-black ${
+                          className={`text-black dark:text-white ${
                             topicUrdu
-                              ? 'font-urdu text-[19px] leading-[1.9] font-normal'
+                              ? 'font-urdu text-[22px] leading-[2.2] font-normal'
                               : 'text-sm font-semibold'
                           }`}
                         >
@@ -540,13 +554,13 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
 
                       {hasExtractions ? (
                         <ul
-                          className={`space-y-1 text-neutral-700 ${
-                            topicUrdu ? 'font-urdu text-[16px] leading-[1.95]' : 'text-xs leading-relaxed'
+                          className={`space-y-1.5 text-neutral-700 dark:text-neutral-300 ${
+                            topicUrdu ? 'font-urdu text-[19px] leading-[2.3]' : 'text-xs leading-relaxed'
                           }`}
                         >
                           {topic.keyExtractions.slice(0, 4).map((ext, eIdx) => (
                             <li key={eIdx} className="flex items-start gap-2">
-                              <span className="text-neutral-400">•</span>
+                              <span className="text-neutral-400 dark:text-neutral-500">•</span>
                               <span>{ext}</span>
                             </li>
                           ))}
@@ -554,9 +568,9 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                       ) : (
                         topic.summary && (
                           <p
-                            className={`text-neutral-700 line-clamp-2 ${
+                            className={`text-neutral-700 dark:text-neutral-300 line-clamp-3 ${
                               topicUrdu
-                                ? 'font-urdu text-[16px] leading-[1.95] text-right'
+                                ? 'font-urdu text-[19px] leading-[2.3] text-right'
                                 : 'text-xs leading-relaxed'
                             }`}
                           >
@@ -571,12 +585,12 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
             </section>
 
             {/* Prompts */}
-            <section className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-3">
-              <h4 className="text-base font-bold text-black border-b border-neutral-200 pb-2.5">
+            <section className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-5 space-y-3">
+              <h4 className="text-base font-bold text-black dark:text-white border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
                 Prompts
               </h4>
 
-              <div className="divide-y divide-neutral-200">
+              <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
                 {activeSession.discussionPrompts.map((prompt, idx) => {
                   const promptUrdu = isUrduText(prompt.question);
                   return (
@@ -586,9 +600,9 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                       className="py-3 first:pt-1 last:pb-1 space-y-1"
                     >
                       <p
-                        className={`text-black ${
+                        className={`text-black dark:text-white ${
                           promptUrdu
-                            ? 'font-urdu text-[17px] leading-[2.0] text-right'
+                            ? 'font-urdu text-[20px] leading-[2.3] text-right'
                             : 'text-sm font-medium leading-snug'
                         }`}
                       >
@@ -596,9 +610,9 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                       </p>
                       {prompt.facilitatorCue && (
                         <p
-                          className={`text-neutral-500 ${
+                          className={`text-neutral-500 dark:text-neutral-400 ${
                             promptUrdu
-                              ? 'font-urdu text-[14.5px] leading-[1.9] text-right'
+                              ? 'font-urdu text-[17.5px] leading-[2.2] text-right'
                               : 'text-xs leading-relaxed'
                           }`}
                         >

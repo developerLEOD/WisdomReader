@@ -1,38 +1,108 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface LandingPageProps {
   onEnterWorkspace: () => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) => {
+  const { isDark, toggleTheme } = useTheme();
+  const { reducedMotion } = useLanguage();
+  const magnetWrapRef = useRef<HTMLDivElement | null>(null);
+  const magnetTargetRef = useRef<HTMLDivElement | null>(null);
+  const [isMagnetActive, setIsMagnetActive] = useState(false);
+
+  const handleMagnetMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reducedMotion || e.pointerType !== 'mouse') return;
+    const zone = magnetWrapRef.current;
+    const target = magnetTargetRef.current;
+    if (!zone || !target) return;
+
+    const rect = zone.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const dx = e.clientX - centerX;
+    const dy = e.clientY - centerY;
+
+    const tx = Math.max(-18, Math.min(18, dx * 0.3));
+    const ty = Math.max(-14, Math.min(14, dy * 0.3));
+    const tilt = Math.max(-4, Math.min(4, (dx / Math.max(rect.width, 1)) * 8));
+
+    setIsMagnetActive(true);
+    target.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+  };
+
+  const handleMagnetLeave = () => {
+    const target = magnetTargetRef.current;
+    setIsMagnetActive(false);
+    if (target) {
+      target.style.transform = 'translate3d(0px, 0px, 0) rotate(0deg)';
+    }
+  };
+
   return (
-    <div dir="ltr" className="min-h-screen bg-white text-black font-sans-ui flex flex-col">
+    <div dir="ltr" className="min-h-screen bg-white dark:bg-black text-black dark:text-white font-sans-ui flex flex-col transition-colors duration-200 overflow-x-clip">
       {/* Minimal Top Bar matching reference */}
       <header className="w-full px-5 sm:px-8 pt-5 pb-3 flex items-center justify-between gap-4">
         <div className="leading-none">
-          <span className="block text-xl sm:text-[26px] font-bold tracking-[-0.04em] text-black">
+          <span className="block text-xl sm:text-[26px] font-bold tracking-[-0.04em] text-black dark:text-white">
             Wisdom Reader
           </span>
-          <span className="block text-xs sm:text-[13px] font-normal tracking-[-0.01em] text-black mt-1">
+          <span className="block text-xs sm:text-[13px] font-normal tracking-[-0.01em] text-black dark:text-white -mt-2">
             By The Wisdom Lounge
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onEnterWorkspace}
-          className="min-h-[44px] px-4 sm:px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm sm:text-base font-medium tracking-[-0.01em] transition-colors whitespace-nowrap cursor-pointer"
-        >
-          Enter The Library
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Light Mode' : 'Dark Mode'}
+            className="min-h-[44px] min-w-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+          >
+            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
       </header>
 
       {/* Pure Minimal Centered Typography Hero matching reference */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-8 pb-12">
-        <h1 className="text-center font-black uppercase text-black tracking-[-0.055em] leading-[0.84] select-none text-[13vw] sm:text-[11.8vw] lg:text-[11vw] xl:text-[148px]">
-          <span className="block">WISDOMFUL</span>
-          <span className="block">READINGS</span>
-        </h1>
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-8 pb-20 sm:pb-16">
+        <div className="relative inline-block max-w-full">
+          <h1 className="text-center font-black uppercase text-black dark:text-white tracking-[-0.055em] leading-[0.84] select-none text-[13vw] sm:text-[11.8vw] lg:text-[11vw] xl:text-[148px]">
+            <span className="block">WISDOMFUL</span>
+            <span className="block">READINGS</span>
+          </h1>
+
+          {/* Magnetic lemon-yellow pill anchored to bottom corner of READINGS */}
+          <div
+            ref={magnetWrapRef}
+            onPointerMove={handleMagnetMove}
+            onPointerLeave={handleMagnetLeave}
+            onPointerCancel={handleMagnetLeave}
+            className="absolute right-0 sm:right-1 md:right-2 bottom-0 translate-y-[68%] sm:translate-y-[42%] md:translate-y-[32%] z-10 p-6 sm:p-8 -m-6 sm:-m-8"
+          >
+            <div
+              ref={magnetTargetRef}
+              className={`will-change-transform ${
+                isMagnetActive
+                  ? 'transition-transform duration-150 ease-out'
+                  : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+              }`}
+            >
+              <button
+                type="button"
+                data-magnetic-custom="true"
+                onClick={onEnterWorkspace}
+                className="min-h-[44px] px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-sm sm:text-base font-semibold tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] active:scale-[0.97] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
+              >
+                Enter The Library
+              </button>
+            </div>
+          </div>
+        </div>
       </main>
     </div>
   );

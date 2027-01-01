@@ -127,7 +127,7 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
       const cloudPlans: BlcPlan[] = [];
       snapshot.forEach(d => {
         const data = d.data() as BlcPlan;
-        if (data && data.id && (!data.userId || data.userId === user.uid)) {
+        if (data && data.id) {
           cloudPlans.push(data);
         }
       });
@@ -168,7 +168,7 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
         const cloudPlans: BlcPlan[] = [];
         snapshot.forEach(d => {
           const data = d.data() as BlcPlan;
-          if (data && data.id && (!data.userId || data.userId === user.uid)) {
+          if (data && data.id) {
             cloudPlans.push(data);
           }
         });
@@ -340,9 +340,9 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   // 1. Loading State
   if (!authReady) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-white border border-neutral-200 rounded-2xl text-center space-y-4">
-        <Loader2 className="w-8 h-8 text-black animate-spin mx-auto" />
-        <p className="text-sm text-neutral-600">Verifying authorization status...</p>
+      <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-2xl text-center space-y-4">
+        <Loader2 className="w-8 h-8 text-black dark:text-white animate-spin mx-auto" />
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">Verifying authorization status...</p>
       </div>
     );
   }
@@ -350,21 +350,21 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   // 2. Unauthenticated State: Sign In Required
   if (!user) {
     return (
-      <div className="max-w-lg mx-auto my-12 sm:my-16 p-6 sm:p-8 bg-white border border-neutral-200 rounded-2xl text-center space-y-6">
-        <div className="w-12 h-12 rounded-xl bg-black text-white flex items-center justify-center mx-auto">
-          <Lock className="w-6 h-6 text-white" />
+      <div className="max-w-lg mx-auto my-12 sm:my-16 p-6 sm:p-8 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-2xl text-center space-y-6">
+        <div className="w-12 h-12 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6 text-white dark:text-black" />
         </div>
         <div className="space-y-2">
-          <h3 className="font-bold text-2xl text-black">
+          <h3 className="font-bold text-2xl text-black dark:text-white">
             Book Learning Circle Planner
           </h3>
-          <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed max-w-sm mx-auto">
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-sm mx-auto">
             Access to the BLC Session Planner is restricted. Please sign in with an authorized Google account to view and create learning circles.
           </p>
         </div>
 
         {authError && (
-          <div className="p-3 bg-neutral-100 border border-black rounded-lg text-xs text-black text-left">
+          <div className="p-3 bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white rounded-lg text-xs text-black dark:text-white text-left">
             {authError}
           </div>
         )}
@@ -373,12 +373,12 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
           type="button"
           onClick={signInWithGoogle}
           disabled={isSigningIn}
-          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-black hover:bg-neutral-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+          className="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
         >
           {isSigningIn ? (
-            <Loader2 className="w-4 h-4 animate-spin text-white" />
+            <Loader2 className="w-4 h-4 animate-spin text-black" />
           ) : (
-            <LogIn className="w-4 h-4 text-white" />
+            <LogIn className="w-4 h-4 text-black" />
           )}
           <span>{isSigningIn ? 'Signing in...' : 'Sign in with Google'}</span>
         </button>
@@ -389,24 +389,24 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   // 3. Authenticated but Unauthorized Account
   if (!isBlcAuthorized) {
     return (
-      <div className="max-w-lg mx-auto my-12 sm:my-16 p-6 sm:p-8 bg-white border border-black rounded-2xl text-center space-y-6">
-        <div className="w-12 h-12 rounded-xl bg-neutral-100 text-black flex items-center justify-center mx-auto border border-neutral-300">
-          <ShieldAlert className="w-6 h-6 text-black" />
+      <div className="max-w-lg mx-auto my-12 sm:my-16 p-6 sm:p-8 bg-white dark:bg-black border border-black dark:border-white rounded-2xl text-center space-y-6">
+        <div className="w-12 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white flex items-center justify-center mx-auto border border-neutral-300 dark:border-neutral-700">
+          <ShieldAlert className="w-6 h-6 text-black dark:text-white" />
         </div>
         <div className="space-y-2">
-          <h3 className="font-bold text-2xl text-black">
+          <h3 className="font-bold text-2xl text-black dark:text-white">
             Access Restricted
           </h3>
-          <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
-            The signed-in account <span className="font-semibold text-black">({user.email})</span> is not authorized to access the BLC Planner.
+          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+            The signed-in account <span className="font-semibold text-black dark:text-white">({user.email})</span> is not authorized to access the BLC Planner.
           </p>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
             If you manage reading circles under an authorized account, please switch accounts below.
           </p>
         </div>
 
         {authError && (
-          <div className="p-3 bg-neutral-100 border border-black rounded-lg text-xs text-black text-left">
+          <div className="p-3 bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white rounded-lg text-xs text-black dark:text-white text-left">
             {authError}
           </div>
         )}
@@ -416,17 +416,17 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
             type="button"
             onClick={signInWithGoogle}
             disabled={isSigningIn}
-            className="flex-1 min-h-[42px] py-2 px-3 rounded-xl bg-black hover:bg-neutral-800 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="flex-1 min-h-[42px] py-2 px-3 rounded-xl bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
-            <LogIn className="w-4 h-4 text-white" />
+            <LogIn className="w-4 h-4 text-black" />
             <span>Switch Google Account</span>
           </button>
           <button
             type="button"
             onClick={signOutUser}
-            className="min-h-[42px] py-2 px-4 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-black border border-neutral-300 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[42px] py-2 px-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-black dark:text-white border border-neutral-300 dark:border-neutral-700 text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-neutral-700" />
+            <LogOut className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -438,19 +438,19 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   const renderCloudErrorBanner = () => {
     if (!cloudError) return null;
     return (
-      <div className="mb-4 p-3.5 rounded-xl bg-neutral-100 border border-black flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-black">
+      <div className="mb-4 p-3.5 rounded-xl bg-neutral-100 dark:bg-neutral-900 border border-black dark:border-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-black dark:text-white">
         <div className="flex items-start gap-2 min-w-0">
-          <AlertCircle className="w-4 h-4 text-black shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 text-black dark:text-white shrink-0 mt-0.5" />
           <div className="min-w-0">
             <span className="font-semibold block">Could not load saved BLCs from Firebase</span>
-            <span className="text-[11px] text-neutral-700 break-words">{cloudError}</span>
+            <span className="text-[11px] text-neutral-700 dark:text-neutral-300 break-words">{cloudError}</span>
           </div>
         </div>
         <button
           type="button"
           onClick={manualRefreshCloud}
           disabled={isSyncingCloud}
-          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-black hover:bg-neutral-200 text-xs font-semibold text-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white dark:bg-black border border-black dark:border-white hover:bg-neutral-200 dark:hover:bg-neutral-800 text-xs font-semibold text-black dark:text-white flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin' : ''}`} />
           <span>Retry Load</span>
@@ -461,9 +461,9 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
 
   if ((!hasLoadedCloudOnce || isSyncingCloud) && plans.length === 0 && !isCreatingNew && !cloudError) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-white border border-neutral-200 rounded-2xl text-center space-y-4">
-        <Loader2 className="w-8 h-8 text-black animate-spin mx-auto" />
-        <p className="text-sm text-neutral-600">
+      <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-2xl text-center space-y-4">
+        <Loader2 className="w-8 h-8 text-black dark:text-white animate-spin mx-auto" />
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
           Loading your saved Book Learning Circles from database...
         </p>
       </div>
@@ -486,11 +486,11 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
       {renderCloudErrorBanner()}
 
       {/* Minimal Planner Bar (Circles + Actions) */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200">
+      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-black dark:border-white/25">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none touch-pan-x min-w-0">
           {plans.map(plan => {
             const isSelected = plan.id === activePlan.id;
@@ -503,17 +503,17 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
                   setSelectedPlanId(plan.id);
                   onSelectPlan?.(plan);
                 }}
-                className={`min-h-[40px] px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer ${
+                className={`min-h-[40px] px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer ${
                   isSelected
-                    ? 'bg-black text-white border-black'
-                    : 'bg-white text-black border-neutral-300 hover:border-black'
+                    ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                    : 'bg-white dark:bg-black text-black dark:text-white border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white'
                 }`}
               >
-                <BookMarked className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-neutral-500'}`} />
-                <span className="max-w-[160px] sm:max-w-[200px] truncate">{plan.bookTitle}</span>
+                <BookMarked className={`w-3.5 h-3.5 ${isSelected ? 'text-white dark:text-black' : 'text-neutral-500 dark:text-neutral-400'}`} />
+                <span className="max-w-[155px] sm:max-w-[200px] truncate">{plan.bookTitle}</span>
                 <span
                   className={`text-[11px] tabular-nums ${
-                    isSelected ? 'text-neutral-300' : 'text-neutral-500'
+                    isSelected ? 'text-neutral-300 dark:text-neutral-700' : 'text-neutral-500 dark:text-neutral-400'
                   }`}
                 >
                   {done}/{plan.sessions.length}
@@ -523,13 +523,13 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
           })}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={manualRefreshCloud}
             disabled={isSyncingCloud}
             title="Refresh saved circles"
-            className="min-h-[40px] px-3 rounded-lg border border-neutral-300 bg-white hover:border-black text-xs font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-xs font-semibold text-black dark:text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCloud ? 'animate-spin' : ''}`} />
             <span>Sync</span>
@@ -538,9 +538,9 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
           <button
             type="button"
             onClick={() => setIsCreatingNew(true)}
-            className="min-h-[40px] px-3.5 text-xs font-semibold text-white bg-black hover:bg-neutral-800 rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            className="min-h-[40px] px-3.5 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-white" />
+            <Plus className="w-3.5 h-3.5 text-black" />
             <span>New Circle</span>
           </button>
         </div>

@@ -291,7 +291,7 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
   };
 
   const getSlideBadgeStyle = (_type: string) => {
-    return 'bg-neutral-100 text-black border-neutral-300';
+    return 'bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border-neutral-300 dark:border-neutral-700';
   };
 
   const getSlideBadgeLabel = (type: string) => {
@@ -312,19 +312,19 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
   return (
     <div className="space-y-6 sm:space-y-8 animate-fadeIn">
       {/* Intro Header */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 md:p-8">
+      <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-6 md:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div>
-            <h2 className="text-xl sm:text-2xl md:text-3xl text-black font-bold tracking-tight flex flex-wrap items-center gap-2 sm:gap-3">
+            <h2 className="text-xl sm:text-2xl md:text-3xl text-black dark:text-white font-bold tracking-tight flex flex-wrap items-center gap-2 sm:gap-3">
               <span>Classical Solutions to Modern Problems</span>
               {isUrdu && (
-                <span className="text-xs font-normal text-black bg-neutral-100 border border-neutral-300 px-2.5 py-0.5 rounded-full font-urdu">
+                <span className="text-xs font-normal text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 px-2.5 py-0.5 rounded-full font-urdu">
                   اردو مواد
                 </span>
               )}
             </h2>
-            <p className="text-neutral-600 text-xs sm:text-sm md:text-base mt-2 max-w-2xl leading-relaxed">
-              Extracting authentic, grounded solutions from <span className="text-black font-medium">"{book.title}"</span> for contemporary society. Presented in carousel slide decks.
+            <p className="text-neutral-600 dark:text-neutral-400 text-xs sm:text-sm md:text-base mt-2 max-w-2xl leading-relaxed">
+              Extracting authentic, grounded solutions from <span className="text-black dark:text-white font-medium">"{book.title}"</span> for contemporary society. Presented in carousel slide decks.
             </p>
           </div>
 
@@ -332,19 +332,19 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
             <button
               onClick={handleCopyFullDeck}
               disabled={!activeRemedy}
-              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 border border-black"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-lg bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-black font-medium text-sm transition-colors flex items-center justify-center gap-2 border border-black dark:border-white"
             >
-              {copiedDeck ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4 text-white" />}
+              {copiedDeck ? <Check className="w-4 h-4 text-white dark:text-black" /> : <Copy className="w-4 h-4 text-white dark:text-black" />}
               <span>{copiedDeck ? 'Deck Copied!' : 'Copy Full Thread Text'}</span>
             </button>
           </div>
         </div>
 
         {/* Book Name & Study Circle Status Bar */}
-        <div className="mt-5 pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-5 pt-4 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5 shrink-0">
-              <BookMarked className="w-3.5 h-3.5 text-black" /> Book in Focus:
+            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5 shrink-0">
+              <BookMarked className="w-3.5 h-3.5 text-black dark:text-white" /> Book in Focus:
             </span>
             {isEditingBookTitle ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -352,12 +352,12 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   type="text"
                   value={editedBookTitle}
                   onChange={(e) => setEditedBookTitle(e.target.value)}
-                  className="bg-white border border-black rounded-lg px-2.5 py-1.5 text-xs text-black focus:outline-none min-w-[160px]"
+                  className="bg-white dark:bg-black border border-black dark:border-white rounded-lg px-2.5 py-1.5 text-xs text-black dark:text-white focus:outline-none min-w-[160px]"
                   autoFocus
                 />
                 <button
                   onClick={handleSaveBookTitle}
-                  className="min-h-[32px] px-2.5 py-1 bg-black hover:bg-neutral-800 text-white font-bold rounded-lg text-xs"
+                  className="min-h-[32px] px-2.5 py-1 bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-black font-bold rounded-lg text-xs"
                 >
                   Save
                 </button>
@@ -366,19 +366,19 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                     setIsEditingBookTitle(false);
                     setEditedBookTitle(book.title);
                   }}
-                  className="min-h-[32px] px-2 py-1 text-neutral-600 hover:text-black text-xs"
+                  className="min-h-[32px] px-2 py-1 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white text-xs"
                 >
                   Cancel
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-black font-bold text-xs sm:text-sm bg-neutral-100 px-2.5 py-0.5 rounded-md border border-neutral-200 truncate max-w-[220px] sm:max-w-none">
+                <span className="text-black dark:text-white font-bold text-xs sm:text-sm bg-neutral-100 dark:bg-neutral-900 px-2.5 py-0.5 rounded-md border border-neutral-200 dark:border-neutral-800 truncate max-w-[220px] sm:max-w-none">
                   "{book.title}"
                 </span>
                 <button
                   onClick={() => setIsEditingBookTitle(true)}
-                  className="min-h-[32px] min-w-[32px] flex items-center justify-center p-1 text-neutral-500 hover:text-black transition-colors shrink-0"
+                  className="min-h-[32px] min-w-[32px] flex items-center justify-center p-1 text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors shrink-0"
                   title="Change Book Name"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
@@ -387,17 +387,17 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
             )}
           </div>
 
-          <div className="text-[11px] text-neutral-600 flex items-center gap-1.5 bg-neutral-50 px-3 py-1 rounded-full border border-neutral-200">
-            <span className="w-1.5 h-1.5 rounded-full bg-black shrink-0" />
+          <div className="text-[11px] text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5 bg-neutral-50 dark:bg-neutral-950 px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-800">
+            <span className="w-1.5 h-1.5 rounded-full bg-black dark:bg-white shrink-0" />
             <span>Remedy slides cite TWL study circles</span>
           </div>
         </div>
 
         {/* Category Filters */}
         {categories.length > 1 && (
-          <div className="flex items-center gap-2 mt-5 pt-5 border-t border-neutral-200 overflow-x-auto pb-1 scrollbar-none touch-pan-x">
-            <span className="text-xs font-semibold text-neutral-600 uppercase tracking-wider mr-1 sm:mr-2 flex items-center gap-1 shrink-0">
-              <Layers className="w-3.5 h-3.5 text-black" /> Categories:
+          <div className="flex items-center gap-2 mt-5 pt-5 border-t border-neutral-200 dark:border-neutral-800 overflow-x-auto pb-1 scrollbar-none touch-pan-x">
+            <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400 uppercase tracking-wider mr-1 sm:mr-2 flex items-center gap-1 shrink-0">
+              <Layers className="w-3.5 h-3.5 text-black dark:text-white" /> Categories:
             </span>
             {categories.map(cat => (
               <button
@@ -405,8 +405,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                 onClick={() => setSelectedCategory(cat)}
                 className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap capitalize shrink-0 border ${
                   selectedCategory === cat
-                    ? 'bg-black text-white border-black'
-                    : 'bg-white text-neutral-600 hover:text-black border-neutral-200'
+                    ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                    : 'bg-white dark:bg-black text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                 }`}
               >
                 {cat === 'all' ? 'All Remedies' : cat}
@@ -421,8 +421,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
         {/* Left Column: Remedy Selector List & Custom Query */}
         <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-2">
-              <Lightbulb className="w-4 h-4 text-black" />
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-2">
+              <Lightbulb className="w-4 h-4 text-black dark:text-white" />
               <span>Extracted Remedies ({filteredRemedies.length})</span>
             </h3>
           </div>
@@ -439,30 +439,30 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   }}
                   className={`p-4 rounded-xl border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-white border-black ring-1 ring-black'
-                      : 'bg-white border-neutral-200 hover:border-neutral-400'
+                      ? 'bg-white dark:bg-black border-black dark:border-white ring-1 ring-black dark:ring-white'
+                      : 'bg-white dark:bg-black border-neutral-200 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-neutral-100 text-black text-[11px] font-medium border border-neutral-200">
+                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white text-[11px] font-medium border border-neutral-200 dark:border-neutral-800">
                       {remedy.category}
                     </span>
-                    <span className="text-[11px] text-neutral-500 font-mono">
+                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono">
                       {remedy.slides.length} slides
                     </span>
                   </div>
 
-                  <h4 className="text-black font-semibold text-base mt-2.5 line-clamp-1">
+                  <h4 className="text-black dark:text-white font-semibold text-base mt-2.5 line-clamp-1">
                     {remedy.problemTitle}
                   </h4>
 
-                  <p className="text-neutral-600 text-xs mt-1 line-clamp-2">
+                  <p className="text-neutral-600 dark:text-neutral-400 text-xs mt-1 line-clamp-2">
                     "{remedy.questionHook}"
                   </p>
 
                   {remedy.isMisconceptionFix && (
-                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-black bg-neutral-100 px-2 py-1 rounded border border-neutral-200">
-                      <ShieldCheck className="w-3 h-3 text-black shrink-0" />
+                    <div className="mt-2.5 flex items-center gap-1.5 text-[11px] text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 px-2 py-1 rounded border border-neutral-200 dark:border-neutral-800">
+                      <ShieldCheck className="w-3 h-3 text-black dark:text-white shrink-0" />
                       <span className="truncate">Clears Societal Misconception</span>
                     </div>
                   )}
@@ -471,24 +471,24 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
             })}
 
             {filteredRemedies.length === 0 && (
-              <div className="text-center py-8 bg-neutral-50 rounded-xl border border-neutral-200 text-neutral-600 text-sm">
+              <div className="text-center py-8 bg-neutral-50 dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 text-sm">
                 No remedies found for this category.
               </div>
             )}
           </div>
 
           {/* Custom Remedy Query Form */}
-          <div className="bg-white border border-neutral-200 rounded-xl p-4 mt-6">
-            <h4 className="text-xs font-semibold text-black uppercase tracking-wider flex items-center gap-1.5 mb-2">
-              <Sparkles className="w-3.5 h-3.5 text-black" />
+          <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 mt-6">
+            <h4 className="text-xs font-semibold text-black dark:text-white uppercase tracking-wider flex items-center gap-1.5 mb-2">
+              <Sparkles className="w-3.5 h-3.5 text-black dark:text-white" />
               <span>Query Custom Societal Problem</span>
             </h4>
-            <p className="text-neutral-600 text-xs mb-3">
+            <p className="text-neutral-600 dark:text-neutral-400 text-xs mb-3">
               Ask Wisdom Reader to extract classical solutions for a specific modern issue from this manuscript.
             </p>
             <form onSubmit={handleExtractCustomRemedy} className="space-y-3">
               <div>
-                <label className="block text-[11px] font-medium text-black mb-1">
+                <label className="block text-[11px] font-medium text-black dark:text-white mb-1">
                   Book Name to Reference in Slides:
                 </label>
                 <input
@@ -496,12 +496,12 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   value={remedyBookTitle}
                   onChange={(e) => setRemedyBookTitle(e.target.value)}
                   placeholder="e.g. The Muqaddimah, Revival of the Religious Sciences..."
-                  className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-2 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                  className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-black mb-1">
+                <label className="block text-[11px] font-medium text-black dark:text-white mb-1">
                   Modern Societal Issue or Topic:
                 </label>
                 <input
@@ -509,27 +509,27 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   value={customQuery}
                   onChange={(e) => setCustomQuery(e.target.value)}
                   placeholder="e.g. Political polarization, Career burnout..."
-                  className="w-full bg-white border border-neutral-300 rounded-lg px-3 py-2 text-xs text-black placeholder-neutral-400 focus:outline-none focus:border-black"
+                  className="w-full bg-white dark:bg-black border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs text-black dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-black dark:focus:border-white"
                 />
               </div>
 
               {extractError && (
-                <p className="text-black bg-neutral-100 border border-neutral-300 rounded p-2 text-xs">{extractError}</p>
+                <p className="text-black dark:text-white bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded p-2 text-xs">{extractError}</p>
               )}
 
               <button
                 type="submit"
                 disabled={isExtracting || !customQuery.trim()}
-                className="w-full min-h-[40px] py-2 bg-black hover:bg-neutral-800 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2"
+                className="w-full min-h-[40px] py-2 bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 disabled:opacity-50 text-white dark:text-black rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-2"
               >
                 {isExtracting ? (
                   <>
-                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <div className="w-3 h-3 border-2 border-white dark:border-black border-t-transparent rounded-full animate-spin" />
                     <span>Extracting Carousel...</span>
                   </>
                 ) : (
                   <>
-                    <Search className="w-3.5 h-3.5 text-white" />
+                    <Search className="w-3.5 h-3.5 text-white dark:text-black" />
                     <span>Generate Carousel Remedy</span>
                   </>
                 )}
@@ -543,14 +543,14 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
           {activeRemedy ? (
             <div className="space-y-4">
               {/* View Mode Toggle Header */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 bg-white border border-neutral-200 rounded-xl p-3 sm:px-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 sm:px-4">
                 <div className="grid grid-cols-2 sm:flex items-center gap-2">
                   <button
                     onClick={() => setViewMode('carousel')}
                     className={`min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 border ${
                       viewMode === 'carousel'
-                        ? 'bg-black text-white border-black'
-                        : 'bg-neutral-50 text-neutral-600 hover:text-black border-neutral-200'
+                        ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                        : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                     }`}
                   >
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -561,8 +561,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                     onClick={() => setViewMode('analytical')}
                     className={`min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 border ${
                       viewMode === 'analytical'
-                        ? 'bg-black text-white border-black'
-                        : 'bg-neutral-50 text-neutral-600 hover:text-black border-neutral-200'
+                        ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
+                        : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                     }`}
                   >
                     <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -571,7 +571,7 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                 </div>
 
                 {viewMode === 'carousel' && (
-                  <span className="self-start sm:self-auto text-xs font-mono bg-neutral-100 px-2.5 py-1 rounded-md border border-neutral-200 text-black">
+                  <span className="self-start sm:self-auto text-xs font-mono bg-neutral-100 dark:bg-neutral-900 px-2.5 py-1 rounded-md border border-neutral-200 dark:border-neutral-800 text-black dark:text-white">
                     Slide {String(activeSlideIndex + 1).padStart(2, '0')} / {String(activeRemedy.slides.length).padStart(2, '0')}
                   </span>
                 )}
@@ -580,16 +580,16 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
               {viewMode === 'carousel' ? (
                 <>
                   {/* Levels of Intervention Quick Jump Bar */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none touch-pan-x text-[11px] bg-white p-2.5 px-3 rounded-xl border border-neutral-200">
-                    <span className="text-neutral-600 font-semibold uppercase tracking-wider text-[10px] mr-1 flex items-center gap-1">
-                      <Target className="w-3.5 h-3.5 text-black" /> Levels:
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none touch-pan-x text-[11px] bg-white dark:bg-black p-2.5 px-3 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <span className="text-neutral-600 dark:text-neutral-400 font-semibold uppercase tracking-wider text-[10px] mr-1 flex items-center gap-1">
+                      <Target className="w-3.5 h-3.5 text-black dark:text-white" /> Levels:
                     </span>
                     <button
                       onClick={() => setActiveSlideIndex(0)}
                       className={`px-2.5 py-1 rounded-lg border text-xs transition-colors whitespace-nowrap ${
                         activeSlideIndex === 0
-                          ? 'bg-black text-white border-black font-semibold'
-                          : 'bg-neutral-50 text-neutral-600 hover:text-black border-neutral-200'
+                          ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white font-semibold'
+                          : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                       }`}
                     >
                       Slide 1
@@ -603,8 +603,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                         }}
                         className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                           activeRemedy.slides[activeSlideIndex]?.type === 'intervention_individual' || activeRemedy.slides[activeSlideIndex]?.interventionLevel === 'individual'
-                            ? 'bg-black text-white border-black font-semibold'
-                            : 'bg-neutral-50 text-neutral-600 hover:text-black border-neutral-200'
+                            ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white font-semibold'
+                            : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                         }`}
                       >
                         <User className="w-3 h-3" />
@@ -620,8 +620,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                         }}
                         className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                           activeRemedy.slides[activeSlideIndex]?.type === 'intervention_community' || activeRemedy.slides[activeSlideIndex]?.interventionLevel === 'community'
-                            ? 'bg-black text-white border-black font-semibold'
-                            : 'bg-neutral-50 text-neutral-600 hover:text-black border-neutral-200'
+                            ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white font-semibold'
+                            : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                         }`}
                       >
                         <Users className="w-3 h-3" />
@@ -637,8 +637,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                         }}
                         className={`px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                           activeRemedy.slides[activeSlideIndex]?.type === 'intervention_institutional' || activeRemedy.slides[activeSlideIndex]?.interventionLevel === 'institutional'
-                            ? 'bg-black text-white border-black font-semibold'
-                            : 'bg-neutral-50 text-neutral-600 hover:text-black border-neutral-200'
+                            ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white font-semibold'
+                            : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border-neutral-200 dark:border-neutral-800'
                         }`}
                       >
                         <Building2 className="w-3 h-3" />
@@ -648,7 +648,7 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   </div>
 
                   {/* Carousel Card Container */}
-                  <div className="relative bg-white border border-black rounded-xl overflow-hidden p-4 sm:p-6 md:p-8 min-h-[380px] sm:min-h-[460px] flex flex-col justify-between group">
+                  <div className="relative bg-white dark:bg-black border border-black dark:border-white rounded-xl overflow-hidden p-4 sm:p-6 md:p-8 min-h-[380px] sm:min-h-[460px] flex flex-col justify-between group">
                     
                     {/* Top Segment Progress Bar */}
                     <div className="flex gap-1.5 mb-6">
@@ -656,14 +656,14 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                         <button
                           key={idx}
                           onClick={() => setActiveSlideIndex(idx)}
-                          className="h-1 flex-1 rounded-full overflow-hidden bg-neutral-200 hover:bg-neutral-300 transition-colors cursor-pointer"
+                          className="h-1 flex-1 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors cursor-pointer"
                         >
                           <div
                             className={`h-full transition-all duration-300 ${
                               idx === activeSlideIndex
-                                ? 'bg-black'
+                                ? 'bg-black dark:bg-white'
                                 : idx < activeSlideIndex
-                                ? 'bg-neutral-500'
+                                ? 'bg-neutral-500 dark:bg-neutral-400'
                                 : 'bg-transparent'
                             }`}
                           />
@@ -678,14 +678,14 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                           {getSlideBadgeLabel(activeRemedy.slides[activeSlideIndex]?.type)}
                         </span>
                         {containsTwlCircleAttribution(activeRemedy.slides[activeSlideIndex]?.content) && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black text-white flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-white" />
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-black dark:bg-white text-white dark:text-black flex items-center gap-1">
+                            <Sparkles className="w-3 h-3 text-white dark:text-black" />
                             <span>TWL Circle Citation</span>
                           </span>
                         )}
                       </div>
 
-                      <span className="text-xs text-neutral-600">
+                      <span className="text-xs text-neutral-600 dark:text-neutral-400">
                         {book.title}
                       </span>
                     </div>
@@ -701,17 +701,17 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                         <div className="my-auto py-6 space-y-4">
                           <h3
                             dir={isUrdu ? 'rtl' : 'ltr'}
-                            className={`text-black text-xl md:text-2xl font-bold tracking-tight ${
+                            className={`text-black dark:text-white text-xl md:text-2xl font-bold tracking-tight ${
                               isUrdu ? 'font-urdu text-right leading-loose' : 'text-left'
                             }`}
                           >
                             {slideTitle}
                           </h3>
 
-                          <div className="border border-neutral-200 bg-neutral-50 rounded-xl p-4 md:p-5 border-l-4 border-l-black">
+                          <div className="border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 rounded-xl p-4 md:p-5 border-l-4 border-l-black dark:border-l-white">
                             <p
                               dir={isUrdu ? 'rtl' : 'ltr'}
-                              className={`text-black text-base md:text-lg leading-relaxed ${
+                              className={`text-black dark:text-white text-base md:text-lg leading-relaxed ${
                                 isUrdu ? 'font-urdu text-right leading-loose' : 'text-left'
                               }`}
                             >
@@ -721,17 +721,17 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
 
                           {/* Specific Actionable Steps */}
                           {activeRemedy.slides[activeSlideIndex]?.actionableSteps && activeRemedy.slides[activeSlideIndex].actionableSteps!.length > 0 && (
-                            <div className="mt-4 pt-3 border-t border-neutral-200 space-y-2">
-                              <div className="text-[11px] font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-black" />
+                            <div className="mt-4 pt-3 border-t border-neutral-200 dark:border-neutral-800 space-y-2">
+                              <div className="text-[11px] font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-black dark:text-white" />
                                 <span>Specific Actionable Steps</span>
                               </div>
                               <div className="space-y-1.5">
                                 {activeRemedy.slides[activeSlideIndex].actionableSteps!.map((step, sIdx) => {
                                   const stepText = isUrdu ? translateParagraphToUrdu(step) : step;
                                   return (
-                                    <div key={sIdx} className="flex items-start gap-2 bg-neutral-50 px-3 py-2 rounded-lg border border-neutral-200 text-xs text-black">
-                                      <span className="w-4 h-4 rounded-full bg-black text-white text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
+                                    <div key={sIdx} className="flex items-start gap-2 bg-neutral-50 dark:bg-neutral-950 px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 text-xs text-black dark:text-white">
+                                      <span className="w-4 h-4 rounded-full bg-black dark:bg-white text-white dark:text-black text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
                                         {sIdx + 1}
                                       </span>
                                       <span dir={isUrdu ? 'rtl' : 'ltr'} className={`leading-relaxed flex-1 ${isUrdu ? 'font-urdu text-right' : 'text-left'}`}>
@@ -745,7 +745,7 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                           )}
 
                           {activeRemedy.slides[activeSlideIndex]?.quoteRef && (
-                            <p className="text-xs text-neutral-600 border-l-2 border-neutral-400 pl-3 py-0.5">
+                            <p className="text-xs text-neutral-600 dark:text-neutral-400 border-l-2 border-neutral-400 dark:border-neutral-600 pl-3 py-0.5">
                               Ref: {activeRemedy.slides[activeSlideIndex].quoteRef}
                             </p>
                           )}
@@ -754,9 +754,9 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                     })()}
 
                     {/* Slide Card Footer & Nav */}
-                    <div className="pt-6 border-t border-neutral-200 flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-xs text-neutral-600">
-                        <span className="w-2 h-2 rounded-full bg-black" />
+                    <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-400">
+                        <span className="w-2 h-2 rounded-full bg-black dark:bg-white" />
                         <span>{t.wisdomLounge} · {book.author}</span>
                       </div>
 
@@ -764,7 +764,7 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                       <div className="flex items-center gap-2">
                         <button
                           onClick={handlePrevSlide}
-                          className="min-h-[40px] min-w-[40px] p-2 rounded-lg bg-white hover:bg-neutral-100 text-black border border-neutral-300 transition-colors flex items-center justify-center"
+                          className="min-h-[40px] min-w-[40px] p-2 rounded-lg bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 text-black dark:text-white border border-neutral-300 dark:border-neutral-700 transition-colors flex items-center justify-center"
                           title={t.btnPrevSlide}
                         >
                           <ChevronLeft className={`w-5 h-5 ${isUrdu ? 'rotate-180' : ''}`} />
@@ -772,38 +772,38 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
 
                         <button
                           onClick={handleNextSlide}
-                          className="min-h-[40px] min-w-[40px] p-2 rounded-lg bg-black hover:bg-neutral-800 text-white font-bold border border-black transition-colors flex items-center justify-center"
+                          className="min-h-[40px] min-w-[40px] p-2 rounded-lg bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-black font-bold border border-black dark:border-white transition-colors flex items-center justify-center"
                           title={t.btnNextSlide}
                         >
-                          <ChevronRight className={`w-5 h-5 text-white ${isUrdu ? 'rotate-180' : ''}`} />
+                          <ChevronRight className={`w-5 h-5 text-white dark:text-black ${isUrdu ? 'rotate-180' : ''}`} />
                         </button>
                       </div>
                     </div>
                   </div>
 
                   {/* Bottom Action bar for current slide */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white border border-neutral-200 rounded-xl p-3 sm:px-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 sm:px-4">
                     <div className="flex items-center gap-2 flex-wrap">
                       {containsTwlCircleAttribution(activeRemedy.slides[activeSlideIndex]?.content) ? (
                         <button
                           onClick={handleCycleSlideAttribution}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-black text-xs font-medium flex items-center gap-1.5 transition-colors"
                           title="Rotate phrasing format"
                         >
-                          <RotateCw className="w-3.5 h-3.5 text-white" />
+                          <RotateCw className="w-3.5 h-3.5 text-white dark:text-black" />
                           <span>{isUrdu ? `حلقہ کا فکری جملہ بدلیں (${((variationCycleCount - 1) % 10) + 1}/10)` : `Vary Circle Phrasing (${((variationCycleCount - 1) % 10) + 1}/10)`}</span>
                         </button>
                       ) : (
                         <button
                           onClick={() => handleEmbedCircleAttribution(activeSlideIndex)}
-                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-black text-xs font-medium border border-neutral-300 flex items-center gap-1.5 transition-colors"
+                          className="min-h-[38px] px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-black dark:text-white text-xs font-medium border border-neutral-300 dark:border-neutral-700 flex items-center gap-1.5 transition-colors"
                           title="Incorporate TWL Circle Learning into this slide"
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-black" />
+                          <Sparkles className="w-3.5 h-3.5 text-black dark:text-white" />
                           <span>{isUrdu ? 'ٹی ڈبلیو ایل حلقہ کا حوالہ شامل کریں' : 'Embed TWL Circle Learning'}</span>
                         </button>
                       )}
-                      <span className="text-xs text-neutral-600">
+                      <span className="text-xs text-neutral-600 dark:text-neutral-400">
                         {containsTwlCircleAttribution(activeRemedy.slides[activeSlideIndex]?.content)
                           ? (isUrdu ? `کتاب "${book.title}" کا ٹی ڈبلیو ایل حوالہ شامل ہے` : `Features dynamic circle attribution to "${book.title}"`)
                           : (isUrdu ? 'حلقہ کا عمیق فکری تاثر شامل کرنے کے لیے کلک کریں' : 'Click to add varied circle reflection')}
@@ -812,78 +812,78 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
 
                     <button
                       onClick={handleCopyCurrentSlide}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-white hover:bg-neutral-100 text-black text-xs font-medium transition-colors flex items-center justify-center gap-2 border border-neutral-300 shrink-0"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 text-black dark:text-white text-xs font-medium transition-colors flex items-center justify-center gap-2 border border-neutral-300 dark:border-neutral-700 shrink-0"
                     >
-                      {copiedSlide ? <Check className="w-3.5 h-3.5 text-black" /> : <Copy className="w-3.5 h-3.5 text-black" />}
+                      {copiedSlide ? <Check className="w-3.5 h-3.5 text-black dark:text-white" /> : <Copy className="w-3.5 h-3.5 text-black dark:text-white" />}
                       <span>{copiedSlide ? (isUrdu ? 'سلائیڈ کاپی ہو گئی!' : 'Slide Copied!') : t.btnCopySlide}</span>
                     </button>
                   </div>
                 </>
               ) : (
                 /* Book-to-Remedy Analytical Breakdown View */
-                <div className="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
+                <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
                   <div>
-                    <h3 className="text-xl text-black font-bold">{activeRemedy.problemTitle}</h3>
-                    <p className="text-neutral-600 text-xs mt-1">"{activeRemedy.questionHook}"</p>
+                    <h3 className="text-xl text-black dark:text-white font-bold">{activeRemedy.problemTitle}</h3>
+                    <p className="text-neutral-600 dark:text-neutral-400 text-xs mt-1">"{activeRemedy.questionHook}"</p>
                   </div>
 
                   {/* 1. Problem Analysis */}
-                  <div className="space-y-2 bg-neutral-50 p-4 rounded-xl border border-neutral-200">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                      <HelpCircle className="w-3.5 h-3.5 text-black" /> 1. Problem Analysis & Root Cause
+                  <div className="space-y-2 bg-neutral-50 dark:bg-neutral-950 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                      <HelpCircle className="w-3.5 h-3.5 text-black dark:text-white" /> 1. Problem Analysis & Root Cause
                     </h4>
-                    <p className="text-neutral-800 text-xs md:text-sm leading-relaxed">
+                    <p className="text-neutral-800 dark:text-neutral-200 text-xs md:text-sm leading-relaxed">
                       {activeRemedy.problemAnalysis || `Analyzing the underlying societal symptoms versus structural causes behind "${activeRemedy.problemTitle}". Distinguishing surface friction from deeper structural drivers.`}
                     </p>
                   </div>
 
                   {/* 2. Source Contribution */}
-                  <div className="space-y-2 bg-neutral-50 p-4 rounded-xl border border-neutral-200">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-black" /> 2. Source Contribution ({book.title} by {book.author})
+                  <div className="space-y-2 bg-neutral-50 dark:bg-neutral-950 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5 text-black dark:text-white" /> 2. Source Contribution ({book.title} by {book.author})
                     </h4>
-                    <p className="text-neutral-800 text-xs md:text-sm leading-relaxed">
+                    <p className="text-neutral-800 dark:text-neutral-200 text-xs md:text-sm leading-relaxed">
                       {activeRemedy.sourceContribution || `Grounded interpretation of what "${book.title}" establishes regarding this issue, preserving authorial intent and intellectual fidelity.`}
                     </p>
                   </div>
 
                   {/* 3. Reasoning Connection */}
-                  <div className="space-y-2 bg-neutral-50 p-4 rounded-xl border border-neutral-200">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                      <Lightbulb className="w-3.5 h-3.5 text-black" /> 3. Reasoning Connection
+                  <div className="space-y-2 bg-neutral-50 dark:bg-neutral-950 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                      <Lightbulb className="w-3.5 h-3.5 text-black dark:text-white" /> 3. Reasoning Connection
                     </h4>
-                    <p className="text-neutral-800 text-xs md:text-sm leading-relaxed">
+                    <p className="text-neutral-800 dark:text-neutral-200 text-xs md:text-sm leading-relaxed">
                       {activeRemedy.reasoningConnection || `Bridging the classical text's core principles directly to contemporary conditions without inflating the issue or forcing unwarranted conclusions.`}
                     </p>
                   </div>
 
                   {/* Multi-Level Intervention Strategy: Individual, Community, Institutional */}
                   {activeRemedy.levelsOfIntervention && (
-                    <div className="space-y-4 bg-white p-5 rounded-xl border border-black">
+                    <div className="space-y-4 bg-white dark:bg-black p-5 rounded-xl border border-black dark:border-white">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                          <Target className="w-4 h-4 text-black" /> Multi-Level Intervention Framework
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                          <Target className="w-4 h-4 text-black dark:text-white" /> Multi-Level Intervention Framework
                         </h4>
-                        <span className="text-[11px] text-black font-mono bg-neutral-100 px-2.5 py-0.5 rounded border border-neutral-200 w-fit">
+                        <span className="text-[11px] text-black dark:text-white font-mono bg-neutral-100 dark:bg-neutral-900 px-2.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-800 w-fit">
                           Individual · Community · Institutional
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {/* 1. Individual Level */}
-                        <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                        <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
                           <div>
-                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black mb-2">
-                              <User className="w-3.5 h-3.5 text-black" />
+                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black dark:text-white mb-2">
+                              <User className="w-3.5 h-3.5 text-black dark:text-white" />
                               <span>1. Individual Level</span>
                             </div>
-                            <h5 className="text-xs font-bold text-black leading-snug">
+                            <h5 className="text-xs font-bold text-black dark:text-white leading-snug">
                               {activeRemedy.levelsOfIntervention.individual.title}
                             </h5>
                             <ul className="space-y-2 mt-3">
                               {activeRemedy.levelsOfIntervention.individual.actions.map((act, idx) => (
-                                <li key={idx} className="flex items-start gap-2 text-xs text-neutral-800">
-                                  <span className="w-4 h-4 rounded-full bg-black text-white text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
+                                <li key={idx} className="flex items-start gap-2 text-xs text-neutral-800 dark:text-neutral-200">
+                                  <span className="w-4 h-4 rounded-full bg-black dark:bg-white text-white dark:text-black text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
                                     {idx + 1}
                                   </span>
                                   <span className="leading-snug">{act}</span>
@@ -891,26 +891,26 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                               ))}
                             </ul>
                           </div>
-                          <div className="pt-2 border-t border-neutral-200 text-[11px] text-neutral-600">
-                            <span className="text-black font-semibold uppercase text-[10px] tracking-wider block mb-0.5">Mechanism</span>
+                          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 text-[11px] text-neutral-600 dark:text-neutral-400">
+                            <span className="text-black dark:text-white font-semibold uppercase text-[10px] tracking-wider block mb-0.5">Mechanism</span>
                             <p className="leading-snug">{activeRemedy.levelsOfIntervention.individual.mechanism}</p>
                           </div>
                         </div>
 
                         {/* 2. Community Level */}
-                        <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                        <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
                           <div>
-                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black mb-2">
-                              <Users className="w-3.5 h-3.5 text-black" />
+                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black dark:text-white mb-2">
+                              <Users className="w-3.5 h-3.5 text-black dark:text-white" />
                               <span>2. Community Level</span>
                             </div>
-                            <h5 className="text-xs font-bold text-black leading-snug">
+                            <h5 className="text-xs font-bold text-black dark:text-white leading-snug">
                               {activeRemedy.levelsOfIntervention.community.title}
                             </h5>
                             <ul className="space-y-2 mt-3">
                               {activeRemedy.levelsOfIntervention.community.actions.map((act, idx) => (
-                                <li key={idx} className="flex items-start gap-2 text-xs text-neutral-800">
-                                  <span className="w-4 h-4 rounded-full bg-black text-white text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
+                                <li key={idx} className="flex items-start gap-2 text-xs text-neutral-800 dark:text-neutral-200">
+                                  <span className="w-4 h-4 rounded-full bg-black dark:bg-white text-white dark:text-black text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
                                     {idx + 1}
                                   </span>
                                   <span className="leading-snug">{act}</span>
@@ -918,26 +918,26 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                               ))}
                             </ul>
                           </div>
-                          <div className="pt-2 border-t border-neutral-200 text-[11px] text-neutral-600">
-                            <span className="text-black font-semibold uppercase text-[10px] tracking-wider block mb-0.5">Mechanism</span>
+                          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 text-[11px] text-neutral-600 dark:text-neutral-400">
+                            <span className="text-black dark:text-white font-semibold uppercase text-[10px] tracking-wider block mb-0.5">Mechanism</span>
                             <p className="leading-snug">{activeRemedy.levelsOfIntervention.community.mechanism}</p>
                           </div>
                         </div>
 
                         {/* 3. Institutional Level */}
-                        <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                        <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
                           <div>
-                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black mb-2">
-                              <Building2 className="w-3.5 h-3.5 text-black" />
+                            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-black dark:text-white mb-2">
+                              <Building2 className="w-3.5 h-3.5 text-black dark:text-white" />
                               <span>3. Institutional Level</span>
                             </div>
-                            <h5 className="text-xs font-bold text-black leading-snug">
+                            <h5 className="text-xs font-bold text-black dark:text-white leading-snug">
                               {activeRemedy.levelsOfIntervention.institutional.title}
                             </h5>
                             <ul className="space-y-2 mt-3">
                               {activeRemedy.levelsOfIntervention.institutional.actions.map((act, idx) => (
-                                <li key={idx} className="flex items-start gap-2 text-xs text-neutral-800">
-                                  <span className="w-4 h-4 rounded-full bg-black text-white text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
+                                <li key={idx} className="flex items-start gap-2 text-xs text-neutral-800 dark:text-neutral-200">
+                                  <span className="w-4 h-4 rounded-full bg-black dark:bg-white text-white dark:text-black text-[10px] font-mono flex items-center justify-center shrink-0 mt-0.5">
                                     {idx + 1}
                                   </span>
                                   <span className="leading-snug">{act}</span>
@@ -945,8 +945,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                               ))}
                             </ul>
                           </div>
-                          <div className="pt-2 border-t border-neutral-200 text-[11px] text-neutral-600">
-                            <span className="text-black font-semibold uppercase text-[10px] tracking-wider block mb-0.5">Mechanism</span>
+                          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 text-[11px] text-neutral-600 dark:text-neutral-400">
+                            <span className="text-black dark:text-white font-semibold uppercase text-[10px] tracking-wider block mb-0.5">Mechanism</span>
                             <p className="leading-snug">{activeRemedy.levelsOfIntervention.institutional.mechanism}</p>
                           </div>
                         </div>
@@ -955,9 +955,9 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   )}
 
                   {/* 4. Practical Action Steps */}
-                  <div className="space-y-3 bg-neutral-50 p-4 rounded-xl border border-neutral-200">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-black" /> 4. Practical Action Steps
+                  <div className="space-y-3 bg-neutral-50 dark:bg-neutral-950 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-black dark:text-white" /> 4. Practical Action Steps
                     </h4>
                     <ul className="space-y-2">
                       {(activeRemedy.actionSteps && activeRemedy.actionSteps.length > 0 ? activeRemedy.actionSteps : [
@@ -965,8 +965,8 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                         'Establish localized mutual responsibility or practice boundaries.',
                         'Evaluate results against concrete observable outcomes rather than abstract ideals.'
                       ]).map((step, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-xs md:text-sm text-neutral-800">
-                          <span className="w-5 h-5 rounded-full bg-black text-white font-mono text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                        <li key={idx} className="flex items-start gap-2 text-xs md:text-sm text-neutral-800 dark:text-neutral-200">
+                          <span className="w-5 h-5 rounded-full bg-black dark:bg-white text-white dark:text-black font-mono text-[11px] flex items-center justify-center shrink-0 mt-0.5">
                             {idx + 1}
                           </span>
                           <span>{step}</span>
@@ -976,11 +976,11 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
                   </div>
 
                   {/* 5. Limitations & Intellectual Honesty */}
-                  <div className="space-y-2 bg-neutral-50 p-4 rounded-xl border border-neutral-200">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black flex items-center gap-1.5">
-                      <ShieldCheck className="w-3.5 h-3.5 text-black" /> 5. Limitations & Trade-offs
+                  <div className="space-y-2 bg-neutral-50 dark:bg-neutral-950 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-black dark:text-white" /> 5. Limitations & Trade-offs
                     </h4>
-                    <p className="text-neutral-800 text-xs md:text-sm leading-relaxed">
+                    <p className="text-neutral-800 dark:text-neutral-200 text-xs md:text-sm leading-relaxed">
                       {activeRemedy.limitations || 'This proposal offers a principled guide rather than a guaranteed political fix. Implementation requires local adaptation and careful awareness of trade-offs.'}
                     </p>
                   </div>
@@ -988,18 +988,18 @@ export const ModernRemediesView: React.FC<ModernRemediesViewProps> = ({ book, on
               )}
 
               {/* Takeaway Summary Box */}
-              <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4">
-                <h4 className="text-xs font-semibold text-black uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-black" />
+              <div className="bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl p-4">
+                <h4 className="text-xs font-semibold text-black dark:text-white uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-black dark:text-white" />
                   <span>Key Remedy Takeaway</span>
                 </h4>
-                <p className="text-neutral-800 text-xs leading-relaxed">
+                <p className="text-neutral-800 dark:text-neutral-200 text-xs leading-relaxed">
                   {activeRemedy.keyTakeawaySummary}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="text-center py-16 bg-neutral-50 rounded-xl border border-neutral-200 text-neutral-600">
+            <div className="text-center py-16 bg-neutral-50 dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400">
               Select a remedy to view its analysis and slide deck.
             </div>
           )}

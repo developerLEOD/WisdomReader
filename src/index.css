@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
   font-family: 'Jameel Noori Nastaliq';
@@ -20,6 +21,10 @@
   }
   .font-urdu {
     font-family: 'Jameel Noori Nastaliq', 'Noto Nastaliq Urdu', 'Amiri', serif;
+    font-weight: 400;
+    line-height: 2.25;
+    word-spacing: 0.06em;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
   .font-arabic {
     font-family: 'Amiri', 'Noto Nastaliq Urdu', serif;
@@ -27,8 +32,14 @@
   .bg-paper-grain {
     background-color: #FFFFFF;
   }
+  html.dark .bg-paper-grain {
+    background-color: #000000;
+  }
   .book-folio-shadow {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  html.dark .book-folio-shadow {
+    box-shadow: 0 1px 2px rgba(255, 255, 255, 0.05);
   }
   .book-drop-cap::first-letter {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -46,14 +57,23 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: #FFFFFF;
   color: #000000;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
   -webkit-tap-highlight-color: transparent;
 }
 
 html {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #000000;
+  color: #FFFFFF;
 }
 
 /* Reduced motion support (both OS preference & explicit user toggle) */
@@ -89,7 +109,24 @@ html.reduce-motion *::after {
   scrollbar-width: none;
 }
 
-/* Minimal black & white scrollbars */
+:root {
+  --surface-canvas: #FFFFFF;
+  --surface-ink: #000000;
+  --accent-lemon: #F7F04C;
+  --accent-lemon-hover: #FCF65E;
+  --accent-lemon-ink: #000000;
+}
+
+html.dark {
+  --surface-canvas: #000000;
+  --surface-ink: #FFFFFF;
+}
+
+::selection {
+  background-color: var(--accent-lemon);
+  color: var(--accent-lemon-ink);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -100,12 +137,24 @@ html.reduce-motion *::after {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CCCCCC;
+  background: #1A1A1A;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #737373;
+  background: var(--accent-lemon);
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #141414;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #4A4A4A;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-lemon);
 }
 
 .tabular-nums {
@@ -116,6 +165,20 @@ html.reduce-motion *::after {
 :focus-visible {
   outline: 2px solid #000000;
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(247, 240, 76, 0.75);
+}
+
+html.dark :focus-visible {
+  outline: 2px solid var(--accent-lemon);
+  box-shadow: none;
+}
+
+/* Custom Bezier */
+.animated-text {
+  transition-property: transform, opacity, filter;
+  transition-duration: 0.60s;
+  transition-timing-function: cubic-bezier(0.1, 1.21, 0.74, 0.95);
+  will-change: transform, opacity, filter;
 }
 
 @media print {

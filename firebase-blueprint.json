@@ -26,16 +26,23 @@
     },
     "BlcCachedPages": {
       "title": "BlcCachedPages",
-      "description": "Cached page excerpts for BLC literal reading.",
+      "description": "Cached page excerpts and formatted session folios for BLC literal reading.",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "planId": { "type": "string" },
         "pages": { "type": "array" },
+        "chunkIds": { "type": "array", "items": { "type": "string" } },
+        "chunkIndex": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "sessionNumber": { "type": "integer" },
+        "partSize": { "type": "string" },
+        "parts": { "type": "array" },
+        "partChunkIds": { "type": "array", "items": { "type": "string" } },
         "formattedParts": { "type": "object" },
         "updatedAt": { "type": "integer" }
       },
-      "required": ["id", "planId", "pages", "updatedAt"]
+      "required": ["id", "planId", "updatedAt"]
     },
     "WisdomNotesDeck": {
       "title": "WisdomNotesDeck",

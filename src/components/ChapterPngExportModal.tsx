@@ -543,25 +543,25 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/75 backdrop-blur-sm animate-fade-in overflow-y-auto">
-      <div className="bg-white border border-neutral-200 rounded-xl sm:rounded-2xl w-full max-w-6xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[96vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/75 dark:bg-black/85 backdrop-blur-sm animate-fade-in overflow-y-auto">
+      <div className="bg-white dark:bg-black border border-neutral-200 dark:border-neutral-800 rounded-xl sm:rounded-2xl w-full max-w-6xl shadow-2xl overflow-hidden flex flex-col max-h-[94dvh] sm:max-h-[96vh]">
         
         {/* Modal Header Bar */}
-        <div className="flex items-center justify-between gap-3 px-3.5 sm:px-6 py-3 sm:py-3.5 border-b border-neutral-200 bg-neutral-50 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-3.5 sm:px-6 py-3 sm:py-3.5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-black dark:bg-white text-white dark:text-black flex items-center justify-center shrink-0">
               <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="font-bold text-sm sm:text-lg text-black truncate">
+                <h2 className="font-bold text-sm sm:text-lg text-black dark:text-white truncate">
                   Chapter Breakdown PNG Generator
                 </h2>
-                <span className="px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-black text-white shrink-0">
+                <span className="px-2 py-0.5 rounded text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-black dark:bg-white text-white dark:text-black shrink-0">
                   Zero Cutoff
                 </span>
               </div>
-              <p className="hidden sm:block text-xs text-neutral-600 truncate">
+              <p className="hidden sm:block text-xs text-neutral-600 dark:text-neutral-400 truncate">
                 Generate full-length unclipped infographics or multi-part carousel cards for social posts &amp; study notes
               </p>
             </div>
@@ -570,7 +570,7 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
           <button
             onClick={onClose}
             disabled={isExporting}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center text-neutral-600 hover:text-black hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="min-h-[38px] min-w-[38px] flex items-center justify-center text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-800 rounded-lg transition-colors cursor-pointer shrink-0"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -578,15 +578,15 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
         </div>
 
         {/* Modal Body: Left Controls, Right Interactive Canvas Preview */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto divide-y lg:divide-y-0 lg:divide-x divide-neutral-200">
+        <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 overflow-y-auto divide-y lg:divide-y-0 lg:divide-x divide-neutral-200 dark:divide-neutral-800">
           
           {/* Left Column: Customization Controls */}
-          <div className="lg:col-span-5 p-3.5 sm:p-5 md:p-6 space-y-4 sm:space-y-5 bg-neutral-50 lg:overflow-y-auto">
+          <div className="lg:col-span-5 p-3.5 sm:p-5 md:p-6 space-y-4 sm:space-y-5 bg-neutral-50 dark:bg-neutral-950 lg:overflow-y-auto">
             
             {/* 1. Format Mode: Full Infographic vs Multi-Part Carousel */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-black" />
+              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-black dark:text-white" />
                 <span>Export Layout Format</span>
               </label>
 
@@ -599,15 +599,15 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                   disabled={isExporting}
                   className={`p-2.5 sm:p-3 rounded-xl border text-left space-y-1 transition-all cursor-pointer min-h-[44px] ${
                     layoutMode === 'full_infographic'
-                      ? 'border-black bg-black text-white'
-                      : 'border-neutral-200 bg-white text-black hover:bg-neutral-100'
+                      ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black text-black dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-xs">
-                    <Maximize2 className={`w-3.5 h-3.5 shrink-0 ${layoutMode === 'full_infographic' ? 'text-white' : 'text-black'}`} />
+                    <Maximize2 className={`w-3.5 h-3.5 shrink-0 ${layoutMode === 'full_infographic' ? 'text-white dark:text-black' : 'text-black dark:text-white'}`} />
                     <span>Full Infographic</span>
                   </div>
-                  <p className={`text-[10px] leading-tight ${layoutMode === 'full_infographic' ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                  <p className={`text-[10px] leading-tight ${layoutMode === 'full_infographic' ? 'text-neutral-300 dark:text-neutral-700' : 'text-neutral-600 dark:text-neutral-400'}`}>
                     Auto-height card that fits 100% of text without cutting any paragraph.
                   </p>
                 </button>
@@ -620,15 +620,15 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                   disabled={isExporting}
                   className={`p-2.5 sm:p-3 rounded-xl border text-left space-y-1 transition-all cursor-pointer min-h-[44px] ${
                     layoutMode === 'multi_part'
-                      ? 'border-black bg-black text-white'
-                      : 'border-neutral-200 bg-white text-black hover:bg-neutral-100'
+                      ? 'border-black dark:border-white bg-black dark:bg-white text-white dark:text-black'
+                      : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black text-black dark:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-xs">
-                    <Columns className={`w-3.5 h-3.5 shrink-0 ${layoutMode === 'multi_part' ? 'text-white' : 'text-black'}`} />
+                    <Columns className={`w-3.5 h-3.5 shrink-0 ${layoutMode === 'multi_part' ? 'text-white dark:text-black' : 'text-black dark:text-white'}`} />
                     <span>Multi-Part Carousel</span>
                   </div>
-                  <p className={`text-[10px] leading-tight ${layoutMode === 'multi_part' ? 'text-neutral-300' : 'text-neutral-600'}`}>
+                  <p className={`text-[10px] leading-tight ${layoutMode === 'multi_part' ? 'text-neutral-300 dark:text-neutral-700' : 'text-neutral-600 dark:text-neutral-400'}`}>
                     Splits chapters into balanced, fixed-ratio cards (Part 1/2, 2/2).
                   </p>
                 </button>
@@ -637,13 +637,13 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
 
             {/* 2. Aspect Ratio Selector (When in Multi-Part Mode) */}
             {layoutMode === 'multi_part' && (
-              <div className="space-y-2.5 bg-white p-3 sm:p-3.5 rounded-xl border border-neutral-200">
+              <div className="space-y-2.5 bg-white dark:bg-black p-3 sm:p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                    <Grid className="w-3.5 h-3.5 text-black" />
+                  <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+                    <Grid className="w-3.5 h-3.5 text-black dark:text-white" />
                     <span>Card Aspect Ratio</span>
                   </label>
-                  <span className="text-[10px] font-mono font-bold text-black">
+                  <span className="text-[10px] font-mono font-bold text-black dark:text-white">
                     {partChunks.length} {partChunks.length === 1 ? 'Part' : 'Parts'}
                   </span>
                 </div>
@@ -656,8 +656,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                       disabled={isExporting}
                       className={`min-h-[38px] py-1.5 text-center text-xs font-mono font-bold rounded-lg transition-all cursor-pointer ${
                         aspectRatio === r
-                          ? 'bg-black text-white'
-                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                          ? 'bg-black dark:bg-white text-white dark:text-black'
+                          : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-800'
                       }`}
                     >
                       {r}
@@ -666,7 +666,7 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                 </div>
 
                 {/* Paragraphs Per Card selector */}
-                <div className="pt-2 border-t border-neutral-200 flex items-center justify-between gap-3 text-xs text-neutral-600">
+                <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3 text-xs text-neutral-600 dark:text-neutral-400">
                   <span>Paragraphs Per Card:</span>
                   <div className="flex items-center gap-1.5">
                     {[1, 2, 3].map(n => (
@@ -678,8 +678,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                         }}
                         className={`w-8 h-8 rounded-lg text-xs font-mono font-bold flex items-center justify-center transition-all cursor-pointer ${
                           paragraphsPerPart === n
-                            ? 'bg-black text-white'
-                            : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                            ? 'bg-black dark:bg-white text-white dark:text-black'
+                            : 'bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-800'
                         }`}
                       >
                         {n}
@@ -693,8 +693,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
             {/* 3. Chapter & Part Navigation */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-black" />
+                <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-black dark:text-white" />
                   <span>Select Chapter</span>
                 </label>
                 <div className="flex items-center gap-1">
@@ -704,11 +704,11 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                       setActivePartIndex(0);
                     }}
                     disabled={selectedChapterNum <= 1 || isExporting}
-                    className="p-1 rounded bg-neutral-200 hover:bg-neutral-300 disabled:opacity-40 text-black cursor-pointer"
+                    className="p-1 rounded bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 disabled:opacity-40 text-black dark:text-white cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-xs font-mono text-black font-semibold px-1.5">
+                  <span className="text-xs font-mono text-black dark:text-white font-semibold px-1.5">
                     {selectedChapterNum} / {chapters.length}
                   </span>
                   <button
@@ -717,7 +717,7 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                       setActivePartIndex(0);
                     }}
                     disabled={selectedChapterNum >= chapters.length || isExporting}
-                    className="p-1 rounded bg-neutral-200 hover:bg-neutral-300 disabled:opacity-40 text-black cursor-pointer"
+                    className="p-1 rounded bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 disabled:opacity-40 text-black dark:text-white cursor-pointer"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -735,8 +735,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                     disabled={isExporting}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                       selectedChapterNum === ch.number
-                        ? 'bg-black text-white font-semibold'
-                        : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-100'
+                        ? 'bg-black dark:bg-white text-white dark:text-black font-semibold'
+                        : 'bg-white dark:bg-black text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                     }`}
                   >
                     Ch {ch.number}
@@ -747,8 +747,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
 
             {/* If Multi-Part, Part Picker Bar */}
             {layoutMode === 'multi_part' && partChunks.length > 1 && (
-              <div className="space-y-1.5 bg-neutral-100 p-3 rounded-xl border border-neutral-200">
-                <span className="text-[11px] font-semibold text-black block">
+              <div className="space-y-1.5 bg-neutral-100 dark:bg-neutral-900 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                <span className="text-[11px] font-semibold text-black dark:text-white block">
                   Select Card Part to View & Export:
                 </span>
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
@@ -758,8 +758,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                       onClick={() => setActivePartIndex(pIdx)}
                       className={`px-3 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                         activePartIndex === pIdx
-                          ? 'bg-black text-white'
-                          : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-200'
+                          ? 'bg-black dark:bg-white text-white dark:text-black'
+                          : 'bg-white dark:bg-black text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800'
                       }`}
                     >
                       Part {pIdx + 1} of {partChunks.length}
@@ -771,8 +771,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
 
             {/* 4. Theme Selector */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                <Palette className="w-3.5 h-3.5 text-black" />
+              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-black dark:text-white" />
                 <span>Card Theme</span>
               </label>
 
@@ -787,15 +787,15 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                       disabled={isExporting}
                       className={`p-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${
                         isSelected
-                          ? 'border-black ring-2 ring-black/15 bg-white'
-                          : 'border-neutral-200 bg-white/70 hover:bg-white'
+                          ? 'border-black dark:border-white ring-2 ring-black/15 dark:ring-white/25 bg-white dark:bg-black'
+                          : 'border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-neutral-950 hover:bg-white dark:hover:bg-black'
                       }`}
                     >
                       <span
-                        className="w-5 h-5 rounded-full border border-neutral-300 shrink-0"
+                        className="w-5 h-5 rounded-full border border-neutral-300 dark:border-neutral-700 shrink-0"
                         style={{ backgroundColor: tConf.cardBg }}
                       />
-                      <span className="text-xs font-medium text-black">
+                      <span className="text-xs font-medium text-black dark:text-white">
                         {tConf.name}
                       </span>
                     </button>
@@ -806,8 +806,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
 
             {/* 5. Typography & Density Control */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 flex items-center gap-1.5">
-                <Type className="w-3.5 h-3.5 text-black" />
+              <label className="text-xs font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400 flex items-center gap-1.5">
+                <Type className="w-3.5 h-3.5 text-black dark:text-white" />
                 <span>Text Scaling</span>
               </label>
 
@@ -819,8 +819,8 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                     disabled={isExporting}
                     className={`py-1.5 px-2 rounded-lg text-xs capitalize text-center transition-all cursor-pointer ${
                       density === d
-                        ? 'bg-black text-white font-semibold'
-                        : 'bg-white text-neutral-700 border border-neutral-200 hover:bg-neutral-100'
+                        ? 'bg-black dark:bg-white text-white dark:text-black font-semibold'
+                        : 'bg-white dark:bg-black text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                     }`}
                   >
                     {d}
@@ -830,45 +830,45 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
             </div>
 
             {/* 6. Options Toggle */}
-            <div className="space-y-2 pt-2 border-t border-neutral-200">
-              <label className="flex items-center gap-2 text-xs text-black cursor-pointer">
+            <div className="space-y-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+              <label className="flex items-center gap-2 text-xs text-black dark:text-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeCitations}
                   onChange={e => setIncludeCitations(e.target.checked)}
                   disabled={isExporting}
-                  className="rounded accent-black focus:ring-black"
+                  className="rounded accent-black dark:accent-white focus:ring-black dark:focus:ring-white"
                 />
                 <span>Include Source Text Citations</span>
               </label>
 
-              <label className="flex items-center gap-2 text-xs text-black cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-black dark:text-white cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeKeyEvents}
                   onChange={e => setIncludeKeyEvents(e.target.checked)}
                   disabled={isExporting}
-                  className="rounded accent-black focus:ring-black"
+                  className="rounded accent-black dark:accent-white focus:ring-black dark:focus:ring-white"
                 />
                 <span>Include Key Arguments & Events</span>
               </label>
             </div>
 
             {/* 7. Action Buttons */}
-            <div className="space-y-2.5 pt-3.5 border-t border-neutral-200">
+            <div className="space-y-2.5 pt-3.5 border-t border-neutral-200 dark:border-neutral-800">
               <button
                 onClick={handleDownloadSinglePng}
                 disabled={isExporting}
-                className="w-full min-h-[44px] py-3 bg-black hover:bg-neutral-800 active:bg-black text-white font-medium text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-3 bg-[#F7F04C] hover:bg-[#FCF65E] border border-black text-black font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isExporting && !batchProgress ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-white" />
+                    <Loader2 className="w-4 h-4 animate-spin text-black" />
                     <span>Rendering PNG Card...</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-white" />
+                    <Download className="w-4 h-4 text-black" />
                     <span>
                       {layoutMode === 'multi_part'
                         ? `Download Part ${activeChunk.partIndex + 1} (${aspectRatio} PNG)`
@@ -882,16 +882,16 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                 <button
                   onClick={handleCopyPngToClipboard}
                   disabled={isExporting}
-                  className="min-h-[40px] py-2.5 bg-white hover:bg-neutral-100 border border-neutral-300 text-black font-medium text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] py-2.5 bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-black dark:text-white font-medium text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {copiedSuccess ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-black" />
+                      <Check className="w-3.5 h-3.5 text-black dark:text-white" />
                       <span>Copied Image!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-black" />
+                      <Copy className="w-3.5 h-3.5 text-black dark:text-white" />
                       <span>Copy PNG</span>
                     </>
                   )}
@@ -901,24 +901,24 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                   <button
                     onClick={handleDownloadAllParts}
                     disabled={isExporting}
-                    className="min-h-[40px] py-2.5 bg-white hover:bg-neutral-100 border border-neutral-300 text-black font-medium text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] py-2.5 bg-white dark:bg-black hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-black dark:text-white font-medium text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     title="Export all parts of this chapter sequentially"
                   >
-                    <Download className="w-3.5 h-3.5 text-black" />
+                    <Download className="w-3.5 h-3.5 text-black dark:text-white" />
                     <span>Export All ({partChunks.length})</span>
                   </button>
                 )}
               </div>
 
               {batchProgress && (
-                <div className="p-2.5 bg-neutral-100 border border-neutral-300 rounded-xl text-center text-xs text-black flex items-center justify-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />
+                <div className="p-2.5 bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-xl text-center text-xs text-black dark:text-white flex items-center justify-center gap-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-black dark:text-white" />
                   <span>{batchProgress}</span>
                 </div>
               )}
 
               {exportNotice && (
-                <div className="p-2.5 bg-neutral-100 border border-neutral-300 rounded-xl text-center text-xs text-black">
+                <div className="p-2.5 bg-neutral-100 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-xl text-center text-xs text-black dark:text-white">
                   {exportNotice}
                 </div>
               )}
@@ -927,17 +927,17 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
           </div>
 
           {/* Right Column: Live Card Canvas Preview */}
-          <div className="lg:col-span-7 p-3 sm:p-6 flex flex-col items-center justify-start bg-neutral-100 lg:overflow-y-auto min-h-[280px] sm:min-h-[480px]">
+          <div className="lg:col-span-7 p-3 sm:p-6 flex flex-col items-center justify-start bg-neutral-100 dark:bg-neutral-900 lg:overflow-y-auto min-h-[280px] sm:min-h-[480px]">
             
             {/* Unpadded measurement rail so mobile aspect-ratio scale never includes padding */}
             <div ref={previewMeasureRef} className="w-full">
               {/* Live Indicator Banner */}
-              <div className="w-full max-w-[560px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-neutral-700 uppercase tracking-wider mb-3">
+              <div className="w-full max-w-[560px] mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-3">
                 <span className="flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-black" />
+                  <Sparkles className="w-3.5 h-3.5 text-black dark:text-white" />
                   {layoutMode === 'full_infographic' ? 'Full Infographic Preview' : `Part ${activeChunk.partIndex + 1} of ${activeChunk.totalParts} (${aspectRatio})`}
                 </span>
-                <span className="text-[10px] text-neutral-600 bg-white px-2 py-0.5 rounded border border-neutral-200">
+                <span className="text-[10px] text-neutral-600 dark:text-neutral-400 bg-white dark:bg-black px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-800">
                   {isFixedRatio ? `${spec.width}×${spec.height}px Ratio Locked` : '100% Complete Text'}
                 </span>
               </div>
@@ -953,7 +953,7 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
                       }
                     : undefined
                 }
-                className={`${isFixedRatio ? 'mx-auto' : 'w-full max-w-[520px] mx-auto'} shadow-2xl rounded-2xl overflow-hidden border border-black/20 my-auto relative`}
+                className={`${isFixedRatio ? 'mx-auto' : 'w-full max-w-[520px] mx-auto'} shadow-2xl rounded-2xl overflow-hidden border border-black/20 dark:border-white/20 my-auto relative`}
               >
                 {/* Target Capture DOM Node for html-to-image */}
                 <div
@@ -1159,7 +1159,7 @@ export const ChapterPngExportModal: React.FC<ChapterPngExportModalProps> = ({
               </div>
             </div>
 
-            <p className="text-[11px] text-neutral-600 mt-3 text-center max-w-xs">
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-3 text-center max-w-xs">
               {layoutMode === 'full_infographic'
                 ? 'Full-length infographic mode adjusts height dynamically so zero text is ever cut off.'
                 : `Part ${activeChunk.partIndex + 1} of ${activeChunk.totalParts} locked to ${aspectRatio} (${spec.width}×${spec.height}px) social ratio.`}
