@@ -77,14 +77,14 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* Fixed Top Bar (Flat full-width on mobile; Floating Frosted Pill on PC) */}
-      <header className="no-print fixed top-0 inset-x-0 md:top-3 md:inset-x-4 lg:inset-x-8 md:max-w-7xl md:mx-auto z-40 h-14 md:h-[60px] bg-white/95 dark:bg-black/95 backdrop-blur-xl border-b border-black dark:border-white/25 md:border md:border-black/20 md:dark:border-white/25 md:rounded-full md:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.2)] md:dark:shadow-[0_14px_34px_-12px_rgba(247,240,76,0.16)] px-3 sm:px-6 md:px-3.5 lg:px-4 flex items-center transition-colors duration-200">
+      {/* Fixed Top Bar (Classic bar on mobile; Transparent floating layout on PC with only nav in a pill) */}
+      <header className="no-print fixed top-0 inset-x-0 z-40 h-14 md:h-[72px] bg-white/95 dark:bg-black/95 md:bg-transparent md:dark:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-black dark:border-white/25 md:border-b-0 md:pointer-events-none px-3 sm:px-6 lg:px-8 flex items-center transition-colors duration-200">
         <div className="max-w-7xl w-full mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
           {/* Left: Brand */}
           <button
             type="button"
             onClick={() => (onNavigateHero ? onNavigateHero() : onNavigate('library'))}
-            className="text-start leading-none shrink-0 cursor-pointer min-h-[44px] md:ps-1.5 flex items-center gap-2 sm:gap-2.5"
+            className="pointer-events-auto text-start leading-none shrink-0 cursor-pointer min-h-[44px] flex items-center gap-2 sm:gap-2.5"
             aria-label={`${t.brandTitle} — Go to home`}
           >
             <span className="inline-flex items-center justify-center shrink-0 dark:bg-white dark:rounded-md dark:px-1.5 dark:py-1 transition-colors">
@@ -105,8 +105,8 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </button>
 
-          {/* Center: Open Book Title (tablet+) / PC Floating Nav Pill */}
-          <div className="flex items-center gap-4 min-w-0">
+          {/* Center: Open Book Title (tablet) / PC Floating Nav Pill */}
+          <div className="flex items-center justify-center gap-4 min-w-0 md:pointer-events-auto">
             <span
               className="hidden sm:inline-block md:hidden font-semibold text-sm text-black dark:text-white truncate max-w-[160px]"
               title={centerContextLabel}
@@ -114,17 +114,11 @@ export const Header: React.FC<HeaderProps> = ({
               {centerContextLabel}
             </span>
 
-            <div className="hidden md:flex items-center gap-4 min-w-0">
-              {selectedBookTitle && activeTab !== 'library' && (
-                <span
-                  className="hidden xl:inline-block font-semibold text-xs text-black dark:text-white truncate max-w-[170px] border-e border-neutral-200 dark:border-neutral-800 pe-4"
-                  title={selectedBookTitle}
-                >
-                  {selectedBookTitle}
-                </span>
-              )}
-
-              <nav aria-label="Workspace modules" className="rounded-full">
+            <div className="hidden md:flex items-center justify-center min-w-0">
+              <nav
+                aria-label="Workspace modules"
+                className="rounded-full bg-white/92 dark:bg-black/92 backdrop-blur-xl border border-black/20 dark:border-white/25 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_14px_34px_-12px_rgba(247,240,76,0.16)] p-1.5"
+              >
                 <div className="relative grid grid-cols-4">
                   {/* Sliding Yellow Highlighter Pill */}
                   <span
@@ -166,11 +160,11 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Right: Theme Toggle, Add Book CTA & Account Popover */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
-              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] md:min-h-[40px] md:min-w-[40px] rounded-lg md:rounded-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-colors"
               title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
@@ -181,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onOpenImport}
               aria-label="Add Book"
-              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] md:min-h-[40px] sm:px-4 rounded-lg md:rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black dark:border-[#F7F04C] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-4 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black dark:border-[#F7F04C] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">Add Book</span>
@@ -194,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onClick={() => setAccountMenuOpen(v => !v)}
                   aria-expanded={accountMenuOpen}
                   aria-label="Account and settings"
-                  className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] md:min-h-[40px] px-2 sm:px-3.5 rounded-lg md:rounded-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2 sm:px-3.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white text-black dark:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {isSigningIn ? (
                     <Loader2 className="w-4 h-4 animate-spin text-black dark:text-white" />
@@ -280,7 +274,7 @@ export const Header: React.FC<HeaderProps> = ({
       </header>
 
       {/* Fixed Header Spacer */}
-      <div className="no-print h-14 md:h-[82px]" aria-hidden="true" />
+      <div className="no-print h-14 md:h-[72px]" aria-hidden="true" />
 
       {/* Floating Mobile Bottom Navigation Pill */}
       <div className="no-print md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] inset-x-0 z-40 px-3 flex justify-center pointer-events-none">

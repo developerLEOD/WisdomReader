@@ -150,7 +150,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
                 type="button"
                 data-magnetic-custom="true"
                 onClick={onEnterWorkspace}
-                className="w-[200.219px] h-[58px] px-4 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] active:scale-[0.96] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-[18px] font-bold text-center tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
+                className="w-[175.219px] h-[46px] px-4 rounded-full bg-[#F7F04C] hover:bg-[#FCF65E] active:scale-[0.96] text-black border border-black/15 dark:border-black/40 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.28)] dark:shadow-[0_10px_30px_-8px_rgba(247,240,76,0.3)] text-[15px] font-bold text-center tracking-[-0.015em] whitespace-nowrap cursor-pointer -rotate-3 hover:scale-[1.03] transition-[background-color,box-shadow,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black dark:focus-visible:outline-[#F7F04C]"
               >
                 Enter The Library
               </button>

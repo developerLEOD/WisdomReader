@@ -226,7 +226,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
       className="relative w-full h-[160dvh] sm:h-[180vh] md:h-[195vh] bg-white dark:bg-black"
     >
       {/* Sticky full-viewport stage keeping Header untouched */}
-      <div className="sticky top-14 md:top-20 h-[calc(100dvh-3.5rem)] min-h-[460px] md:h-[calc(100vh-5rem)] w-full overflow-hidden flex items-center justify-center bg-white dark:bg-black">
+      <div className="sticky top-14 md:top-[72px] h-[calc(100dvh-3.5rem)] min-h-[460px] md:h-[calc(100vh-4.5rem)] w-full overflow-hidden flex items-center justify-center bg-white dark:bg-black">
         {/* LAYER 1: Reference 1 — EXPLORE THE LIBRARY */}
         <div
           aria-hidden={showCardsPhase}
