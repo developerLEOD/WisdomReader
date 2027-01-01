@@ -27,6 +27,7 @@ export interface WisdomNoteScheduleItem {
   postId: string;
   order: number;
   scheduledDate: string; // YYYY-MM-DD
+  originalScheduledDate?: string; // Preserved when posted early/late so unmarking restores original slot
   dayOfWeek: string;
   timeSlot: string;
   channel: string;

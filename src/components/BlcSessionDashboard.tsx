@@ -28,6 +28,9 @@ import { useAuth } from '../context/AuthContext';
 
 interface BlcSessionDashboardProps {
   plan: BlcPlan;
+  initialSessionNumber?: number;
+  initialSessionView?: 'curriculum' | 'literal_text';
+  onSessionRouteChange?: (sessionNumber: number, view: 'curriculum' | 'literal_text') => void;
   onToggleSessionComplete: (planId: string, sessionNumber: number) => void;
   onDeletePlan: (planId: string) => void;
   onUpdatePartSize?: (planId: string, partSize: BlcLiteralPartSize) => void;
@@ -50,6 +53,9 @@ const isUrduText = (text?: string): boolean => {
 
 export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   plan,
+  initialSessionNumber,
+  initialSessionView,
+  onSessionRouteChange,
   onToggleSessionComplete,
   onDeletePlan,
   onUpdatePartSize,
@@ -57,11 +63,19 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
   onUpdateBookIndex,
 }) => {
   const [selectedSessionNum, setSelectedSessionNum] = useState<number>(() => {
+    if (
+      initialSessionNumber &&
+      plan.sessions.some(s => s.sessionNumber === initialSessionNumber)
+    ) {
+      return initialSessionNumber;
+    }
     const firstPending = plan.sessions.find(s => !s.completed);
     return firstPending ? firstPending.sessionNumber : plan.sessions[0]?.sessionNumber || 1;
   });
 
-  const [sessionViewTab, setSessionViewTab] = useState<'curriculum' | 'literal_text'>('curriculum');
+  const [sessionViewTab, setSessionViewTab] = useState<'curriculum' | 'literal_text'>(
+    initialSessionView || 'curriculum'
+  );
   const [literalPages, setLiteralPages] = useState<ParsedPage[] | null>(null);
   const [isLoadingPages, setIsLoadingPages] = useState<boolean>(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -117,6 +131,21 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
       cancelled = true;
     };
   }, [plan.id, authReady, user?.uid, isBlcAuthorized]);
+
+  useEffect(() => {
+    if (
+      initialSessionNumber &&
+      plan.sessions.some(s => s.sessionNumber === initialSessionNumber)
+    ) {
+      setSelectedSessionNum(initialSessionNumber);
+    }
+  }, [initialSessionNumber, plan.sessions]);
+
+  useEffect(() => {
+    if (initialSessionView) {
+      setSessionViewTab(initialSessionView);
+    }
+  }, [initialSessionView]);
 
   useEffect(() => {
     const exists = plan.sessions.some(s => s.sessionNumber === selectedSessionNum);
@@ -298,6 +327,7 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
                     key={session.sessionNumber}
                     onClick={() => {
                       setSelectedSessionNum(session.sessionNumber);
+                      onSessionRouteChange?.(session.sessionNumber, sessionViewTab);
                       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
                         setIsRoadmapPinned(false);
                         setIsRoadmapHovered(false);
@@ -482,7 +512,10 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
           <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setSessionViewTab('curriculum')}
+              onClick={() => {
+                setSessionViewTab('curriculum');
+                onSessionRouteChange?.(activeSession.sessionNumber, 'curriculum');
+              }}
               className={`min-h-[40px] px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 sessionViewTab === 'curriculum'
                   ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'
@@ -500,7 +533,10 @@ export const BlcSessionDashboard: React.FC<BlcSessionDashboardProps> = ({
 
             <button
               type="button"
-              onClick={() => setSessionViewTab('literal_text')}
+              onClick={() => {
+                setSessionViewTab('literal_text');
+                onSessionRouteChange?.(activeSession.sessionNumber, 'literal_text');
+              }}
               className={`min-h-[42px] px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg border transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 sessionViewTab === 'literal_text'
                   ? 'bg-black dark:bg-white text-white dark:text-black border-black dark:border-white'

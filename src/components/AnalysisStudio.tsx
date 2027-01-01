@@ -39,12 +39,16 @@ import { getCachedUrduContent, getOrTranslateUrduContent, getSynchronousUrduCont
 interface AnalysisStudioProps {
   book: BookAnalysis;
   onBackToLibrary?: () => void;
+  initialTab?: StudioTab;
+  onTabChange?: (tab: StudioTab) => void;
 }
 
 export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
-  book
+  book,
+  initialTab = 'executive',
+  onTabChange,
 }) => {
-  const { isUrdu, t, toggleLanguage } = useLanguage();
+  const { isUrdu, t } = useLanguage();
   const [currentBook, setCurrentBook] = useState<BookAnalysis>(book);
   const [urduData, setUrduData] = useState<TranslatedContent | null>(() => {
     return isUrdu ? getSynchronousUrduContent(book) : null;
@@ -81,7 +85,16 @@ export const AnalysisStudio: React.FC<AnalysisStudioProps> = ({
     }
   }, [isUrdu, currentBook.id]);
   const [isReanalyzing, setIsReanalyzing] = useState(false);
-  const [activeTab, setActiveTab] = useState<StudioTab>('executive');
+  const [activeTab, setActiveTabState] = useState<StudioTab>(initialTab);
+
+  useEffect(() => {
+    setActiveTabState(initialTab);
+  }, [initialTab]);
+
+  const setActiveTab = (tab: StudioTab) => {
+    setActiveTabState(tab);
+    onTabChange?.(tab);
+  };
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isPngExportOpen, setIsPngExportOpen] = useState(false);
   const [exportChapterNum, setExportChapterNum] = useState<number>(1);

@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather, PenTool, Upload } from 'lucide-react';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { BookAnalysis } from './types/book';
+import { BookAnalysis, StudioTab } from './types/book';
 import { BlcPlan } from './types/blc';
 import {
   UnifiedBookEntry,
@@ -16,7 +16,7 @@ import { ImportModal } from './components/ImportModal';
 import { BlcPlannerView } from './components/BlcPlannerView';
 import { WisdomNotesView } from './components/WisdomNotesView';
 import { GlobalMagneticButtons } from './components/GlobalMagneticButtons';
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { db } from './lib/firebase';
@@ -25,6 +25,14 @@ import {
   saveWisdomNotesDeck,
   subscribeWisdomNotesDecks,
 } from './utils/wisdomNotesStorage';
+import {
+  buildAppUrl,
+  parseAppRoute,
+  ParsedAppRoute,
+  PlannerSessionView,
+  slugifyForUrl,
+  syncBrowserUrl,
+} from './utils/appRoutes';
 
 function loadLocalBooks(): BookAnalysis[] {
   try {
@@ -43,9 +51,27 @@ function loadLocalBooks(): BookAnalysis[] {
   return [];
 }
 
+function findEntryBySlug(entries: UnifiedBookEntry[], slug?: string): UnifiedBookEntry | undefined {
+  if (!slug) return undefined;
+  const target = slug.toLowerCase();
+  return entries.find(
+    e =>
+      slugifyForUrl(e.title) === target ||
+      slugifyForUrl(e.bookKey) === target ||
+      e.analysis?.id?.toLowerCase() === target ||
+      e.blcPlan?.id?.toLowerCase() === target ||
+      e.wisdomDeck?.id?.toLowerCase() === target
+  );
+}
+
 function AppContent() {
-  const { isUrdu, t } = useLanguage();
   const { user, authReady, isBlcAuthorized } = useAuth();
+
+  const initialRouteRef = useRef<ParsedAppRoute>(
+    typeof window !== 'undefined'
+      ? parseAppRoute(window.location.pathname)
+      : { isLanding: true, tab: 'library' }
+  );
 
   const [books, setBooks] = useState<BookAnalysis[]>(loadLocalBooks);
   const [blcPlans, setBlcPlans] = useState<BlcPlan[]>([]);
@@ -55,11 +81,22 @@ function AppContent() {
     const initial = loadLocalBooks();
     return initial.length > 0 ? normalizeBookKey(initial[0].title, initial[0].author) : null;
   });
-  const [activeTab, setActiveTab] = useState<AppTab>('library');
+  const [activeTab, setActiveTab] = useState<AppTab>(initialRouteRef.current.tab);
+  const [viewLanding, setViewLanding] = useState<boolean>(initialRouteRef.current.isLanding);
+  const [studioTab, setStudioTab] = useState<StudioTab>(
+    initialRouteRef.current.studioTab || 'executive'
+  );
+  const [plannerNew, setPlannerNew] = useState<boolean>(
+    Boolean(initialRouteRef.current.plannerNew)
+  );
+  const [plannerSessionNum, setPlannerSessionNum] = useState<number | undefined>(
+    initialRouteRef.current.sessionNumber
+  );
+  const [plannerSessionView, setPlannerSessionView] = useState<PlannerSessionView>(
+    initialRouteRef.current.sessionView || 'curriculum'
+  );
+  const pendingSlugRef = useRef<string | undefined>(initialRouteRef.current.bookSlug);
   const [isImportOpen, setIsImportOpen] = useState(false);
-
-  // Always default to the minimal Hero section on load
-  const [viewLanding, setViewLanding] = useState<boolean>(true);
 
   // Real-time Firestore listener for BLC plans (database-only — never cached locally)
   useEffect(() => {
@@ -182,6 +219,83 @@ function AppContent() {
     [unifiedEntries, activeBookKey]
   );
 
+  // Resolve deep-linked bookSlug once local/Firestore books & plans load
+  useEffect(() => {
+    const pendingSlug = pendingSlugRef.current;
+    if (!pendingSlug || unifiedEntries.length === 0) return;
+    const match = findEntryBySlug(unifiedEntries, pendingSlug);
+    if (match) {
+      setActiveBookKey(match.bookKey);
+      pendingSlugRef.current = undefined;
+    }
+  }, [unifiedEntries]);
+
+  // Listen to browser Back / Forward navigation across sub-URLs
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = parseAppRoute(window.location.pathname);
+      setViewLanding(next.isLanding);
+      setActiveTab(next.tab);
+      setStudioTab(next.studioTab || 'executive');
+      setPlannerNew(Boolean(next.plannerNew));
+      setPlannerSessionNum(next.sessionNumber);
+      setPlannerSessionView(next.sessionView || 'curriculum');
+      pendingSlugRef.current = next.bookSlug;
+      if (next.bookSlug) {
+        const match = findEntryBySlug(unifiedEntries, next.bookSlug);
+        if (match) {
+          setActiveBookKey(match.bookKey);
+          pendingSlugRef.current = undefined;
+        }
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [unifiedEntries]);
+
+  const updateUrl = useCallback(
+    (
+      overrides: Partial<ParsedAppRoute> = {},
+      mode: 'push' | 'replace' = 'push'
+    ) => {
+      const targetBook =
+        overrides.bookSlug !== undefined
+          ? overrides.bookSlug
+          : pendingSlugRef.current || slugifyForUrl(activeEntry?.title);
+
+      const url = buildAppUrl({
+        isLanding: overrides.isLanding ?? viewLanding,
+        tab: overrides.tab ?? activeTab,
+        bookSlug: targetBook,
+        studioTab: overrides.studioTab ?? studioTab,
+        plannerNew: overrides.plannerNew ?? plannerNew,
+        sessionNumber:
+          'sessionNumber' in overrides ? overrides.sessionNumber : plannerSessionNum,
+        sessionView: overrides.sessionView ?? plannerSessionView,
+      });
+      syncBrowserUrl(url, mode);
+    },
+    [
+      activeEntry?.title,
+      activeTab,
+      plannerNew,
+      plannerSessionNum,
+      plannerSessionView,
+      studioTab,
+      viewLanding,
+    ]
+  );
+
+  // Keep canonical sub-URL synced if loaded at an alias or once pendingSlug resolves
+  useEffect(() => {
+    if (viewLanding) {
+      syncBrowserUrl('/', 'replace');
+      return;
+    }
+    if (pendingSlugRef.current) return;
+    updateUrl({}, 'replace');
+  }, [viewLanding, activeTab, activeEntry?.title, studioTab, plannerNew, plannerSessionNum, plannerSessionView, updateUrl]);
+
   const persistBooksLocally = (updated: BookAnalysis[]) => {
     try {
       localStorage.setItem('wisdom_reader_books', JSON.stringify(updated));
@@ -191,18 +305,45 @@ function AppContent() {
   };
 
   const handleOpenBookModule = (entry: UnifiedBookEntry, module: 'studio' | 'blc' | 'wisdom') => {
+    pendingSlugRef.current = undefined;
     setActiveBookKey(entry.bookKey);
     setActiveTab(module);
     setViewLanding(false);
+    setPlannerNew(false);
+    setPlannerSessionNum(undefined);
+    setPlannerSessionView('curriculum');
+    updateUrl(
+      {
+        isLanding: false,
+        tab: module,
+        bookSlug: slugifyForUrl(entry.title),
+        studioTab: module === 'studio' ? studioTab : 'executive',
+        plannerNew: false,
+        sessionNumber: undefined,
+        sessionView: 'curriculum',
+      },
+      'push'
+    );
   };
 
   const handleAnalysisComplete = (newBook: BookAnalysis) => {
     const updated = [newBook, ...books.filter(b => b.id !== newBook.id)];
     setBooks(updated);
     persistBooksLocally(updated);
+    pendingSlugRef.current = undefined;
     setActiveBookKey(normalizeBookKey(newBook.title, newBook.author));
     setActiveTab('studio');
+    setStudioTab('executive');
     setViewLanding(false);
+    updateUrl(
+      {
+        isLanding: false,
+        tab: 'studio',
+        bookSlug: slugifyForUrl(newBook.title),
+        studioTab: 'executive',
+      },
+      'push'
+    );
   };
 
   const handleBatchComplete = (newBooks: BookAnalysis[]) => {
@@ -210,9 +351,20 @@ function AppContent() {
     const updated = [...newBooks, ...books.filter(b => !newBooks.some(nb => nb.id === b.id))];
     setBooks(updated);
     persistBooksLocally(updated);
+    pendingSlugRef.current = undefined;
     setActiveBookKey(normalizeBookKey(newBooks[0].title, newBooks[0].author));
     setActiveTab('studio');
+    setStudioTab('executive');
     setViewLanding(false);
+    updateUrl(
+      {
+        isLanding: false,
+        tab: 'studio',
+        bookSlug: slugifyForUrl(newBooks[0].title),
+        studioTab: 'executive',
+      },
+      'push'
+    );
   };
 
   const handleCombineExistingBooks = async (selectedBooks: BookAnalysis[]) => {
@@ -225,9 +377,7 @@ function AppContent() {
     }));
 
     const titles = selectedBooks.map(b => b.title);
-    const combinedTitle = isUrdu
-      ? `تقابلی مطالعہ: ${titles.slice(0, 2).join(' اور ')}${titles.length > 2 ? ` مع ${titles.length - 2} دیگر کتب` : ''}`
-      : `Comparative Study: ${titles.slice(0, 2).join(' & ')}${titles.length > 2 ? ` & ${titles.length - 2} more` : ''}`;
+    const combinedTitle = `Comparative Study: ${titles.slice(0, 2).join(' & ')}${titles.length > 2 ? ` & ${titles.length - 2} more` : ''}`;
 
     try {
       const response = await fetch('/api/combined-analyze', {
@@ -297,16 +447,40 @@ function AppContent() {
       setIsImportOpen(true);
       return;
     }
+    pendingSlugRef.current = undefined;
+    let nextEntry = activeEntry;
     if (tab !== 'library' && !activeBookKey && unifiedEntries[0]) {
       setActiveBookKey(unifiedEntries[0].bookKey);
+      nextEntry = unifiedEntries[0];
     }
     setActiveTab(tab);
+    setViewLanding(false);
+    setPlannerNew(false);
+    updateUrl(
+      {
+        isLanding: false,
+        tab,
+        bookSlug: tab === 'library' ? undefined : slugifyForUrl(nextEntry?.title),
+        studioTab: tab === 'studio' ? studioTab : 'executive',
+        plannerNew: false,
+        sessionNumber: tab === 'blc' ? plannerSessionNum : undefined,
+        sessionView: tab === 'blc' ? plannerSessionView : 'curriculum',
+      },
+      'push'
+    );
   };
 
   if (viewLanding) {
     return (
       <>
-        <LandingPage onEnterWorkspace={() => setViewLanding(false)} />
+        <LandingPage
+          onEnterWorkspace={() => {
+            pendingSlugRef.current = undefined;
+            setViewLanding(false);
+            setActiveTab('library');
+            updateUrl({ isLanding: false, tab: 'library' }, 'push');
+          }}
+        />
         <ImportModal
           isOpen={isImportOpen}
           onClose={() => setIsImportOpen(false)}
@@ -319,13 +493,17 @@ function AppContent() {
 
   return (
     <div
-      dir={isUrdu ? 'rtl' : 'ltr'}
+      dir="ltr"
       className="min-h-screen bg-white dark:bg-black text-black dark:text-white font-sans-ui flex flex-col selection:bg-[#F7F04C] selection:text-black transition-colors duration-200"
     >
       <Header
         activeTab={activeTab}
         onNavigate={handleNavigate}
-        onNavigateHero={() => setViewLanding(true)}
+        onNavigateHero={() => {
+          pendingSlugRef.current = undefined;
+          setViewLanding(true);
+          updateUrl({ isLanding: true }, 'push');
+        }}
         onOpenImport={() => setIsImportOpen(true)}
         selectedBookTitle={activeEntry?.title}
       />
@@ -346,8 +524,54 @@ function AppContent() {
             linkedPlanId={activeEntry?.blcPlan?.id}
             linkedBookTitle={activeEntry?.title}
             linkedBookAuthor={activeEntry?.author}
+            initialIsCreatingNew={plannerNew}
+            initialSessionNumber={plannerSessionNum}
+            initialSessionView={plannerSessionView}
             onPlansChange={setBlcPlans}
-            onSelectPlan={plan => setActiveBookKey(normalizeBookKey(plan.bookTitle, plan.author))}
+            onSelectPlan={plan => {
+              pendingSlugRef.current = undefined;
+              setActiveBookKey(normalizeBookKey(plan.bookTitle, plan.author));
+              setPlannerNew(false);
+              setPlannerSessionNum(undefined);
+              setPlannerSessionView('curriculum');
+              updateUrl(
+                {
+                  isLanding: false,
+                  tab: 'blc',
+                  bookSlug: slugifyForUrl(plan.bookTitle),
+                  plannerNew: false,
+                  sessionNumber: undefined,
+                  sessionView: 'curriculum',
+                },
+                'push'
+              );
+            }}
+            onCreateNewChange={creating => {
+              setPlannerNew(creating);
+              updateUrl(
+                {
+                  isLanding: false,
+                  tab: 'blc',
+                  plannerNew: creating,
+                },
+                'push'
+              );
+            }}
+            onSessionRouteChange={(sessionNum, view) => {
+              setPlannerSessionNum(sessionNum);
+              setPlannerSessionView(view);
+              updateUrl(
+                {
+                  isLanding: false,
+                  tab: 'blc',
+                  bookSlug: slugifyForUrl(activeEntry?.title),
+                  plannerNew: false,
+                  sessionNumber: sessionNum,
+                  sessionView: view,
+                },
+                'push'
+              );
+            }}
           />
         ) : activeTab === 'wisdom' ? (
           activeEntry ? (
@@ -383,7 +607,20 @@ function AppContent() {
         ) : activeEntry?.analysis ? (
           <AnalysisStudio
             book={activeEntry.analysis}
-            onBackToLibrary={() => setActiveTab('library')}
+            initialTab={studioTab}
+            onTabChange={nextTab => {
+              setStudioTab(nextTab);
+              updateUrl(
+                {
+                  isLanding: false,
+                  tab: 'studio',
+                  bookSlug: slugifyForUrl(activeEntry.title),
+                  studioTab: nextTab,
+                },
+                'push'
+              );
+            }}
+            onBackToLibrary={() => handleNavigate('library')}
           />
         ) : (
           <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
@@ -405,11 +642,6 @@ function AppContent() {
           </div>
         )}
       </main>
-
-      {/* Minimal Footer */}
-      <footer className="no-print border-t border-black dark:border-white/25 bg-white dark:bg-black py-6 mb-20 md:mb-0 text-center text-xs text-neutral-600 dark:text-neutral-400 px-4">
-        <p>{t.footerTitle}</p>
-      </footer>
 
       <ImportModal
         isOpen={isImportOpen}

@@ -105,6 +105,43 @@ export function getNextDefaultStartDate(): string {
   return formatIsoDateLocal(d);
 }
 
+function parseIsoDateLocal(iso?: string): Date | null {
+  if (!iso || typeof iso !== 'string') return null;
+  const trimmed = iso.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
+  const d = new Date(`${trimmed}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+const THREE_PER_WEEK_DAYS = [1, 3, 5]; // Mon, Wed, Fri
+const TWICE_PER_WEEK_DAYS = [2, 5]; // Tue, Fri
+
+function nextOnWeekdays(base: Date, allowedDays: number[], includeBase: boolean): Date {
+  const candidate = new Date(base.getTime());
+  if (!includeBase) candidate.setDate(candidate.getDate() + 1);
+  for (let i = 0; i < 8; i++) {
+    if (allowedDays.includes(candidate.getDay())) return candidate;
+    candidate.setDate(candidate.getDate() + 1);
+  }
+  return candidate;
+}
+
+/**
+ * Advances one posting interval strictly after `base` according to the deck cadence.
+ */
+export function advanceByCadence(base: Date, cadence: WisdomNotesCadence): Date {
+  if (cadence === 'three_per_week') {
+    return nextOnWeekdays(base, THREE_PER_WEEK_DAYS, false);
+  }
+  if (cadence === 'twice_per_week') {
+    return nextOnWeekdays(base, TWICE_PER_WEEK_DAYS, false);
+  }
+  const step = cadence === 'daily' ? 1 : cadence === 'every_other_day' ? 2 : 7;
+  const next = new Date(base.getTime());
+  next.setDate(next.getDate() + step);
+  return next;
+}
+
 /**
  * Generates or recomputes a chronological posting plan from cadence and start date,
  * preserving existing channel/rationale/posted values whenever possible.
@@ -119,22 +156,8 @@ export function recomputeWisdomNoteSchedule(
   const existingMap = new Map<string, WisdomNoteScheduleItem>();
   (existingSchedule || []).forEach(item => existingMap.set(item.postId, item));
 
-  const parsedStart = startDateIso ? new Date(`${startDateIso}T12:00:00`) : new Date();
-  const start = Number.isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
-
-  // Offset rules in days from the previous scheduled post
-  const threePerWeekDays = [1, 3, 5]; // Mon, Wed, Fri
-  const twicePerWeekDays = [2, 5]; // Tue, Fri
-
-  const nextOnWeekdays = (base: Date, allowedDays: number[], includeBase: boolean): Date => {
-    const candidate = new Date(base.getTime());
-    if (!includeBase) candidate.setDate(candidate.getDate() + 1);
-    for (let i = 0; i < 8; i++) {
-      if (allowedDays.includes(candidate.getDay())) return candidate;
-      candidate.setDate(candidate.getDate() + 1);
-    }
-    return candidate;
-  };
+  const start = parseIsoDateLocal(startDateIso) || new Date();
+  start.setHours(12, 0, 0, 0);
 
   let cursor = new Date(start.getTime());
   const defaultChannels = [
@@ -145,26 +168,24 @@ export function recomputeWisdomNoteSchedule(
 
   return posts.map((post, idx) => {
     let dateObj: Date;
-    if (cadence === 'three_per_week') {
-      dateObj = nextOnWeekdays(cursor, threePerWeekDays, idx === 0);
-      cursor = new Date(dateObj.getTime());
-    } else if (cadence === 'twice_per_week') {
-      dateObj = nextOnWeekdays(cursor, twicePerWeekDays, idx === 0);
-      cursor = new Date(dateObj.getTime());
-    } else {
-      if (idx > 0) {
-        const step = cadence === 'daily' ? 1 : cadence === 'every_other_day' ? 2 : 7;
-        cursor = new Date(cursor.getTime());
-        cursor.setDate(cursor.getDate() + step);
+    if (idx === 0) {
+      if (cadence === 'three_per_week') {
+        dateObj = nextOnWeekdays(cursor, THREE_PER_WEEK_DAYS, true);
+      } else if (cadence === 'twice_per_week') {
+        dateObj = nextOnWeekdays(cursor, TWICE_PER_WEEK_DAYS, true);
+      } else {
+        dateObj = new Date(cursor.getTime());
       }
-      dateObj = new Date(cursor.getTime());
+    } else {
+      dateObj = advanceByCadence(cursor, cadence);
     }
+    cursor = new Date(dateObj.getTime());
 
     const prev = existingMap.get(post.id);
     const iso = formatIsoDateLocal(dateObj);
     const dayOfWeek = WEEKDAY_NAMES[dateObj.getDay()];
 
-    return {
+    const nextItem: WisdomNoteScheduleItem = {
       postId: post.id,
       order: idx + 1,
       scheduledDate: iso,
@@ -180,7 +201,79 @@ export function recomputeWisdomNoteSchedule(
           : `Continues the reading arc with a focused excerpt on ${post.topic}.`),
       posted: Boolean(prev?.posted || post.status === 'posted'),
     };
+    return nextItem;
   });
+}
+
+/**
+ * Toggles posted state for `postId`.
+ * When marked posted (early or late compared to its scheduled date), records today's date
+ * on the toggled item and automatically recalculates the next posting dates for all
+ * remaining unposted notes after it using the deck's cadence.
+ * When unmarked, restores its prior scheduled date (or computes from the previous note)
+ * and shifts remaining unposted notes accordingly.
+ */
+export function recalculateScheduleOnPostToggle(
+  schedule: WisdomNoteScheduleItem[],
+  cadence: WisdomNotesCadence,
+  postId: string,
+  fallbackStartDateIso?: string
+): WisdomNoteScheduleItem[] {
+  const targetIdx = schedule.findIndex(item => item.postId === postId);
+  if (targetIdx === -1) return schedule;
+
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const todayIso = formatIsoDateLocal(today);
+
+  const nextSchedule = schedule.map(item => ({ ...item }));
+  const target = nextSchedule[targetIdx];
+  const nextPosted = !target.posted;
+
+  let cursor: Date;
+
+  if (nextPosted) {
+    if (!target.originalScheduledDate) {
+      target.originalScheduledDate = target.scheduledDate;
+    }
+    target.posted = true;
+    target.scheduledDate = todayIso;
+    target.dayOfWeek = WEEKDAY_NAMES[today.getDay()];
+    cursor = new Date(today.getTime());
+  } else {
+    target.posted = false;
+    let restoredDate: Date | null = parseIsoDateLocal(target.originalScheduledDate);
+    if (!restoredDate) {
+      if (targetIdx > 0) {
+        const prevDate = parseIsoDateLocal(nextSchedule[targetIdx - 1].scheduledDate) || today;
+        restoredDate = advanceByCadence(prevDate, cadence);
+      } else {
+        restoredDate = parseIsoDateLocal(fallbackStartDateIso) || parseIsoDateLocal(target.scheduledDate) || today;
+      }
+    }
+    delete target.originalScheduledDate;
+    target.scheduledDate = formatIsoDateLocal(restoredDate);
+    target.dayOfWeek = WEEKDAY_NAMES[restoredDate.getDay()];
+    cursor = new Date(restoredDate.getTime());
+  }
+
+  for (let i = targetIdx + 1; i < nextSchedule.length; i++) {
+    const item = nextSchedule[i];
+    if (item.posted) {
+      const postedDate = parseIsoDateLocal(item.scheduledDate);
+      if (postedDate && postedDate.getTime() > cursor.getTime()) {
+        cursor = new Date(postedDate.getTime());
+      }
+      continue;
+    }
+    const nextDate = advanceByCadence(cursor, cadence);
+    item.scheduledDate = formatIsoDateLocal(nextDate);
+    item.dayOfWeek = WEEKDAY_NAMES[nextDate.getDay()];
+    delete item.originalScheduledDate;
+    cursor = new Date(nextDate.getTime());
+  }
+
+  return nextSchedule;
 }
 
 export function getCadenceLabel(cadence: WisdomNotesCadence): string {

@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Feather,
-  Languages,
   Layers,
   PenTool,
   Search,
@@ -45,7 +44,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
   onDeleteBook,
   onCombineBooks,
 }) => {
-  const { isUrdu, toggleLanguage, t, reducedMotion } = useLanguage();
+  const { t, reducedMotion } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedBookIds, setSelectedBookIds] = useState<string[]>([]);
@@ -372,7 +371,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
 
             <div
               ref={carouselRef}
-              className="w-full overflow-x-auto scrollbar-none touch-pan-x px-6 sm:px-10 md:px-14 py-8 sm:py-12"
+              className="w-full overflow-x-auto scrollbar-none touch-pan-x px-8 sm:px-12 md:px-16 pt-12 pb-20 sm:pt-14 sm:pb-24 -mt-5 -mb-10 sm:-mt-6 sm:-mb-12"
             >
               {filteredEntries.length === 0 ? (
                 <div className="text-center py-12 space-y-2">
@@ -478,22 +477,6 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                                 className="flex items-center gap-0.5 shrink-0 -mt-1 -me-1"
                                 onClick={e => e.stopPropagation()}
                               >
-                                <button
-                                  type="button"
-                                  onClick={toggleLanguage}
-                                  title={
-                                    isUrdu ? 'Switch content to English' : 'Switch content to Urdu'
-                                  }
-                                  aria-label="Toggle book language"
-                                  className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-full cursor-pointer transition-colors ${
-                                    isYellow
-                                      ? 'hover:bg-black/10 text-black/75 hover:text-black'
-                                      : 'hover:bg-white/15 dark:hover:bg-black/10 text-white/75 dark:text-black/75 hover:text-white dark:hover:text-black'
-                                  }`}
-                                >
-                                  <Languages className="w-3.5 h-3.5" />
-                                </button>
-
                                 {analysis && (
                                   <button
                                     type="button"
@@ -661,7 +644,7 @@ export const BookLibraryView: React.FC<BookLibraryViewProps> = ({
                 : 'translate3d(0px, 28px, 0px) scale(0.92)',
               filter: showCardsPhase || reducedMotion ? 'blur(0px)' : 'blur(4px)',
             }}
-            className="animated-text mt-3 sm:mt-5 flex items-center justify-center gap-2.5 px-4"
+            className="animated-text relative z-20 mt-1 sm:mt-3 flex items-center justify-center gap-2.5 px-4"
           >
             <button
               type="button"

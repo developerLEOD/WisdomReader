@@ -44,16 +44,26 @@ interface BlcPlannerViewProps {
   linkedPlanId?: string;
   linkedBookTitle?: string;
   linkedBookAuthor?: string;
+  initialIsCreatingNew?: boolean;
+  initialSessionNumber?: number;
+  initialSessionView?: 'curriculum' | 'literal_text';
   onPlansChange?: (plans: BlcPlan[]) => void;
   onSelectPlan?: (plan: BlcPlan) => void;
+  onCreateNewChange?: (creating: boolean) => void;
+  onSessionRouteChange?: (sessionNumber: number, view: 'curriculum' | 'literal_text') => void;
 }
 
 export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   linkedPlanId,
   linkedBookTitle,
   linkedBookAuthor,
+  initialIsCreatingNew = false,
+  initialSessionNumber,
+  initialSessionView,
   onPlansChange,
   onSelectPlan,
+  onCreateNewChange,
+  onSessionRouteChange,
 }) => {
   const { user, authReady, isSigningIn, authError, isBlcAuthorized, signInWithGoogle, signOutUser } =
     useAuth();
@@ -61,10 +71,14 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   const [plans, setPlans] = useState<BlcPlan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(linkedPlanId || null);
 
-  const [isCreatingNew, setIsCreatingNew] = useState<boolean>(false);
+  const [isCreatingNew, setIsCreatingNew] = useState<boolean>(initialIsCreatingNew);
   const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
   const [hasLoadedCloudOnce, setHasLoadedCloudOnce] = useState<boolean>(false);
   const [cloudError, setCloudError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setIsCreatingNew(initialIsCreatingNew);
+  }, [initialIsCreatingNew]);
 
   useEffect(() => {
     clearLegacyLocalBlcCache();
@@ -199,13 +213,13 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
   }, [authReady, user, isBlcAuthorized, hydrateAndBackfillBookIndexes, linkedPlanId, onPlansChange]);
 
   useEffect(() => {
-    if (linkedPlanId && plans.some(p => p.id === linkedPlanId)) {
+    if (linkedPlanId && plans.some(p => p.id === linkedPlanId) && !initialIsCreatingNew) {
       setSelectedPlanId(linkedPlanId);
       setIsCreatingNew(false);
     } else if (linkedBookTitle && hasLoadedCloudOnce && !linkedPlanId) {
       setIsCreatingNew(true);
     }
-  }, [linkedPlanId, linkedBookTitle, hasLoadedCloudOnce, plans]);
+  }, [linkedPlanId, linkedBookTitle, hasLoadedCloudOnce, plans, initialIsCreatingNew]);
 
   const activePlan = plans.find(p => p.id === selectedPlanId) || plans[0] || null;
 
@@ -222,6 +236,8 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
     setPlans(prev => [planWithOwner, ...prev.filter(p => p.id !== planWithOwner.id)]);
     setSelectedPlanId(planWithOwner.id);
     setIsCreatingNew(false);
+    onCreateNewChange?.(false);
+    onSelectPlan?.(planWithOwner);
     void persistPlanToCloud(planWithOwner);
   };
 
@@ -476,7 +492,14 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
         {renderCloudErrorBanner()}
         <BlcSetupWizard
           onPlanGenerated={handlePlanGenerated}
-          onCancel={plans.length > 0 ? () => setIsCreatingNew(false) : undefined}
+          onCancel={
+            plans.length > 0
+              ? () => {
+                  setIsCreatingNew(false);
+                  onCreateNewChange?.(false);
+                }
+              : undefined
+          }
           hasExistingPlans={plans.length > 0}
           initialBookTitle={linkedBookTitle}
           initialAuthor={linkedBookAuthor}
@@ -537,7 +560,10 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setIsCreatingNew(true)}
+            onClick={() => {
+              setIsCreatingNew(true);
+              onCreateNewChange?.(true);
+            }}
             className="min-h-[40px] px-3.5 text-xs font-semibold text-black bg-[#F7F04C] hover:bg-[#FCF65E] border border-black rounded-lg transition-colors flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-black" />
@@ -548,6 +574,9 @@ export const BlcPlannerView: React.FC<BlcPlannerViewProps> = ({
 
       <BlcSessionDashboard
         plan={activePlan}
+        initialSessionNumber={initialSessionNumber}
+        initialSessionView={initialSessionView}
+        onSessionRouteChange={onSessionRouteChange}
         onToggleSessionComplete={handleToggleSessionComplete}
         onDeletePlan={handleDeletePlan}
         onUpdatePartSize={handleUpdatePartSize}

@@ -3,7 +3,6 @@ import {
   BookOpen,
   CalendarRange,
   Feather,
-  Languages,
   Loader2,
   LogIn,
   LogOut,
@@ -36,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenImport,
   selectedBookTitle,
 }) => {
-  const { isUrdu, toggleLanguage, t, reducedMotion, toggleReducedMotion } = useLanguage();
+  const { t, reducedMotion, toggleReducedMotion } = useLanguage();
   const { user, authReady, isSigningIn, signInWithGoogle, signOutUser } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -163,21 +162,6 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               type="button"
-              onClick={toggleLanguage}
-              className={`min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                isUrdu
-                  ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white'
-                  : 'bg-white text-black border-neutral-300 hover:border-black dark:bg-black dark:text-white dark:border-neutral-700 dark:hover:border-white'
-              }`}
-              title={isUrdu ? 'Switch to English (LTR)' : 'Switch to Urdu (RTL)'}
-              aria-label="Toggle English or Urdu"
-            >
-              <Languages className="w-4 h-4 shrink-0 hidden sm:block" />
-              <span>{isUrdu ? 'اردو' : 'EN'}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={onOpenImport}
               aria-label="Add Book"
               className="min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-4 rounded-lg bg-[#F7F04C] hover:bg-[#FCF65E] text-black border border-black dark:border-[#F7F04C] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
@@ -294,7 +278,7 @@ export const Header: React.FC<HeaderProps> = ({
               style={{
                 width: '25%',
                 transform: `translate3d(${
-                  (isUrdu ? -1 : 1) * Math.max(0, navItems.findIndex(i => i.id === activeTab)) * 100
+                  Math.max(0, navItems.findIndex(i => i.id === activeTab)) * 100
                 }%, 0, 0)`,
                 transition: reducedMotion
                   ? 'none'

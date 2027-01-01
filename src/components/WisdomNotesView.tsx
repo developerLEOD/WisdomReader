@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Circle,
   Copy,
@@ -34,12 +36,12 @@ import {
   formatWisdomNotePost,
   getCadenceLabel,
   getNextDefaultStartDate,
+  recalculateScheduleOnPostToggle,
   recomputeWisdomNoteSchedule,
 } from '../utils/wisdomNoteFormatter';
 import { loadBlcBookPages } from '../utils/blcLiteralStorage';
 import { fetchWithRetry } from '../utils/fetchWithRetry';
 import { useAuth } from '../context/AuthContext';
-import { useLanguage } from '../context/LanguageContext';
 
 interface WisdomNotesViewProps {
   bookTitle: string;
@@ -81,9 +83,21 @@ function buildTextFromAnalysis(analysis?: BookAnalysis): { text: string; label: 
   };
 }
 
-function countWords(paragraphs: string[]): number {
-  const words = paragraphs.join(' ').trim().split(/\s+/).filter(Boolean);
-  return words.length;
+function getRelativeScheduleLabel(scheduledDate?: string, posted?: boolean): string {
+  if (posted) return 'Posted';
+  if (!scheduledDate || !/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate)) return 'Planned';
+  const target = new Date(`${scheduledDate}T12:00:00`);
+  if (Number.isNaN(target.getTime())) return 'Planned';
+  const today = new Date();
+  today.setHours(12, 0, 0, 0);
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
+  if (diffDays < 0) return `${Math.abs(diffDays)}d late`;
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Tomorrow';
+  if (diffDays <= 7) return '< 1 week';
+  if (diffDays <= 14) return 'In 2 weeks';
+  if (diffDays < 30) return `In ${Math.round(diffDays / 7)} weeks`;
+  return `In ${Math.max(1, Math.round(diffDays / 30))} mo`;
 }
 
 export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
@@ -97,7 +111,6 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   onOpenImport,
 }) => {
   const { user, isBlcAuthorized, signInWithGoogle } = useAuth();
-  const { isUrdu } = useLanguage();
 
   const [subTab, setSubTab] = useState<'posts' | 'schedule'>('posts');
   const [deck, setDeck] = useState<WisdomNotesDeck | null>(savedDeck || null);
@@ -128,10 +141,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   const [preferredTime, setPreferredTime] = useState<string>(
     savedDeck?.preferredTime || '08:30 AM'
   );
-  const [languageMode, setLanguageMode] = useState<WisdomNotesLanguageMode>(() => {
-    if (savedDeck?.language) return savedDeck.language;
-    return isUrdu ? 'ur' : 'auto';
-  });
+  const [languageMode, setLanguageMode] = useState<WisdomNotesLanguageMode>(
+    savedDeck?.language || 'auto'
+  );
   const [focusNotes, setFocusNotes] = useState<string>('');
 
   // Status & feedback
@@ -144,11 +156,23 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
   const [editParagraphsText, setEditParagraphsText] = useState<string>('');
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
 
-  // Two-pane desktop + collapsed-by-default accordion state
+  // Circular arc deck + reader/editor state
   const [expandedPostIds, setExpandedPostIds] = useState<Set<string>>(() => new Set());
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [noteSearch, setNoteSearch] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'planned' | 'posted'>('all');
+  const [dragOffsetPx, setDragOffsetPx] = useState<number>(0);
+  const [isDraggingArc, setIsDraggingArc] = useState<boolean>(false);
+  const arcGestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    draggingHorizontal: boolean;
+    didMove: boolean;
+  } | null>(null);
+  const readerPanelRef = useRef<HTMLDivElement | null>(null);
+  const lastDragTimestampRef = useRef<number>(0);
+  const prevDeckIdentityRef = useRef<string>('');
 
   useEffect(() => {
     setDeck(savedDeck || null);
@@ -160,16 +184,20 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
       setPreferredTime(savedDeck.preferredTime);
       setLanguageMode(savedDeck.language || 'auto');
     } else {
-      setLanguageMode(isUrdu ? 'ur' : 'auto');
+      setLanguageMode('auto');
     }
-    setEditingPostId(null);
-    setExpandedPostIds(new Set());
-    setSelectedPostId(null);
-    setNoteSearch('');
-    setStatusFilter('all');
-    setConfirmDelete(false);
+    const nextIdentity = `${bookTitle}::${savedDeck?.id || 'none'}`;
+    if (prevDeckIdentityRef.current !== nextIdentity) {
+      prevDeckIdentityRef.current = nextIdentity;
+      setEditingPostId(null);
+      setExpandedPostIds(new Set());
+      setSelectedPostId(savedDeck?.posts[0]?.id || null);
+      setNoteSearch('');
+      setStatusFilter('all');
+      setConfirmDelete(false);
+    }
     setErrorMsg(null);
-  }, [savedDeck, bookTitle, isUrdu]);
+  }, [savedDeck, bookTitle]);
 
   useEffect(() => {
     let cancelled = false;
@@ -321,8 +349,11 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
 
   const handleTogglePosted = async (postId: string) => {
     if (!deck) return;
-    const nextSchedule = deck.schedule.map(item =>
-      item.postId === postId ? { ...item, posted: !item.posted } : item
+    const nextSchedule = recalculateScheduleOnPostToggle(
+      deck.schedule,
+      deck.postingCadence,
+      postId,
+      deck.startDate
     );
     const updatedStatus = nextSchedule.find(s => s.postId === postId)?.posted
       ? 'posted'
@@ -363,6 +394,9 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
     setEditingPostId(post.id);
     setEditTopic(post.topic);
     setEditParagraphsText(post.paragraphs.join('\n\n'));
+    setTimeout(() => {
+      readerPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
   };
 
   const handleSaveEdit = async (postId: string) => {
@@ -790,7 +824,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
             </p>
           )}
 
-          {/* TAB 1: TWO-PANE DESKTOP / COLLAPSED LIST MOBILE */}
+          {/* TAB 1: CIRCULAR CARDS FORMATION + READER FOLIO */}
           {subTab === 'posts' && (() => {
             const q = noteSearch.trim().toLowerCase();
             const filteredPosts = deck.posts.filter(post => {
@@ -805,6 +839,12 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 (post.sourceRefs || []).some(r => r.toLowerCase().includes(q))
               );
             });
+
+            const foundIdx = selectedPostId
+              ? filteredPosts.findIndex(p => p.id === selectedPostId)
+              : 0;
+            const activeIdx = foundIdx >= 0 ? foundIdx : 0;
+            const activeCardPost = filteredPosts[activeIdx] || null;
 
             const allExpanded =
               filteredPosts.length > 0 &&
@@ -834,14 +874,21 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                 setExpandedPostIds(new Set());
               } else {
                 setExpandedPostIds(new Set(filteredPosts.map(p => p.id)));
-                if (filteredPosts[0]) setSelectedPostId(filteredPosts[0].id);
+                if (filteredPosts[activeIdx]) setSelectedPostId(filteredPosts[activeIdx].id);
               }
             };
 
-            const activeDesktopPost =
-              filteredPosts.find(p => p.id === selectedPostId && expandedPostIds.has(p.id)) ||
-              filteredPosts.find(p => expandedPostIds.has(p.id)) ||
-              null;
+            const stepCarousel = (dir: -1 | 1) => {
+              const n = filteredPosts.length;
+              if (n <= 1) return;
+              const nextIdx = (activeIdx + dir + n) % n;
+              setSelectedPostId(filteredPosts[nextIdx].id);
+            };
+
+            const activeDesktopPost = activeCardPost || filteredPosts[0] || null;
+            const mobileExpandedPosts = filteredPosts.filter(
+              p => expandedPostIds.has(p.id) || editingPostId === p.id
+            );
 
             return (
               <div className="space-y-4">
@@ -912,121 +959,323 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* LEFT PANE: Collapsed List by Default */}
-                    <div className="lg:col-span-5 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-800 bg-white dark:bg-black">
-                      {filteredPosts.map(post => {
-                        const sch = scheduleByPostId.get(post.id);
-                        const isExpanded = expandedPostIds.has(post.id) || editingPostId === post.id;
-                        const isEditing = editingPostId === post.id;
-                        const isActiveDesktop = activeDesktopPost?.id === post.id;
-                        const isRtl =
-                          deck.language === 'ur' || /[\u0600-\u06FF]{8,}/.test(post.formattedPost);
-                        const wordCount = countWords(post.paragraphs);
+                    {/* LEFT / TOP STAGE: Circular Arc Card Formation */}
+                    <div className="lg:col-span-6 space-y-3">
+                      <div
+                        role="region"
+                        aria-label="Wisdom Notes circular card deck"
+                        tabIndex={0}
+                        onKeyDown={e => {
+                          if (e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            stepCarousel(-1);
+                          } else if (e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            stepCarousel(1);
+                          }
+                        }}
+                        onPointerDown={e => {
+                          if ((e.target as HTMLElement).closest('button')) return;
+                          arcGestureRef.current = {
+                            pointerId: e.pointerId,
+                            startX: e.clientX,
+                            startY: e.clientY,
+                            draggingHorizontal: false,
+                            didMove: false,
+                          };
+                        }}
+                        onPointerMove={e => {
+                          const g = arcGestureRef.current;
+                          if (!g || g.pointerId !== e.pointerId) return;
+                          const dx = e.clientX - g.startX;
+                          const dy = e.clientY - g.startY;
+                          if (!g.draggingHorizontal) {
+                            if (Math.hypot(dx, dy) < 8) return;
+                            if (Math.abs(dx) > Math.abs(dy) * 1.05) {
+                              g.draggingHorizontal = true;
+                              g.didMove = true;
+                              setIsDraggingArc(true);
+                              try {
+                                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                              } catch {
+                                // ignore if capture unsupported
+                              }
+                            } else {
+                              arcGestureRef.current = null;
+                              return;
+                            }
+                          }
+                          setDragOffsetPx(Math.max(-180, Math.min(180, dx)));
+                        }}
+                        onPointerUp={e => {
+                          const g = arcGestureRef.current;
+                          if (!g || g.pointerId !== e.pointerId) return;
+                          if (g.draggingHorizontal) {
+                            lastDragTimestampRef.current = Date.now();
+                            const dx = e.clientX - g.startX;
+                            if (Math.abs(dx) >= 42) {
+                              stepCarousel(dx > 0 ? -1 : 1);
+                            }
+                          }
+                          arcGestureRef.current = null;
+                          setDragOffsetPx(0);
+                          setIsDraggingArc(false);
+                        }}
+                        onPointerCancel={() => {
+                          arcGestureRef.current = null;
+                          setDragOffsetPx(0);
+                          setIsDraggingArc(false);
+                        }}
+                        style={{ touchAction: 'pan-y' }}
+                        className="-mx-3 sm:mx-0 relative w-[calc(100%+1.5rem)] sm:w-full h-[380px] sm:h-[410px] overflow-x-clip overflow-y-visible flex items-center justify-center select-none outline-none"
+                      >
+                        {filteredPosts.map((post, idx) => {
+                          const n = filteredPosts.length;
+                          let delta = idx - activeIdx;
+                          if (n >= 3) {
+                            if (delta > n / 2) delta -= n;
+                            if (delta < -n / 2) delta += n;
+                          }
+                          const dragDelta = dragOffsetPx / 170;
+                          const effectiveDelta = delta + dragDelta;
+                          const absDelta = Math.abs(effectiveDelta);
 
-                        return (
-                          <article key={post.id}>
-                            <div
-                              role="button"
-                              tabIndex={0}
-                              aria-expanded={isExpanded}
+                          if (absDelta > 2.45) return null;
+
+                          const sch = scheduleByPostId.get(post.id);
+                          const isCenter = idx === activeIdx;
+                          const isExpanded = expandedPostIds.has(post.id) || editingPostId === post.id;
+                          const isYellow = idx % 2 === 0;
+                          const isRtl =
+                            deck.language === 'ur' ||
+                            /[\u0600-\u06FF]{8,}/.test(post.formattedPost);
+
+                          const angleDeg = effectiveDelta * 16.5;
+                          const translateX = effectiveDelta * 142;
+                          const translateY = effectiveDelta * effectiveDelta * 26 - (isCenter ? 6 : 0);
+                          const scale = Math.max(0.76, 1 - absDelta * 0.085);
+                          const zIndex = 30 - Math.round(absDelta * 10);
+                          const opacity =
+                            absDelta > 2.1
+                              ? 0
+                              : absDelta > 1.35
+                              ? Math.max(0, 1 - (absDelta - 1.35) * 1.3)
+                              : 1;
+
+                          return (
+                            <article
+                              key={post.id}
+                              aria-hidden={!isCenter && absDelta > 1.5}
                               onClick={() => {
+                                if (Date.now() - lastDragTimestampRef.current < 260) return;
+                                if (!isCenter) {
+                                  setSelectedPostId(post.id);
+                                  return;
+                                }
                                 if (window.innerWidth >= 1024) {
                                   selectForDesktopPane(post.id);
                                 } else {
                                   toggleExpand(post.id);
                                 }
                               }}
-                              onKeyDown={e => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  if (window.innerWidth >= 1024) selectForDesktopPane(post.id);
-                                  else toggleExpand(post.id);
-                                }
+                              style={{
+                                zIndex,
+                                opacity,
+                                transform: `translate3d(${translateX.toFixed(1)}px, ${translateY.toFixed(1)}px, 0) rotate(${angleDeg.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+                                transition: isDraggingArc
+                                  ? 'none'
+                                  : 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms ease',
                               }}
-                              className={`px-3.5 py-3 flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
-                                isActiveDesktop || isExpanded
-                                  ? 'bg-neutral-100 dark:bg-neutral-900'
-                                  : 'hover:bg-neutral-50 dark:hover:bg-neutral-950'
+                              className={`absolute w-[238px] sm:w-[258px] h-[306px] sm:h-[328px] rounded-[24px] p-5 flex flex-col justify-between cursor-pointer ${
+                                isYellow
+                                  ? 'bg-[#F7F04C] text-black border border-black/15 shadow-[0_22px_50px_-14px_rgba(0,0,0,0.34)]'
+                                  : 'bg-black text-white border border-black dark:border-white/25 shadow-[0_22px_50px_-14px_rgba(0,0,0,0.5)] dark:shadow-[0_22px_50px_-14px_rgba(0,0,0,0.85)]'
+                              } ${
+                                isCenter && isExpanded
+                                  ? 'ring-2 ring-black dark:ring-[#F7F04C] ring-offset-2 ring-offset-white dark:ring-offset-black'
+                                  : ''
                               }`}
                             >
-                              <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                                <span className="text-xs font-bold text-black dark:text-white tabular-nums pt-0.5 shrink-0 w-5">
+                              {/* Top Row: Index Number + Edit Icon */}
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="text-[34px] sm:text-[38px] font-black tracking-tight tabular-nums leading-none">
                                   {String(post.order).padStart(2, '0')}
                                 </span>
 
-                                <div className="min-w-0 flex-1 space-y-0.5">
-                                  <h3
-                                    dir={isRtl ? 'rtl' : 'ltr'}
-                                    className={`font-semibold text-sm text-black dark:text-white leading-snug ${
-                                      sch?.posted ? 'line-through opacity-50' : ''
-                                    } ${isRtl ? 'font-urdu text-right' : 'truncate'}`}
-                                  >
-                                    {post.topic}
-                                  </h3>
-                                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-x-1.5 tabular-nums">
-                                    {sch && <span>{sch.scheduledDate}</span>}
-                                    {sch && <span>·</span>}
-                                    <span>{wordCount} words</span>
-                                    <span>·</span>
-                                    <span className={sch?.posted ? 'text-black dark:text-white font-semibold' : ''}>
-                                      {sch?.posted ? 'Posted' : 'Planned'}
-                                    </span>
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* Inline actions */}
-                              <div
-                                className="flex items-center gap-0.5 shrink-0"
-                                onClick={e => e.stopPropagation()}
-                              >
                                 <button
                                   type="button"
-                                  onClick={() => handleTogglePosted(post.id)}
-                                  title={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
-                                  aria-label={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
-                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 cursor-pointer"
-                                >
-                                  {sch?.posted ? (
-                                    <CheckCircle2 className="w-4 h-4 text-black dark:text-white" />
-                                  ) : (
-                                    <Circle className="w-4 h-4 text-neutral-400 dark:text-neutral-500" />
-                                  )}
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleStartEdit(post)}
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    handleStartEdit(post);
+                                  }}
                                   title="Edit note"
                                   aria-label="Edit note"
-                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
+                                  className={`min-h-[40px] min-w-[40px] -mt-1 -me-1 flex items-center justify-center rounded-full cursor-pointer transition-colors ${
+                                    isYellow
+                                      ? 'text-black/80 hover:text-black hover:bg-black/10'
+                                      : 'text-white/80 hover:text-white hover:bg-white/15'
+                                  }`}
                                 >
-                                  <Edit3 className="w-4 h-4" />
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleCopy(post.formattedPost, post.id)}
-                                  title="Copy formatted note"
-                                  aria-label="Copy formatted note"
-                                  className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
-                                >
-                                  {copiedId === post.id ? (
-                                    <Check className="w-4 h-4 text-black dark:text-white" />
-                                  ) : (
-                                    <Copy className="w-4 h-4" />
-                                  )}
+                                  <Edit3 className="w-5 h-5" />
                                 </button>
                               </div>
-                            </div>
 
-                            {/* Mobile Inline Accordion Body */}
-                            {isExpanded && (
-                              <div className="lg:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black">
+                              {/* Center: Centered Readable Topic */}
+                              <div className="flex-1 flex items-center justify-center px-1 min-h-0 overflow-hidden">
+                                <h3
+                                  dir={isRtl ? 'rtl' : 'ltr'}
+                                  className={`font-semibold text-center ${
+                                    sch?.posted ? 'line-through opacity-55' : ''
+                                  } ${
+                                    isRtl
+                                      ? 'font-urdu text-[21px] sm:text-[23px] leading-[1.95] line-clamp-3'
+                                      : 'text-base sm:text-lg leading-snug line-clamp-4'
+                                  }`}
+                                >
+                                  {post.topic}
+                                </h3>
+                              </div>
+
+                              {/* Actions + Bottom Metadata */}
+                              <div className="space-y-3.5">
+                                <div
+                                  className="flex items-center justify-center gap-3"
+                                  onClick={e => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCopy(post.formattedPost, post.id)}
+                                    title="Copy formatted note"
+                                    aria-label="Copy formatted note"
+                                    className={`min-h-[40px] px-4 rounded-full text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors ${
+                                      isYellow
+                                        ? 'bg-black text-white hover:bg-neutral-800'
+                                        : 'bg-[#F7F04C] text-black hover:bg-[#FCF65E]'
+                                    }`}
+                                  >
+                                    <span>{copiedId === post.id ? 'Copied' : 'Copy'}</span>
+                                    {copiedId === post.id ? (
+                                      <Check className="w-4 h-4" />
+                                    ) : (
+                                      <Copy className="w-4 h-4" />
+                                    )}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleTogglePosted(post.id)}
+                                    title={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
+                                    aria-label={sch?.posted ? 'Mark as planned' : 'Mark as posted'}
+                                    className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full cursor-pointer transition-transform active:scale-95 ${
+                                      isYellow
+                                        ? 'hover:bg-black/10 text-black'
+                                        : 'hover:bg-white/15 text-white'
+                                    }`}
+                                  >
+                                    {sch?.posted ? (
+                                      <CheckCircle2 className="w-6 h-6" />
+                                    ) : (
+                                      <Circle className="w-6 h-6 stroke-[1.75]" />
+                                    )}
+                                  </button>
+                                </div>
+
+                                <div
+                                  className={`flex items-center justify-between gap-2 text-xs tabular-nums leading-none ${
+                                    isYellow ? 'text-black/75' : 'text-white/75'
+                                  }`}
+                                >
+                                  <span>
+                                    {getRelativeScheduleLabel(sch?.scheduledDate, sch?.posted)}
+                                  </span>
+                                  <span>{sch?.scheduledDate || ''}</span>
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+
+                      {/* Arc Stepper Bar */}
+                      <div className="flex items-center justify-center gap-4 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => stepCarousel(-1)}
+                          disabled={filteredPosts.length <= 1}
+                          aria-label="Previous note"
+                          className="min-h-[44px] min-w-[44px] rounded-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white disabled:opacity-35 text-black dark:text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+
+                        <div className="text-center min-w-[96px]">
+                          <span className="text-xs font-bold text-black dark:text-white tabular-nums">
+                            {String(activeIdx + 1).padStart(2, '0')} /{' '}
+                            {String(filteredPosts.length).padStart(2, '0')}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => stepCarousel(1)}
+                          disabled={filteredPosts.length <= 1}
+                          aria-label="Next note"
+                          className="min-h-[44px] min-w-[44px] rounded-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black hover:border-black dark:hover:border-white disabled:opacity-35 text-black dark:text-white flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {/* MOBILE EXPANDED READER / EDITOR SHEET */}
+                      {mobileExpandedPosts.length > 0 && (
+                        <div ref={readerPanelRef} className="lg:hidden space-y-4 pt-2">
+                          {mobileExpandedPosts.map(post => {
+                            const sch = scheduleByPostId.get(post.id);
+                            const isEditing = editingPostId === post.id;
+                            const isRtl =
+                              deck.language === 'ur' ||
+                              /[\u0600-\u06FF]{8,}/.test(post.formattedPost);
+
+                            return (
+                              <div
+                                key={post.id}
+                                className="border border-neutral-200 dark:border-neutral-800 rounded-2xl bg-white dark:bg-black overflow-hidden"
+                              >
+                                <div className="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 flex items-center justify-between gap-2">
+                                  <div className="text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-2 tabular-nums">
+                                    <span className="font-bold text-black dark:text-white">
+                                      Note {String(post.order).padStart(2, '0')}
+                                    </span>
+                                    {sch && <span>· {sch.scheduledDate}</span>}
+                                  </div>
+
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        isEditing ? setEditingPostId(null) : handleStartEdit(post)
+                                      }
+                                      className="min-h-[38px] px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-black text-xs font-semibold text-black dark:text-white cursor-pointer"
+                                    >
+                                      {isEditing ? 'Cancel' : 'Edit'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleExpand(post.id)}
+                                      aria-label="Collapse note"
+                                      className="min-h-[38px] min-w-[38px] rounded-lg flex items-center justify-center text-neutral-500 hover:text-black dark:hover:text-white cursor-pointer"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                </div>
+
                                 {isEditing ? (
                                   <div className="p-4 space-y-3">
                                     <label className="block space-y-1 text-xs">
-                                      <span className="font-semibold text-neutral-700 dark:text-neutral-300">Topic</span>
+                                      <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                                        Topic
+                                      </span>
                                       <input
                                         type="text"
                                         value={editTopic}
@@ -1059,7 +1308,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => handleSaveEdit(post.id)}
-                                        className="min-h-[44px] px-4 rounded-lg bg-black dark:bg-white text-white dark:text-black text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                        className="min-h-[44px] px-4 rounded-lg bg-[#F7F04C] text-black border border-black text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                                       >
                                         <Save className="w-3.5 h-3.5" />
                                         <span>Save</span>
@@ -1067,7 +1316,7 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                     </div>
                                   </div>
                                 ) : (
-                                  <div className="p-5 space-y-3">
+                                  <div className="p-5">
                                     <div
                                       dir={isRtl ? 'rtl' : 'ltr'}
                                       className={`whitespace-pre-wrap text-[15px] leading-[1.75] text-black dark:text-white ${
@@ -1081,22 +1330,22 @@ export const WisdomNotesView: React.FC<WisdomNotesViewProps> = ({
                                   </div>
                                 )}
                               </div>
-                            )}
-                          </article>
-                        );
-                      })}
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
                     {/* RIGHT PANE (Desktop): Active Note Reader & Editor Folio */}
-                    <div className="hidden lg:block lg:col-span-7 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-black min-h-[420px]">
+                    <div className="hidden lg:block lg:col-span-6 border border-neutral-200 dark:border-neutral-800 rounded-xl bg-white dark:bg-black min-h-[420px]">
                       {!activeDesktopPost ? (
                         <div className="p-12 text-center space-y-3 flex flex-col items-center justify-center min-h-[420px]">
                           <FileText className="w-8 h-8 text-black dark:text-white" />
                           <h3 className="font-bold text-2xl text-black dark:text-white">
-                            All {filteredPosts.length} Notes Minimized
+                            No Note Selected
                           </h3>
                           <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-md">
-                            Select any topic from the list on the left to inspect its full multi-paragraph Wisdom Lounge format, or click &ldquo;Expand All&rdquo;.
+                            Spin or tap any card in the circular deck on the left to inspect its full Wisdom Lounge post.
                           </p>
                         </div>
                       ) : (() => {

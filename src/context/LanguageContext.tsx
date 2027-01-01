@@ -1,17 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Language, translations } from '../i18n/translations';
-import { BookAnalysis, TranslatedContent } from '../types/book';
-import { getOrTranslateUrduContent, getCachedUrduContent } from '../utils/urduContentTranslator';
+import { translations } from '../i18n/translations';
 
 interface LanguageContextType {
-  language: Language;
-  contentLanguage: Language;
-  setLanguage: (lang: Language) => void;
-  toggleLanguage: () => void;
   isUrdu: boolean;
   t: typeof translations['en'];
-  isTranslating: boolean;
-  translateBook: (book: BookAnalysis) => Promise<TranslatedContent>;
   reducedMotion: boolean;
   toggleReducedMotion: () => void;
 }
@@ -19,16 +11,6 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    try {
-      const saved = localStorage.getItem('wisdom_reader_content_lang');
-      if (saved === 'ur' || saved === 'en') return saved;
-    } catch {
-      // ignore
-    }
-    return 'en';
-  });
-
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     try {
       return localStorage.getItem('wisdom_reader_reduced_motion') === 'true';
@@ -36,21 +18,6 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false;
     }
   });
-
-  const [isTranslating, setIsTranslating] = useState(false);
-
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    try {
-      localStorage.setItem('wisdom_reader_content_lang', lang);
-    } catch {
-      // ignore
-    }
-  };
-
-  const toggleLanguage = () => {
-    setLanguage(language === 'en' ? 'ur' : 'en');
-  };
 
   const toggleReducedMotion = () => {
     setReducedMotion(prev => {
@@ -64,21 +31,14 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
-  // Switch document direction & typography cleanly when toggling Urdu / English
   useEffect(() => {
-    const isUr = language === 'ur';
-    document.documentElement.dir = isUr ? 'rtl' : 'ltr';
-    document.documentElement.lang = isUr ? 'ur' : 'en';
-    document.body.dir = isUr ? 'rtl' : 'ltr';
+    document.documentElement.dir = 'ltr';
+    document.documentElement.lang = 'en';
+    document.body.dir = 'ltr';
     document.body.classList.add('font-sans-ui');
-    if (isUr) {
-      document.body.classList.add('rtl-active');
-    } else {
-      document.body.classList.remove('rtl-active');
-    }
-  }, [language]);
+    document.body.classList.remove('rtl-active');
+  }, []);
 
-  // Apply explicit reduced-motion class to root element
   useEffect(() => {
     if (reducedMotion) {
       document.documentElement.classList.add('reduce-motion');
@@ -87,30 +47,9 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [reducedMotion]);
 
-  const translateBook = async (book: BookAnalysis): Promise<TranslatedContent> => {
-    const cached = getCachedUrduContent(book);
-    if (cached) {
-      return cached;
-    }
-
-    setIsTranslating(true);
-    try {
-      const translated = await getOrTranslateUrduContent(book);
-      return translated;
-    } finally {
-      setIsTranslating(false);
-    }
-  };
-
   const value: LanguageContextType = {
-    language,
-    contentLanguage: language,
-    setLanguage,
-    toggleLanguage,
-    isUrdu: language === 'ur',
-    t: translations[language],
-    isTranslating,
-    translateBook,
+    isUrdu: false,
+    t: translations.en,
     reducedMotion,
     toggleReducedMotion,
   };
